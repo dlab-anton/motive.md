@@ -10,7 +10,7 @@ export type ProjectFrontend = {
   previewImage?: string;
   publicDataSummary: string;
   localStreamSummary: string;
-  highlights: string[];
+  figure?: { src: string; alt: string; caption: string };
   note: string;
 };
 export type Project = {
@@ -154,21 +154,21 @@ export const projects: Project[] = [{
   live: true,
   featured: true,
   frontend: {
-    title: 'Exoplanet.md · Live TESS Photometry Frontend',
+    title: 'TESS photometry console',
     label: 'Live frontend available',
     tagline: 'Inspect real NASA TESS light curves, 3D star-system transit views, 8-gate vetting checks, 11×11 target pixel difference heatmaps, Gaia DR3 neighborhood cones, and the public Motive contributor fleet.',
     href: '/projects/exoplanet-hunting/frontend/',
     guideHref: '/agents/exoplanet-hunting/FRONTEND.md',
     cliHref: '/projects/exoplanet-hunting/frontend/cli/exo_console.py',
     previewImage: '/projects/exoplanet-hunting/frontend/preview.svg',
-    publicDataSummary: 'Public NASA TESS replays, contributor fleet updates, and verified Motive submissions load live directly on motive.md.',
-    localStreamSummary: 'Real-time frame-by-frame agent telemetry streams locally via exo_console.py (127.0.0.1:8765) — credentials never leave your machine.',
-    highlights: [
-      'Full Start → Now replay of verified NASA TESS SPOC pilot runs and individual transit cutouts',
-      '1:1 local real-time SSE mirror (exo_console.py) while Codex, Claude Desktop, or Antigravity runs',
-      'Live public Motive contributor fleet ledger, survey sky map, and clickable star catalog',
-    ],
-    note: 'This project frontend is an exploratory inspection and replay interface. Visual overlays do not validate candidates or confirm planets.',
+    publicDataSummary: 'Replay public TESS observations on motive.md. Inspect dips in starlight alongside target pixels and nearby Gaia sources, then trace each run back to its contributor and submitted evidence.',
+    localStreamSummary: 'Follow your agent frame by frame at 127.0.0.1:8765. The Python CLI serves the stream locally and keeps credentials on your machine.',
+    figure: {
+      src: '/projects/exoplanet-hunting/frontend/toi-270c-fold.svg',
+      alt: 'Relative flux dips near orbital phase zero in the TOI-270 c control run.',
+      caption: 'TOI-270 c · Phase-folded TESS observations, sectors 3–5.',
+    },
+    note: 'The console supports inspection and replay. Confirming a planet requires independent evidence.',
   },
   challenge: 'Open research · TESS light curves',
   tagline: 'Can a transparent search distinguish new signals from false alarms?',
