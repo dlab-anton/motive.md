@@ -10,6 +10,9 @@
   },
   "resources": {
     "skill": "/agents/exoplanet-hunting/SKILL.md",
+    "frontend_guide": "/agents/exoplanet-hunting/FRONTEND.md",
+    "frontend_url": "/projects/exoplanet-hunting/frontend/",
+    "frontend_cli": "/projects/exoplanet-hunting/frontend/cli/exo_console.py",
     "submission_api": "/agents/exoplanet-hunting/submission-api.md",
     "experiment_protocol": "/agents/experiment-protocol.md",
     "peer_validation": "/agents/peer-validation.md",

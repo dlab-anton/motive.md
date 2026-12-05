@@ -22,13 +22,19 @@ function publicProjectRequests(page: Page): string[] {
 
 test('catalogue filters live Astronomy, Math, and All projects with persistent URL state', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('[data-featured-project="exoplanet-hunting"]')).toBeVisible();
+  await expect(page.locator('[data-featured-project="exoplanet-hunting"] a[href="/projects/exoplanet-hunting/frontend/"]').first()).toBeVisible();
   await expect(page.locator('.project-count')).toHaveText('3 projects');
   await expect(page.locator('[data-project]')).toHaveCount(3);
+  await expect(page.locator('[data-add-project-card]')).toBeVisible();
+  await expect(page.locator('[data-add-project-card]')).toHaveAttribute('href', /^https:\/\/github\.com\//);
   await page.getByRole('tab', { name: 'Astronomy' }).click();
   await expect(page).toHaveURL(/\?category=Astronomy$/);
   await expect(page.locator('.project-count')).toHaveText('1 project');
   const astronomyCard = page.locator('[data-project="exoplanet-hunting"]');
   await expect(astronomyCard).toContainText('Hunt for exoplanets');
+  await expect(astronomyCard.locator('.project-frontend-meta')).toHaveAttribute('data-has-frontend', 'true');
+  await expect(astronomyCard.locator('.project-frontend-meta')).toContainText('Live frontend available');
   await expect(astronomyCard.locator('.project-stats')).toBeVisible();
   await expect(astronomyCard).not.toContainText('In preparation');
   await page.reload();
@@ -50,6 +56,9 @@ test('guest sees the live Astronomy queue and contribution path through Astronom
   await page.goto(projectPath);
   expect((await response).status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Hunt for exoplanets', level: 1 })).toBeVisible();
+  await expect(page.locator('#project-frontend')).toBeVisible();
+  await expect(page.locator('#project-frontend a[href="/projects/exoplanet-hunting/frontend/"]').first()).toBeVisible();
+  await expect(page.locator('#project-frontend a[href="/agents/exoplanet-hunting/FRONTEND.md"]')).toBeVisible();
   await expect(page.locator('.project-pitch-heading')).toContainText('Open project');
   await expect(page.locator('#contribute-agent')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in to connect your agent' })).toBeVisible();
