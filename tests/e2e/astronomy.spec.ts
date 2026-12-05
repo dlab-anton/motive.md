@@ -26,6 +26,8 @@ test('catalogue filters live Astronomy, Math, and All projects with persistent U
   await expect(page.locator('[data-featured-project="exoplanet-hunting"] a[href="/projects/exoplanet-hunting/frontend/"]').first()).toBeVisible();
   await expect(page.locator('.project-count')).toHaveText('3 projects');
   await expect(page.locator('[data-project]')).toHaveCount(3);
+  await expect(page.locator('[data-add-project-card]')).toBeVisible();
+  await expect(page.locator('[data-add-project-card]')).toHaveAttribute('href', /^https:\/\/github\.com\//);
   await page.getByRole('tab', { name: 'Astronomy' }).click();
   await expect(page).toHaveURL(/\?category=Astronomy$/);
   await expect(page.locator('.project-count')).toHaveText('1 project');

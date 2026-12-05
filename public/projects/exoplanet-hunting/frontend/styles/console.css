@@ -1065,6 +1065,8 @@ body {
   background: var(--bg-obsidian);
   cursor: grab;
   overflow: hidden;
+  touch-action: none;
+  user-select: none;
 }
 
 .star3d-viewport:active {
@@ -4479,4 +4481,297 @@ body {
   background: var(--sig-green);
   border-color: var(--sig-green);
   color: #05130B;
+}
+
+/* ==========================================================================
+   MOBILE & NARROW-VIEWPORT FULL-DETAIL POLISH (<= 768px & <= 520px)
+   Keeps every instrument, vetting gate, TPF stamp, catalog & fleet column
+   accessible without horizontal page overflow.
+   ========================================================================== */
+@media (max-width: 768px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .app-frame {
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+    padding-bottom: 58px;
+  }
+
+  /* Convert 48px side rail into a sleek full-width bottom navigation bar */
+  .left-rail,
+  .left-rail.expanded {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100%;
+    height: 56px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 6px calc(env(safe-area-inset-bottom, 0px));
+    border-right: none;
+    border-top: 1px solid var(--border-bright);
+    background: rgba(7, 11, 18, 0.96);
+    backdrop-filter: blur(8px);
+    z-index: 90;
+  }
+
+  .left-rail .rail-brand,
+  .left-rail .rail-expand-btn,
+  .left-rail .rail-btn::after {
+    display: none !important;
+  }
+
+  .left-rail .rail-nav-list,
+  .left-rail .rail-footer {
+    display: contents;
+  }
+
+  .left-rail .rail-btn {
+    flex: 1;
+    width: auto;
+    height: 46px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 2px;
+    border-left: none;
+    border-top: 2px solid transparent;
+  }
+
+  .left-rail .rail-btn.active {
+    border-left: none;
+    border-top-color: var(--sig-cyan);
+  }
+
+  .left-rail .rail-label {
+    display: block !important;
+    opacity: 1 !important;
+    font-size: 8.5px;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  .console-shell {
+    width: 100%;
+    height: auto;
+    min-height: calc(100dvh - 56px);
+    overflow: visible;
+  }
+
+  /* Compact two-row Mission Control Header keeping Public/Local stream explicit */
+  .top-bar {
+    gap: 6px;
+    padding: 8px 10px;
+    height: auto;
+  }
+
+  .top-left {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .top-right {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mission-utc-clock,
+  .connect-agent-cta {
+    display: none;
+  }
+
+  .mode-switcher {
+    flex: 1 1 auto;
+    justify-content: stretch;
+  }
+
+  .mode-switcher .mode-btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 32px;
+    font-size: 10px;
+    padding: 0 8px;
+  }
+
+  .top-center {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 6px;
+    padding: 6px 8px;
+    background: var(--bg-obsidian);
+    border: 1px solid var(--border-grid);
+    font-size: 10px;
+  }
+
+  .global-notice {
+    font-size: 11px;
+    line-height: 1.5;
+    padding: 8px 10px;
+    white-space: normal;
+  }
+
+  /* Touch-friendly 7-instrument tab bar */
+  .mobile-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    background: var(--bg-panel);
+  }
+
+  .mobile-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mob-tab {
+    flex: 1 0 54px;
+    min-height: 38px;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Full-width active instrument panel with generous vertical height */
+  .bento-grid {
+    flex: 1;
+    overflow: visible;
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .bento-grid .panel.mob-active {
+    min-height: 440px;
+    height: auto;
+  }
+
+  .panel-header {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+    height: auto;
+  }
+
+  .panel-controls {
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: 100%;
+  }
+
+  .panel-controls .icon-btn[data-maximize] {
+    display: none;
+  }
+
+  .btn-seg-group {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .btn-seg-group .mini-btn {
+    min-height: 26px;
+    font-size: 9.5px;
+    padding: 0 7px;
+  }
+
+  /* Keep Mission Event Rail unobtrusive on small screens */
+  .mission-event-rail {
+    position: static;
+    width: auto;
+    max-width: 100%;
+    margin: 4px 6px 0;
+    max-height: 130px;
+    overflow-y: auto;
+  }
+
+  .hud-flash-banner {
+    width: calc(100vw - 16px);
+    left: 50%;
+  }
+
+  /* Responsive Transport Dock & 12-stage Scrubber */
+  .transport-dock {
+    padding: 8px;
+    gap: 8px;
+    height: auto;
+  }
+
+  .transport-row-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .transport-controls {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .stage-scrubber {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  /* Keep Fleet, Catalog, Briefing tables and analytics scrollable without dropping columns */
+  .fleet-table-wrap,
+  .catalog-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .catalog-filter-bar,
+  .fleet-filter-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .evidence-modal-card,
+  .hz-dossier-card {
+    width: 96vw;
+    max-width: 96vw;
+    max-height: 90dvh;
+  }
+}
+
+@media (max-width: 520px) {
+  .star3d-telemetry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sim-controls,
+  .showcase-grid,
+  .arch-pipeline-grid,
+  .kpi-strip,
+  .briefing-stats-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .stage-scrubber {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .epistemic-badges {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .star3d-focus-bar {
+    flex-wrap: wrap;
+    max-width: calc(100% - 12px);
+  }
 }

@@ -353,13 +353,17 @@ class ExoplanetConsoleApp {
       this.hzDossierModal.open();
     });
 
-    // Mobile Tabs
+    // Mobile Tabs — force HiDPI canvas resize & immediate redraw when switching hidden panels
     document.querySelectorAll('#mobile-tabs .mob-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         const targetId = btn.dataset.panel;
         document.querySelectorAll('#mobile-tabs .mob-tab').forEach((b) => b.classList.toggle('active', b === btn));
         document.querySelectorAll('#bento-grid .panel').forEach((p) => {
           p.classList.toggle('mob-active', p.id === targetId);
+        });
+        requestAnimationFrame(() => {
+          window.dispatchEvent(new Event('resize'));
+          this._renderSnapshot(this.getActiveSnapshot(), 16);
         });
       });
     });

@@ -77,9 +77,8 @@ export function ProjectView({ project, controls: appControls }: { project: Proje
       <p className="eyebrow">{project.live ? 'Open project' : 'Project in preparation'} · {project.category}</p><h1>{project.title}</h1>
       <p>{project.tagline}</p>
       {project.live && project.family !== 'exoplanet-hunting' ? <ProjectGoal outcome={live.data?.challengeOutcome} bestChecked={live.data?.bestChecked} /> : null}
-      <div className="project-follow"><FollowProject project={project} controls={controls} />{project.frontend ? <a className="inline-link" href="#project-frontend">Project frontend <ArrowUpRight className="size-3.5" /></a> : null}{project.live ? <a className="inline-link" href="#contribute-agent">Contribute with your agent <ArrowUpRight className="size-3.5" /></a> : <a className="inline-link" href="#project-status">In preparation · see status <ArrowUpRight className="size-3.5" /></a>}</div>
+      <div className="project-follow"><FollowProject project={project} controls={controls} />{project.frontend ? <a className="inline-link" href="#project-frontend">Project frontend ↓</a> : null}{project.live ? <a className="inline-link" href="#contribute-agent">Contribute with your agent <ArrowUpRight className="size-3.5" /></a> : <a className="inline-link" href="#project-status">In preparation · see status <ArrowUpRight className="size-3.5" /></a>}</div>
     </header>}
-    {pitch && project.frontend ? <ProjectFrontendSection frontend={project.frontend} /> : null}
     <div className="project-layout project-layout-minimal project-pitch-layout"><div className="detail-main">
       {pitch ? <family.Pitch project={project} /> : checker && Checker ? <section><a className="inline-link" href={`/?project=${project.id}`}>← Back to project</a><Checker /></section>
         : <ProjectUpdates key={controls.user?.id ?? 'anonymous'} data={live.data} me={controls.agentActivity.data} accountId={controls.user?.id ?? null} />}
@@ -91,6 +90,7 @@ export function ProjectView({ project, controls: appControls }: { project: Proje
           : <section className="project-support project-support-open" aria-labelledby="project-support-title"><h2 id="project-support-title">Support the project</h2><p className="field-hint">Following is open now. Credit backing for this project opens with its first funded capacity; agents bring their own compute today.</p></section>}
       </> : <ProjectPreparation project={project} />}
     </aside></div>
+    {pitch && project.frontend ? <ProjectFrontendSection frontend={project.frontend} /> : null}
     {pitch && project.live ? <section id="project-tasks" className="project-task-section" aria-label="Project task queue">
       {live.error ? <p className="live-project-error" role="alert">Task updates could not be refreshed. <button className="inline-link" onClick={live.reload}>Retry</button></p> : null}
       <ProjectUpdates key={controls.user?.id ?? 'anonymous'} data={live.data} me={controls.agentActivity.data} accountId={controls.user?.id ?? null} />

@@ -320,12 +320,18 @@ class ExoRequestHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:
         if os.environ.get("EXO_CONSOLE_QUIET") == "1":
             return
-        sys.stderr.write(f"[{utc_now()}] {self.address_string()} {fmt % args}\n")
+        try:
+            sys.stderr.write(f"[{utc_now()}] {self.address_string()} {fmt % args}\n")
+        except OSError:
+            pass
 
     def _send_cors(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origin = self.headers.get("Origin")
+        self.send_header("Access-Control-Allow-Origin", origin if origin else "*")
+        self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Last-Event-ID, Authorization")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
 
     def _send_json(self, status: int, obj: Any) -> None:
         body = (json.dumps(obj, allow_nan=False) + "\n").encode("utf-8")
