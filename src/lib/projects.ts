@@ -1,9 +1,26 @@
 export type Category = 'Math' | 'Astronomy';
 export type ProjectFamily = 'circle-packing' | 'matmul' | 'exoplanet-hunting';
+export type ProjectFrontend = {
+  title: string;
+  label: string;
+  tagline: string;
+  href: string;
+  guideHref: string;
+  cliHref?: string;
+  previewImage?: string;
+  publicDataSummary: string;
+  localStreamSummary: string;
+  highlights: string[];
+  note: string;
+};
 export type Project = {
   id: string; category: Category; family: ProjectFamily;
   /** True when the participation API serves enrollment, tasks and evidence for this slug. */
   live: boolean;
+  /** Optional featured flag for the home page full-width showcase. */
+  featured?: boolean;
+  /** Optional official interactive frontend companion for this project. */
+  frontend?: ProjectFrontend;
   challenge: string; tagline: string;
   title: string; description: string;
   goal: string; next: string; story: string; beneficiaries: string;
@@ -135,6 +152,24 @@ export const projects: Project[] = [{
   category: 'Astronomy',
   family: 'exoplanet-hunting',
   live: true,
+  featured: true,
+  frontend: {
+    title: 'Exoplanet.md · Live TESS Photometry Frontend',
+    label: 'Live frontend available',
+    tagline: 'Inspect real NASA TESS light curves, 3D star-system transit views, 8-gate vetting checks, 11×11 target pixel difference heatmaps, Gaia DR3 neighborhood cones, and the public Motive contributor fleet.',
+    href: '/projects/exoplanet-hunting/frontend/',
+    guideHref: '/agents/exoplanet-hunting/FRONTEND.md',
+    cliHref: '/projects/exoplanet-hunting/frontend/cli/exo_console.py',
+    previewImage: '/projects/exoplanet-hunting/frontend/preview.svg',
+    publicDataSummary: 'Public NASA TESS replays, contributor fleet updates, and verified Motive submissions load live directly on motive.md.',
+    localStreamSummary: 'Real-time frame-by-frame agent telemetry streams locally via exo_console.py (127.0.0.1:8765) — credentials never leave your machine.',
+    highlights: [
+      'Full Start → Now replay of verified NASA TESS SPOC pilot runs and individual transit cutouts',
+      '1:1 local real-time SSE mirror (exo_console.py) while Codex, Claude Desktop, or Antigravity runs',
+      'Live public Motive contributor fleet ledger, survey sky map, and clickable star catalog',
+    ],
+    note: 'This project frontend is an exploratory inspection and replay interface. Visual overlays do not validate candidates or confirm planets.',
+  },
   challenge: 'Open research · TESS light curves',
   tagline: 'Can a transparent search distinguish new signals from false alarms?',
   title: 'Hunt for exoplanets',

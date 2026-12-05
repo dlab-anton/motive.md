@@ -1,0 +1,434 @@
+{
+  "format": "exo.replay-manifest.v1",
+  "title": "Exoplanet.md",
+  "generatedUtc": "2026-12-05T11:35:34.240651+00:00",
+  "project": "exoplanet-hunting",
+  "totalRuns": 17,
+  "totalTargets": 106,
+  "runs": [
+    {
+      "runId": "run_t1_toi270",
+      "order": 1,
+      "title": "TASK 01 \u00b7 POSITIVE CONTROL \u00b7 TOI-270 (3-PLANET M3V)",
+      "subtitle": "Sectors 3,4,5 \u00b7 Calibrated 3-pass BLS recovery down to 848 ppm super-Earth",
+      "taskKind": "control-recovery",
+      "pipelineVersion": "tess_vetting_v1.py",
+      "utc": "2026-12-05T05:24:37.143270+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "3/3 confirmed planets recovered (5.66d, 11.38d, 3.36d 848ppm super-Earth)",
+      "file": "data/runs/run_t1_toi270.json",
+      "tags": [
+        "control",
+        "multi-planet",
+        "super-earth"
+      ]
+    },
+    {
+      "runId": "run_t2c_fp1158_e4",
+      "order": 2,
+      "title": "TASK 02 \u00b7 NEGATIVE CONTROL \u00b7 TOI-1158.01 (12.8\u03c3 EB FP)",
+      "subtitle": "Sectors 40,54,74,81 \u00b7 Automated odd/even EB rejection + DV-only sector filter",
+      "taskKind": "control-recovery",
+      "pipelineVersion": "tess_vetting_v1.py",
+      "utc": "2026-12-05T08:08:18.815059+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "2.93d EB auto-rejected at 12.81\u03c3 odd/even mismatch (4363 vs 4911 ppm); S55/S78 DV skipped",
+      "file": "data/runs/run_t2c_fp1158_e4.json",
+      "tags": [
+        "control",
+        "eclipsing-binary",
+        "false-positive"
+      ]
+    },
+    {
+      "runId": "run_batch1a_e5",
+      "order": 3,
+      "title": "TASK 03 \u00b7 COHORT BATCH 1A \u00b7 13.7d ORBIT-EDGE RAMPS (v1)",
+      "subtitle": "8 bright K/M dwarfs (32 sectors) \u00b7 6/8 stars hit TESS 13.7d orbit-edge PDC ramps",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_cohort_scan_v1.py",
+      "utc": "2026-12-05T08:17:36.159719+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 2,
+        "FALSE_POSITIVE": 5,
+        "NULL": 1,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Exposed 13.7d PDC orbit-edge ramps (TIC 372795449 SAP=0.02, TIC 77612635 cen=285\u03c3) -> v2 upgrade",
+      "file": "data/runs/run_batch1a_e5.json",
+      "tags": [
+        "cohort",
+        "orbit-ramps",
+        "v1-lesson"
+      ]
+    },
+    {
+      "runId": "run_batch3a_e6",
+      "order": 4,
+      "title": "TASK 04 \u00b7 COHORT BATCH 3A \u00b7 EDGE-TRIM v2 & SPOTTED ROTATOR",
+      "subtitle": "8 nearby M dwarfs (32 sectors) \u00b7 0.35d gap trim kills ramps; TIC 181015118 rotator leaks",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_cohort_scan_v2.py",
+      "utc": "2026-12-05T08:30:07.542816+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 2,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Zero orbit ramps; TIC 181015118 (0.93d rotator, -35.1\u03c3 crest) fooled v2 -> drove v3 pre-whitening",
+      "file": "data/runs/run_batch3a_e6.json",
+      "tags": [
+        "cohort",
+        "fast-rotator",
+        "v2-lesson"
+      ]
+    },
+    {
+      "runId": "run_batch3b_e7",
+      "order": 5,
+      "title": "TASK 05 \u00b7 COHORT BATCH 3B \u00b7 v3 PRE-WHITENING & SUB-EARTH HIT",
+      "subtitle": "8 nearby M dwarfs (32 sectors) \u00b7 7/8 clean NULLs + TIC 62020444 318ppm marginal",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_cohort_scan_v3.py",
+      "utc": "2026-12-05T08:43:48.324897+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 0,
+        "NULL": 7,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "v3 yields 0 FPs, 7 clean NULLs, and TIC 62020444 (5.91 pc M4.5V) 318ppm (~0.41 R\u2295) marginal",
+      "file": "data/runs/run_batch3b_e7.json",
+      "tags": [
+        "cohort",
+        "v3-clean",
+        "sub-earth"
+      ]
+    },
+    {
+      "runId": "run_dv62020444_e8",
+      "order": 6,
+      "title": "TASK 06 \u00b7 DEEP VET \u00b7 TIC 62020444 (6 SECTORS + REAL TPF)",
+      "subtitle": "Sectors 13,27,67,94,104,105 + S105 _tp.fits \u00b7 Fit-blind S27 holdout + Gaia DR3 cone",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v1.py",
+      "utc": "2026-12-05T08:47:20.117458+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Fit-blind S27 holdout FAILS (-0.79\u03c3, -34.6 ppm) + S105 11\u00d711 TPF diff -> honest INCONCLUSIVE",
+      "file": "data/runs/run_dv62020444_e8.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "holdout-fail"
+      ]
+    },
+    {
+      "runId": "run_batch5a_e9",
+      "order": 7,
+      "title": "TASK 07 \u00b7 COHORT BATCH 5A \u00b7 2026 S95\u2013S109 ALL-VETO SHOWCASE",
+      "subtitle": "8 new S95\u2013S109 M dwarfs (32 sectors) \u00b7 Every v3 defense fires in the wild",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_cohort_scan_v3.py",
+      "utc": "2026-12-05T08:58:34.253869+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 4,
+        "NULL": 4,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "4 NULL + 4 FP: rotP pre-white (TIC 150359500 42-sec CVZ), FLAT (22.3\u03c3), anti-SEC (-4.38\u03c3)",
+      "file": "data/runs/run_batch5a_e9.json",
+      "tags": [
+        "cohort",
+        "s95-109",
+        "v3-vetoes"
+      ]
+    },
+    {
+      "runId": "run_batch6a_e10",
+      "order": 8,
+      "title": "TASK 08 \u00b7 COHORT BATCH 6A \u00b7 TIC 10863087 LEAK & DOUBLE S97",
+      "subtitle": "8 S98+ M dwarfs (31 sectors) \u00b7 First v3 PROMISING hit + S97 43.3d double-length sector",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_cohort_scan_v3.py",
+      "utc": "2026-12-05T09:08:37.875412+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 4,
+        "NULL": 3,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "TIC 10863087 PROMISING (0.93d, 1733ppm) exposes sub-threshold leak (SEC 13.5\u03c3, FLAT 24\u03c3, 2.5\u00d7 T14)",
+      "file": "data/runs/run_batch6a_e10.json",
+      "tags": [
+        "cohort",
+        "veto-leak",
+        "double-sector"
+      ]
+    },
+    {
+      "runId": "run_batch7_e11",
+      "order": 9,
+      "title": "TASK 09 \u00b7 COHORT BATCH 7 \u00b7 QUIET LATE-K DWARFS (Teff 4181\u20134830 K)",
+      "subtitle": "7 quiet late-K dwarfs (26 sectors) \u00b7 Earth-size marginal + non-13.7d SAP-only FP",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_cohort_scan_v3.py",
+      "utc": "2026-12-05T09:16:59.532415+00:00",
+      "targetCount": 7,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 3,
+        "NULL": 3,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "TIC 60111044 MARGINAL (9.05d, 205ppm ~1.02 R\u2295); TIC 234299476 caught by SAP=0.02; TIC 178288068 SDE gate",
+      "file": "data/runs/run_batch7_e11.json",
+      "tags": [
+        "cohort",
+        "k-dwarf",
+        "earth-size"
+      ]
+    },
+    {
+      "runId": "run_batch8a_e12",
+      "order": 10,
+      "title": "TASK 10 \u00b7 COHORT BATCH 8A \u00b7 FAINT K DWARFS (Tmag 9\u201311) & TIMEOUT",
+      "subtitle": "8 faint K dwarfs (29 sectors) \u00b7 6 clean NULLs, 1 FP (TIC 129712515), 1 real MAST timeout",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_cohort_scan_v3.py",
+      "utc": "2026-12-05T09:36:59.089013+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "6 NULL + TIC 129712515 FP + real 600s MAST timeout resilience on TIC 183563706",
+      "file": "data/runs/run_batch8a_e12.json",
+      "tags": [
+        "cohort",
+        "k-dwarf",
+        "timeout-edge"
+      ]
+    },
+    {
+      "runId": "run_sib1a2_e14",
+      "order": 11,
+      "title": "TASK 11 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB1A2_E14",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T10:19:04.421375+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 1,
+        "NULL": 4,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 2
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=1. Top TIC 262689575 (MARGINAL).",
+      "file": "data/runs/run_sib1a2_e14.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ]
+    },
+    {
+      "runId": "run_sib1b_e15",
+      "order": 12,
+      "title": "TASK 12 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB1B_E15",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T10:31:05.059226+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 2,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=2. Top TIC 362249359 (MARGINAL).",
+      "file": "data/runs/run_sib1b_e15.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ]
+    },
+    {
+      "runId": "run_sib1c_e16",
+      "order": 13,
+      "title": "TASK 13 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB1C_E16",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T10:42:11.025681+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 381897917 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib1c_e16.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ]
+    },
+    {
+      "runId": "run_sib2a_e17",
+      "order": 14,
+      "title": "TASK 14 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB2A_E17",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T10:52:12.488952+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=0. Top TIC 117799904 (PROMISING).",
+      "file": "data/runs/run_sib2a_e17.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ]
+    },
+    {
+      "runId": "run_vet_tic117799904_v2_e18",
+      "order": 15,
+      "title": "TASK 15 \u00b7 COHORT SCAN \u00b7 RUN_VET_TIC117799904_V2_E18",
+      "subtitle": "0 TESS SPOC targets \u00b7 Automated v3 vetting",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v2.py",
+      "utc": "2026-12-05T11:04:39.172033+00:00",
+      "targetCount": 0,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Deep vet TIC 117799904 S[32, 98, 106, 109]: P=3.291097+/-0.000006d, dep=480.9+/-42.45ppm (PDCSAP SNR=11.33, SAP SNR=10.3), OE=pass, sec=pass, TPF=pass (4/4), nov=True -> candidate.",
+      "file": "data/runs/run_vet_tic117799904_v2_e18.json",
+      "tags": [
+        "cohort",
+        "v3"
+      ]
+    },
+    {
+      "runId": "run_sib2b_e19",
+      "order": 16,
+      "title": "TASK 16 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB2B_E19",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T11:17:55.537408+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 0,
+        "NULL": 7,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=0. Top TIC 179985715 (MARGINAL).",
+      "file": "data/runs/run_sib2b_e19.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ]
+    },
+    {
+      "runId": "run_sib2c_e20",
+      "order": 17,
+      "title": "TASK 17 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB2C_E20",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T11:33:45.569248+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 439456714 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib2c_e20.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ]
+    }
+  ]
+}

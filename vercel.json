@@ -49,6 +49,13 @@
       "dest": "/api/index?__motive_api_path=$1"
     },
     {
+      "src": "/exoplanet-hunting/frontend/?",
+      "status": 308,
+      "headers": {
+        "Location": "/projects/exoplanet-hunting/frontend/"
+      }
+    },
+    {
       "handle": "filesystem"
     },
     {
