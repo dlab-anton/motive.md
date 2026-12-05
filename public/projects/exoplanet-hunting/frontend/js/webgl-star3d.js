@@ -2,26 +2,28 @@
 // Exoplanet.md — Panel B: Cinema-Grade True 3D Raytraced WebGL2 Star-System Stage
 // Features:
 //   - Shared 3D Perspective Camera (GLSL Raytracer + 2D Projected HUD Vectors)
-//   - Smart Lit-Crescent Planet Auto-Tracking + Click-to-Focus + Orbit Speed/Freeze
-//   - Touch Orbit & Two-Finger Pinch-to-Zoom for Mobile/Tablet Devices
-//   - 3-Shell Deep Starfield + Galactic Dust + Chromatic Foreground Star Spikes
-//   - Cellular Convective Solar Granulation + Physical Limb Reddening + Chromospheric
-//     Spicules + Polar Magnetic Plumes + 3D Arched H-Alpha Prominences + CMEs
-//   - Raytraced 3D Habitable Zone (Conservative + Optimistic) + Depth-Occluded
-//     Orbital Tracks + Planetary Umbra Shadow Cones
-//   - Next-Gen Bump-Mapped Exoplanet Shaders + True Volumetric Atmosphere Shells:
-//       * Tidally Locked Eyeball Temperate Worlds (Sub-stellar Ocean + Storm + Ice Nightside)
+//   - True 3D Volumetric Stellar Corona (6-Step World-Space Raymarch, True 3D Parallax
+//     Polar Plumes, Eclipse Shadow Shafts Through Corona, Spicules & Arched H-Alpha Loops)
+//   - Next-Gen Bump-Mapped Exoplanets + True Volumetric Atmosphere Shells:
+//       * Tidally Locked Eyeball HZ Worlds (Sub-stellar Ocean + Coastal Shelves + Storm Cap + Ice Nightside)
 //       * Rotating Temperate Worlds (Bump Continents + Specular Oceans + Cloud Shadows)
-//       * Lava Worlds (>620K): Sub-stellar Magma Ocean + Incandescent Tectonic Fissures
-//       * Sub-Neptunes (>1.95 R⊕): Super-Rotating Equatorial Jet + Storm Oval + Tilted Rings
+//       * Shimmering Polar Auroral Ovals on Magnetized Nightside Poles (Modulated by Flares!)
+//       * Lava Worlds (>620K): Sub-stellar Magma Ocean + Tectonic Fissures + Escaping Tail
+//       * Sub-Neptunes (>1.95 R⊕): Super-Rotating Jets + Storm Oval + Tilted Rings Casting
+//         Real Striped Ring Shadows Across the Planet's Cloud Tops + Warm Ring-Shine!
+//       * 3D Sweeping Atmospheric Photoevaporation Comet Tails on Hot Worlds (>720K)
+//       * 3D Roche-Lobe Luminous Plasma Bridge in Eclipsing Binary (EB) Mode
 //       * Backlit Chromatic Transmission Spectroscopy Halo During Transit
-//   - ACES Filmic Tone Mapping + Seamless Canvas2D Fallback
+//   - Smart Lit-Crescent Auto-Tracking + 3D Orbital Velocity Vector (v_orb km/s)
+//   - Live T1-T4 Transit Contact Phase + AU Scale Ticks + Mobile Pinch-to-Zoom
+//   - ACES Filmic Tone Mapping + Restrained Optical Ghost + Seamless 2D Fallback
 // ============================================================================
 
 import { computeStarTelemetry } from './astro-calc.js';
 import {
   COLORS,
   clamp,
+  classifyStellarArchetype,
   escapeHtml,
   fmtNum,
   getBestPass,
@@ -65,10 +67,13 @@ uniform float uPixelCrt;
 uniform float uWarpPulse;
 uniform float uTransitDim;
 uniform vec2 uHzBounds; // (innerR, outerR) in world units; x <= 0 disables HZ ring
+uniform vec4 uStarPhys; // x=granScale, y=granContrast, z=limbRedden, w=starKindId (0:M,1:K/G,2:F/A/B,3:Giant,4:WD,5:Pulsar)
+uniform float uJetStrength; // >0 only on explicit pulsar / compact-jet targets
 
 // Up to 3 raytraced orbiting bodies
 // uBodyKind: 0=none, 1=planet, 2=EB companion star, 3=translucent sibling ghost
 uniform vec3 uBodyPos[3];
+uniform vec3 uBodyVel[3];
 uniform float uBodyRadius[3];
 uniform float uBodyKind[3];
 uniform vec3 uBodyColor[3];
@@ -77,6 +82,8 @@ uniform float uBodyRpEarth[3];
 uniform float uBodyTidal[3];
 uniform float uBodySeed[3];
 uniform float uBodyOrbitR[3];
+
+const vec3 RING_NORM = vec3(0.1818, 0.9495, -0.2545); // normalized tilted ring plane normal
 
 float hash31(vec3 p) {
   p = fract(p * 0.1031);
@@ -142,7 +149,7 @@ vec3 rotY(vec3 p, float ang) {
   return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
 }
 
-// ACES-inspired filmic curve that preserves rich stellar & atmospheric chroma
+// ACES-inspired filmic curve preserving rich stellar & atmospheric chroma
 vec3 acesFilmic(vec3 x) {
   const float a = 2.45;
   const float b = 0.03;
@@ -154,22 +161,21 @@ vec3 acesFilmic(vec3 x) {
 
 // 3-Shell Deep Space Starfield + Galactic Dust Rift + Subtle Nebular Glow + Warp-Lock Streak
 vec3 sampleStarfield(vec3 rd, vec2 ndc) {
-  vec3 bg = vec3(0.0235, 0.0310, 0.0470); // Deep NASA obsidian
+  vec3 bg = vec3(0.0220, 0.0295, 0.0455);
 
-  // Subtle dusty Milky Way plane band + dark dust rift
   float galAxis = abs(rd.y * 0.76 + rd.x * 0.46 - rd.z * 0.18);
   float galBand = exp(-galAxis * 4.6);
   float galDust = fbm3(rd * 5.0 + vec3(1.7, 3.1, 0.9));
   float darkRift = smoothstep(0.32, 0.68, fbm3(rd * 8.5 + vec3(4.2, 1.1, 6.4)));
-  vec3 nebTint = mix(vec3(0.015, 0.026, 0.048), vec3(0.034, 0.022, 0.046), galDust);
-  bg += nebTint * galBand * (0.55 + 0.85 * galDust) * (1.0 - 0.45 * darkRift * exp(-galAxis * 12.0));
+  vec3 nebTint = mix(vec3(0.014, 0.025, 0.048), vec3(0.036, 0.022, 0.048), galDust);
+  bg += nebTint * galBand * (0.55 + 0.85 * galDust) * (1.0 - 0.48 * darkRift * exp(-galAxis * 12.0));
 
   vec3 sampleRd = rd;
   if (uWarpPulse > 0.01) {
     sampleRd = normalize(rd - uCamFwd * uWarpPulse * 0.15 * length(ndc));
   }
 
-  // Shell 1: Bright foreground reference stars (with subtle spectral tints & micro cross-glint)
+  // Shell 1: Bright foreground reference stars (with spectral tints & micro cross-glint)
   vec3 p1 = sampleRd * 84.0;
   vec3 id1 = floor(p1);
   vec3 f1 = fract(p1) - 0.5;
@@ -210,40 +216,65 @@ vec3 sampleStarfield(vec3 rd, vec2 ndc) {
   return bg;
 }
 
-// 2-Stage Domain-Warped Boiling Photosphere + Cellular Granulation + Physical Limb Reddening + Starspots
+// Archetype-Aware Domain-Warped Photosphere (Supergranular Giant, Convective M/K/G, Smooth Radiative F/A/B, WD/Pulsar)
 vec3 shadeStarSurface(vec3 n, vec3 viewDir, vec3 baseColor, vec2 limb, float spin, float spotted) {
   vec3 ns = rotY(n, spin);
-  float t = uTime * 0.14;
+  float granScale = max(4.0, uStarPhys.x);
+  float granContrast = clamp(uStarPhys.y, 0.25, 1.45);
+  float limbRed = clamp(uStarPhys.z, 0.05, 1.0);
+  float starKind = uStarPhys.w;
+
+  // Slower boiling on massive low-gravity Red Giants; crisper shimmer on hot radiative stars
+  float boilSpeed = (starKind > 2.5 && starKind < 3.5) ? 0.08 : 0.15;
+  float t = uTime * boilSpeed;
+  float macroScale = granScale * 0.34;
 
   vec3 q = vec3(
-    fbm3(ns * 3.5 + vec3(t, -t * 0.6, 0.0)),
-    fbm3(ns * 3.5 + vec3(5.2, 1.3, 2.8) - vec3(0.0, t * 0.8, t * 0.5)),
-    fbm3(ns * 3.5 + vec3(2.1, 7.4, 4.1) + vec3(-t * 0.5, 0.0, t * 0.7))
+    fbm3(ns * (macroScale * 0.72) + vec3(t, -t * 0.6, 0.0)),
+    fbm3(ns * (macroScale * 0.72) + vec3(5.2, 1.3, 2.8) - vec3(0.0, t * 0.8, t * 0.5)),
+    fbm3(ns * (macroScale * 0.72) + vec3(2.1, 7.4, 4.1) + vec3(-t * 0.5, 0.0, t * 0.7))
   );
-  float macroFlow = fbm4(ns * 4.8 + 0.58 * q);
-  float cells = ridgedGranules(ns * 13.5 + q * 1.45 + vec3(t * 0.5, -t * 0.3, t * 0.2));
-  float gran = mix(macroFlow, cells, 0.48);
+  float macroFlow = fbm4(ns * macroScale + 0.58 * q);
+  float cells = ridgedGranules(ns * granScale + q * 1.35 + vec3(t * 0.5, -t * 0.3, t * 0.2));
+  float gran = mix(macroFlow, cells, 0.50);
+  gran = clamp(0.5 + (gran - 0.5) * granContrast, 0.0, 1.0);
 
   float mu = clamp(dot(n, viewDir), 0.0, 1.0);
   float om = 1.0 - mu;
   float ld = clamp(1.0 - limb.x * om - limb.y * om * om, 0.16, 1.0);
 
-  // Physical spectral limb-reddening (cooler chromospheric layers visible at grazing angles)
-  vec3 limbWarm = mix(baseColor, baseColor * vec3(1.08, 0.64, 0.36), pow(om, 1.55) * 0.72);
-  vec3 hotCore = mix(limbWarm, vec3(1.0, 0.99, 0.94), 0.52 * smoothstep(0.42, 0.86, gran) * (0.45 + 0.55 * mu));
-  vec3 darkLane = limbWarm * 0.36;
-  vec3 surf = mix(darkLane, hotCore, smoothstep(0.16, 0.78, gran)) * ld * 1.18;
+  // Physical spectral limb-reddening (strong on cool M/K & Red Giants; crisp ice-blue on hot A/B/WD!)
+  vec3 limbShiftTarget = (starKind > 1.5 && starKind < 2.5) || starKind > 3.5
+    ? baseColor * vec3(0.84, 0.92, 1.14)
+    : baseColor * vec3(1.10, 0.60, 0.32);
+  vec3 limbWarm = mix(baseColor, limbShiftTarget, pow(om, 1.55) * limbRed);
+  vec3 hotCore = mix(limbWarm, vec3(1.0, 0.99, 0.96), 0.50 * smoothstep(0.42, 0.86, gran) * (0.45 + 0.55 * mu));
+  vec3 darkLane = limbWarm * mix(0.62, 0.30, clamp(granContrast * 0.82, 0.0, 1.0));
+  vec3 surf = mix(darkLane, hotCore, smoothstep(0.16, 0.78, gran)) * ld * 1.20;
 
-  // Bright magnetic network faculae near the limb (stronger on cool active stars)
-  float facNet = smoothstep(0.68, 0.88, cells) * smoothstep(0.18, 0.78, om);
-  surf += mix(vec3(1.0, 0.94, 0.80), baseColor * 1.35, 0.25) * facNet * (0.24 + 0.18 * uFlareBoost);
+  // von Zeipel polar gravity brightening on hot radiative F/A/B stars (brighter hotter poles!)
+  if (starKind > 1.5 && starKind < 2.5) {
+    float poleBright = pow(abs(n.y), 2.2) * 0.18;
+    surf += vec3(0.75, 0.88, 1.0) * poleBright * ld;
+  }
 
-  // Incandescent H-alpha chromospheric rim glow
+  // Bright magnetic network faculae near the limb (convective cool/solar stars)
+  if (starKind < 1.5 || (starKind > 2.5 && starKind < 3.5)) {
+    float facNet = smoothstep(0.68, 0.88, cells) * smoothstep(0.18, 0.78, om);
+    surf += mix(vec3(1.0, 0.94, 0.80), baseColor * 1.35, 0.25) * facNet * (0.22 + 0.20 * uFlareBoost);
+  }
+
+  // Chromospheric rim glow (crimson H-alpha on cool stars; electric blue-violet UV rim on hot/compact stars)
   float rim = pow(max(0.0, om), 3.2);
-  surf += mix(baseColor, vec3(1.0, 0.42, 0.14), 0.52) * rim * 0.56;
+  vec3 chromCol = (starKind > 1.5 && starKind < 2.5) || starKind > 3.5
+    ? mix(baseColor, vec3(0.45, 0.76, 1.0), 0.55)
+    : mix(baseColor, vec3(1.0, 0.38, 0.12), 0.54);
+  surf += chromCol * rim * (starKind > 3.5 ? 0.72 : 0.56);
 
-  // High-craft magnetic starspots (umbra + filamentary penumbra + bright facular collar)
-  float spotStrength = max(spotted, uFlareBoost * 0.28);
+  // Magnetic starspots (cool convective M/K/G stars & spotted rotators; absent on radiative A/B stars)
+  float spotStrength = (starKind > 1.5 && starKind < 2.5) || starKind > 3.5
+    ? 0.0
+    : max(spotted, (starKind < 0.5 ? 0.22 : 0.0) + uFlareBoost * 0.30);
   if (spotStrength > 0.02) {
     vec3 sPos[3];
     sPos[0] = normalize(vec3(0.68, 0.22, 0.70));
@@ -269,65 +300,234 @@ vec3 shadeStarSurface(vec3 n, vec3 viewDir, vec3 baseColor, vec2 limb, float spi
   return surf;
 }
 
-// Volumetric Corona + Chromospheric Spicules + Polar Plumes + Arched H-Alpha Prominences + CMEs
-vec3 shadeCoronaAndProminences(vec3 ro, vec3 rd, vec3 center, float starR, vec3 starCol, float flareBoost, float spin) {
+// Twin Relativistic Magnetic Polar Beams (rendered ONLY when explicit pulsar/compact-jet evidence exists!)
+vec3 shadePulsarBeams(vec3 ro, vec3 rd, float starR, float spin, float bestT) {
+  if (uJetStrength < 0.05) return vec3(0.0);
+  vec3 axis = normalize(rotY(vec3(0.38, 0.91, 0.16), spin * 3.8));
+  float jetLen = starR * 5.2;
+  vec3 glow = vec3(0.0);
+  for (int side = 0; side < 2; side++) {
+    vec3 dir = (side == 0) ? axis : -axis;
+    vec3 origin = dir * (starR * 0.95);
+    vec3 w0 = ro - origin;
+    float b = dot(rd, dir);
+    float d = dot(rd, w0);
+    float e = dot(dir, w0);
+    float denom = max(1e-4, 1.0 - b * b);
+    float sRay = clamp((b * e - d) / denom, 0.0, bestT);
+    float sJet = clamp((e - b * d) / denom, 0.0, jetLen);
+    if (sRay > 0.02 && sRay < bestT) {
+      float u = sJet / jetLen;
+      float coneR = starR * (0.14 + u * 0.72);
+      float dist = length((ro + rd * sRay) - (origin + dir * sJet));
+      float core = exp(-pow(dist / max(0.01, coneR * 0.45), 2.0));
+      float sheath = exp(-pow(dist / max(0.01, coneR * 1.35), 2.0));
+      float pulse = 0.75 + 0.25 * sin(uTime * 16.0 - u * 12.0);
+      glow += (vec3(0.75, 0.92, 1.0) * core + vec3(0.35, 0.55, 1.0) * sheath * 0.55) * (1.0 - u) * pulse * uJetStrength * 0.95;
+    }
+  }
+  return glow;
+}
+
+// True 3D World-Space Volumetric Corona Raymarch (6-Step Depth-Clamped Integration + Eclipse Shadow Shafts!)
+vec3 shadeCoronaVolumetric(
+  vec3 ro,
+  vec3 rd,
+  vec3 center,
+  float starR,
+  vec3 starCol,
+  float flareBoost,
+  float spin,
+  float bestT,
+  bool checkShadows
+) {
+  float outerR = starR * 2.95;
+  vec2 ch = hitSphere(ro, rd, center, outerR);
+  if (ch.y <= 0.0) return vec3(0.0);
+
+  float tEnter = max(0.0, ch.x);
+  float tExit = min(ch.y, bestT);
+  if (tExit <= tEnter) return vec3(0.0);
+
+  vec3 accum = vec3(0.0);
+  float stepLen = (tExit - tEnter) / 6.0;
+
+  // Integrate true 3D star-centric streamers & polar magnetic plumes along the unoccluded ray segment
+  for (int s = 0; s < 6; s++) {
+    float tSample = tEnter + (float(s) + 0.5) * stepLen;
+    vec3 sp = ro + rd * tSample - center;
+    float dist = length(sp);
+    float normD = dist / max(0.05, starR);
+    if (normD <= 0.99 || normD >= 2.95) continue;
+
+    vec3 rDir = sp / max(1e-4, dist);
+    vec3 rotDir = rotY(rDir, spin * 0.55);
+
+    // True 3D spherical azimuth/latitude anchored to the star's actual spin axis (real 3D parallax!)
+    float az = atan(rotDir.z, rotDir.x);
+    float polarMask = smoothstep(0.55, 0.97, abs(rotDir.y));
+    float eqBand = exp(-rotDir.y * rotDir.y * 3.2);
+    float polarPlumes = 0.48 + 0.52 * sin(az * 14.0 + uTime * 0.16);
+    float helmetStreamers = 0.52 + 0.48 * sin(az * 4.0 - normD * 1.15 + uTime * 0.28) * cos(az * 2.0 + uTime * 0.18);
+    float turb = noise3(rotDir * 3.8 + vec3(uTime * 0.15, -uTime * 0.10, normD * 0.8));
+
+    float radialFalloff = exp(-max(0.0, normD - 1.0) * 2.85) * smoothstep(2.95, 1.05, normD);
+    float innerFlare = exp(-max(0.0, normD - 1.0) * 10.5) * 0.45;
+    float structTerm = mix(0.65, helmetStreamers * 1.25, eqBand) + polarPlumes * polarMask * 0.55;
+    float dens = (radialFalloff * (0.20 + 0.28 * structTerm * turb) + innerFlare) * (1.0 + flareBoost * 0.55);
+
+    // Volumetric eclipse shadow shaft: planets physically carve dark cones through the star's outer corona!
+    float shadow = 1.0;
+    if (checkShadows) {
+      for (int bi = 0; bi < 3; bi++) {
+        if (uBodyKind[bi] > 0.5 && uBodyKind[bi] < 1.5) {
+          vec3 bp = uBodyPos[bi];
+          float bDist = length(bp);
+          if (bDist > 0.05 && dist > bDist) {
+            vec3 bDir = bp / bDist;
+            float along = dot(sp, bDir);
+            if (along > bDist) {
+              float perp = length(sp - bDir * along);
+              float coneR = uBodyRadius[bi] * (1.0 + (along - bDist) * 0.04);
+              float inShadow = smoothstep(coneR * 1.25, coneR * 0.72, perp);
+              shadow *= (1.0 - 0.82 * inShadow);
+            }
+          }
+        }
+      }
+    }
+
+    vec3 stepCol = mix(starCol, vec3(1.0, 0.93, 0.82), innerFlare * 0.55);
+    accum += stepCol * dens * shadow * (stepLen / max(0.25, starR)) * 0.46;
+  }
+
+  // Crisp limb chromospheric spicules + arched H-alpha prominence loops at closest approach (when unoccluded)
   vec3 oc = center - ro;
   float proj = dot(oc, rd);
-  if (proj <= 0.0) return vec3(0.0);
-  vec3 closest = ro + rd * proj;
-  vec3 radial = closest - center;
-  float dist = length(radial);
-  float normD = dist / max(0.05, starR);
-  if (normD > 3.25) return vec3(0.0);
+  if (proj > 0.0 && proj < bestT) {
+    vec3 closest = ro + rd * proj;
+    vec3 radial = closest - center;
+    float dist = length(radial);
+    float normD = dist / max(0.05, starR);
+    if (normD > 0.97 && normD < 2.45) {
+      vec3 rDir = radial / max(1e-4, dist);
+      vec3 rotDir = rotY(rDir, spin * 0.65);
+      float ang3 = atan(rotDir.y, rotDir.x) + atan(rotDir.z, rotDir.x) * 0.35;
 
-  vec3 rDir = radial / max(1e-4, dist);
-  float ang = atan(dot(rDir, uCamUp), dot(rDir, uCamRight));
+      // Chromospheric spicules hugging 0.99..1.12 R*
+      if (normD < 1.13) {
+        float spicule = pow(0.5 + 0.5 * sin(ang3 * 52.0 + noise3(rotDir * 6.0) * 5.0), 4.0);
+        float spicEnv = exp(-max(0.0, normD - 1.0) * 32.0);
+        accum += mix(starCol, vec3(1.0, 0.44, 0.16), 0.62) * spicule * spicEnv * 0.38;
+      }
 
-  // Equatorial helmet streamers + crisp polar magnetic plumes aligned with Y spin axis
-  float polarMask = smoothstep(0.54, 0.96, abs(rDir.y));
-  float polarRays = 0.52 + 0.48 * sin(ang * 20.0 + uTime * 0.14);
-  float eqStreamers = 0.58 + 0.42 * sin(ang * 5.0 + uTime * 0.36) * cos(ang * 3.0 - uTime * 0.24);
-  float plasma = fbm3(rDir * 3.6 + vec3(uTime * 0.18, -uTime * 0.12, 0.0));
+      // Dual-temperature 3D arched solar prominence loops hugging 1.0..1.58 R*
+      if (normD < 1.60) {
+        float archWave = sin(ang3 * 4.5 + spin * 0.45) * 0.5 + 0.5;
+        float targetH = 1.05 + 0.32 * archWave * archWave * (0.75 + 0.65 * flareBoost);
+        float ribbonCore = exp(-abs(normD - targetH) * 32.0);
+        float ribbonHalo = exp(-abs(normD - targetH) * 14.0);
+        float filament = smoothstep(0.42, 0.78, fbm3(rotDir * 7.8 + vec3(0.0, uTime * 0.36, -uTime * 0.22)));
+        float promMask = smoothstep(0.97, 1.04, normD) * smoothstep(1.60, 1.18, normD);
+        vec3 promOuter = mix(starCol, vec3(1.0, 0.28, 0.10), 0.65);
+        vec3 promInner = mix(starCol, vec3(1.0, 0.88, 0.58), 0.55);
+        accum += (promOuter * ribbonHalo * 0.44 + promInner * ribbonCore * 0.58) * filament * promMask * (0.58 + flareBoost * 0.95);
+      }
 
-  float innerBloom = exp(-max(0.0, normD - 0.98) * 9.5) * 0.42;
-  float falloff = exp(-max(0.0, normD - 0.96) * 2.75);
-  float outerMask = smoothstep(3.25, 0.95, normD);
-  float streamerTerm = mix(eqStreamers, polarRays * 1.18, polarMask * 0.65);
-  float intensity = (falloff * (0.24 + 0.28 * streamerTerm * plasma) + innerBloom) * outerMask * (1.0 + flareBoost * 0.55);
-  vec3 glow = mix(starCol, vec3(1.0, 0.92, 0.80), innerBloom * 0.5) * intensity;
-
-  // Fine radial chromospheric spicules hugging 0.99..1.10 R*
-  if (normD > 0.98 && normD < 1.13) {
-    float spicule = pow(0.5 + 0.5 * sin(ang * 64.0 + plasma * 5.0), 4.0);
-    float spicEnv = exp(-max(0.0, normD - 1.0) * 32.0);
-    glow += mix(starCol, vec3(1.0, 0.45, 0.18), 0.62) * spicule * spicEnv * 0.38;
+      // Periodic CME plasma arc on active flaring stars
+      if (flareBoost > 0.14 && normD > 1.02) {
+        float cmePhase = fract(uTime * 0.17);
+        float cmeFront = 1.05 + cmePhase * 1.35;
+        float cmeDir = smoothstep(0.72, 0.98, dot(rDir, normalize(vec3(0.84, 0.30, 0.44))));
+        float cmeRing = exp(-abs(normD - cmeFront) * 13.0) * (1.0 - cmePhase);
+        accum += vec3(1.0, 0.58, 0.22) * cmeDir * cmeRing * flareBoost * 0.92;
+      }
+    }
   }
 
-  // Dual-temperature 3D arched solar prominence loops hugging 1.0..1.58 R*
-  if (normD > 0.96 && normD < 1.60) {
-    vec3 rotDir = rotY(rDir, spin * 0.65);
-    float archWave = sin(ang * 5.0 + spin * 0.55) * 0.5 + 0.5;
-    float archSq = archWave * archWave;
-    float targetH = 1.05 + 0.32 * archSq * (0.75 + 0.65 * flareBoost);
-    float ribbonCore = exp(-abs(normD - targetH) * 32.0);
-    float ribbonHalo = exp(-abs(normD - targetH) * 14.0);
-    float filament = smoothstep(0.42, 0.78, fbm3(rotDir * 7.8 + vec3(0.0, uTime * 0.36, -uTime * 0.22)));
-    float promMask = smoothstep(0.97, 1.04, normD) * smoothstep(1.60, 1.18, normD);
-    vec3 promOuter = mix(starCol, vec3(1.0, 0.28, 0.10), 0.65);
-    vec3 promInner = mix(starCol, vec3(1.0, 0.88, 0.58), 0.55);
-    glow += (promOuter * ribbonHalo * 0.42 + promInner * ribbonCore * 0.55) * filament * promMask * (0.58 + flareBoost * 0.95);
-  }
+  return accum;
+}
 
-  // Periodic coronal mass ejection (CME) plasma arc on active flaring stars
-  if (flareBoost > 0.14 && normD > 1.02 && normD < 2.45) {
-    float cmePhase = fract(uTime * 0.17);
-    float cmeFront = 1.05 + cmePhase * 1.35;
-    float cmeDir = smoothstep(0.72, 0.98, dot(rDir, normalize(vec3(0.84, 0.30, 0.44))));
-    float cmeRing = exp(-abs(normD - cmeFront) * 13.0) * (1.0 - cmePhase);
-    glow += vec3(1.0, 0.58, 0.22) * cmeDir * cmeRing * flareBoost * 0.90;
-  }
+// 3D Sweeping Photoevaporation Atmospheric Escape Comet Tail on Hot Worlds (Teq > 720 K)
+vec3 shadeEscapeTail(vec3 ro, vec3 rd, vec3 bPos, vec3 bVel, float bRad, float teq, float rpEarth, float bestT) {
+  if (teq < 720.0) return vec3(0.0);
+  float hotFrac = clamp((teq - 720.0) / 850.0, 0.0, 1.0);
+  float bDist = length(bPos);
+  if (bDist < 0.1) return vec3(0.0);
 
-  return glow;
+  // Tail points anti-stellar, swept gently backward opposite orbital velocity (radiation pressure + Coriolis!)
+  vec3 antiStar = bPos / bDist;
+  vec3 velLen = bVel;
+  float vMag = length(velLen);
+  vec3 backDir = (vMag > 1e-4) ? (-velLen / vMag) : vec3(0.0);
+  vec3 tailDir = normalize(antiStar * 0.84 + backDir * 0.44);
+  float tailLen = bRad * (4.8 + 4.5 * hotFrac);
+
+  // Closest distance between ray (ro, rd) and 3D tail segment (bPos -> bPos + tailDir * tailLen)
+  vec3 w0 = ro - bPos;
+  float a = dot(rd, rd);
+  float b = dot(rd, tailDir);
+  float c = 1.0;
+  float d = dot(rd, w0);
+  float e = dot(tailDir, w0);
+  float denom = max(1e-4, a * c - b * b);
+  float sRay = clamp((b * e - c * d) / denom, 0.0, bestT);
+  float sTail = clamp((a * e - b * d) / denom, 0.0, tailLen);
+  if (sRay <= 0.02 || sRay >= bestT) return vec3(0.0);
+
+  vec3 pRay = ro + rd * sRay;
+  vec3 pTail = bPos + tailDir * sTail;
+  float u = sTail / max(0.01, tailLen);
+  float coreR = bRad * (0.72 + u * 2.15);
+  float dist = length(pRay - pTail);
+  if (dist > coreR * 2.6) return vec3(0.0);
+
+  float radial = exp(-pow(dist / max(0.01, coreR), 2.0));
+  float fadeStart = smoothstep(0.02, 0.14, u);
+  float fadeEnd = pow(max(0.0, 1.0 - u), 1.65);
+  float wisp = 0.62 + 0.38 * noise3(pRay * 6.5 - tailDir * uTime * 2.4);
+
+  // Ionized Helium/Hydrogen cyan-violet tail on gas/sub-Neptunes; sodium-gold silicate tail on lava worlds!
+  vec3 tailCol = (rpEarth > 1.95)
+    ? mix(vec3(0.26, 0.78, 1.0), vec3(0.54, 0.42, 1.0), u * 0.65)
+    : mix(vec3(1.0, 0.56, 0.22), vec3(0.38, 0.74, 1.0), u * 0.45);
+
+  return tailCol * radial * fadeStart * fadeEnd * wisp * hotFrac * 0.46;
+}
+
+// 3D Roche-Lobe Luminous Plasma Accretion Bridge for Eclipsing Binaries (kind == 2)
+vec3 shadeRocheBridge(vec3 ro, vec3 rd, vec3 compPos, float compRad, vec3 compCol, float bestT) {
+  float distStars = length(compPos);
+  if (distStars < 0.2) return vec3(0.0);
+  vec3 axis = compPos / distStars;
+  vec3 segStart = axis * (uStarRadius * 0.92);
+  vec3 segEnd = compPos - axis * (compRad * 0.85);
+  vec3 segVec = segEnd - segStart;
+  float segLen = length(segVec);
+  if (segLen < 0.1) return vec3(0.0);
+  vec3 segDir = segVec / segLen;
+
+  vec3 w0 = ro - segStart;
+  float b = dot(rd, segDir);
+  float d = dot(rd, w0);
+  float e = dot(segDir, w0);
+  float denom = max(1e-4, 1.0 - b * b);
+  float sRay = clamp((b * e - d) / denom, 0.0, bestT);
+  float sSeg = clamp((e - b * d) / denom, 0.0, segLen);
+  if (sRay <= 0.02 || sRay >= bestT) return vec3(0.0);
+
+  vec3 pRay = ro + rd * sRay;
+  vec3 pSeg = segStart + segDir * sSeg;
+  float u = sSeg / segLen;
+  // Pinch narrowest at L1 Lagrangian point (u ~ 0.55)
+  float pinchR = compRad * (0.28 + 0.45 * abs(u - 0.55));
+  float dist = length(pRay - pSeg);
+  if (dist > pinchR * 3.0) return vec3(0.0);
+
+  float flow = 0.55 + 0.45 * noise3(pRay * 9.0 + segDir * uTime * 3.2);
+  float beam = exp(-pow(dist / max(0.01, pinchR), 2.0));
+  vec3 bridgeCol = mix(uStarColor, compCol, u);
+  return mix(bridgeCol, vec3(1.0, 0.85, 0.60), 0.35) * beam * flow * 0.62;
 }
 
 // 3D Volumetric Habitable Zone + Depth-Occluded Planet Orbital Tracks + Umbra Shadow Cones on y=0
@@ -343,18 +543,15 @@ vec3 shadeOrbitalPlane(vec3 ro, vec3 rd, float bestT, float starR, vec2 hzBounds
   float tiltFade = smoothstep(0.025, 0.22, abs(rd.y));
   vec3 planeCol = vec3(0.0);
 
-  // Warm inverse-square zodiacal dust disk with inner sublimation clearing cavity
   float innerClear = smoothstep(starR * 1.05, starR * 1.55, r);
   float dust = exp(-(r - starR) * 1.35) * 0.085 * innerClear * tiltFade;
   planeCol += uStarColor * dust;
 
-  // Fine occluded 3D concentric range rings on y=0
   float ringSpacing = max(0.36, starR * 0.85);
   float ringPhase = abs(fract(r / ringSpacing + 0.5) - 0.5) * ringSpacing;
   float subtleRing = exp(-ringPhase * 92.0) * smoothstep(starR * 5.0, starR * 1.25, r);
   planeCol += vec3(0.14, 0.23, 0.36) * subtleRing * 0.26 * tiltFade;
 
-  // Depth-occluded 3D glowing orbital tracks on y=0 matching each planet's semi-major axis
   for (int i = 0; i < 3; i++) {
     if (uBodyKind[i] > 0.5 && uBodyOrbitR[i] > 0.1) {
       float dr = abs(r - uBodyOrbitR[i]);
@@ -370,7 +567,6 @@ vec3 shadeOrbitalPlane(vec3 ro, vec3 rd, float bestT, float starR, vec2 hzBounds
     }
   }
 
-  // Two-tier Volumetric Habitable Zone (Optimistic outer glow + Conservative emerald core)
   if (hzBounds.x > 0.0 && hzBounds.y > hzBounds.x) {
     float optIn = hzBounds.x * 0.88;
     float optOut = hzBounds.y * 1.12;
@@ -387,7 +583,6 @@ vec3 shadeOrbitalPlane(vec3 ro, vec3 rd, float bestT, float starR, vec2 hzBounds
     }
   }
 
-  // Real 3D planetary umbra shadow cones cast onto orbital plane away from star
   float shadowAtten = 1.0;
   for (int i = 0; i < 3; i++) {
     if (uBodyKind[i] > 0.5 && uBodyKind[i] < 1.5) {
@@ -409,22 +604,11 @@ vec3 shadeOrbitalPlane(vec3 ro, vec3 rd, float bestT, float starR, vec2 hzBounds
   return planeCol * shadowAtten;
 }
 
-// Tilted Raytraced Planetary Ring System (with Cassini gap, planet shadow & forward scatter)
-vec4 shadePlanetRing(vec3 ro, vec3 rd, vec3 bPos, float bRad, float rpEarth, float bestT) {
-  if (rpEarth < 2.25) return vec4(0.0);
-  vec3 rNorm = normalize(vec3(0.18, 0.94, -0.28));
-  float denom = dot(rd, rNorm);
-  if (abs(denom) < 1e-4) return vec4(0.0);
-  float tRing = dot(bPos - ro, rNorm) / denom;
-  if (tRing <= 0.02 || tRing >= bestT) return vec4(0.0);
-
-  vec3 hp = ro + rd * tRing;
-  vec3 rel = hp - bPos;
-  float dist = length(rel);
+// Ring radial optical density helper (shared by ring renderer AND Cassini ring-shadow on planet!)
+float ringOpticalDensity(float dist, float bRad) {
   float innerR = bRad * 1.30;
   float outerR = bRad * 2.38;
-  if (dist < innerR || dist > outerR) return vec4(0.0);
-
+  if (dist < innerR || dist > outerR) return 0.0;
   float u = (dist - innerR) / max(1e-4, outerR - innerR);
   float ringlets = 0.52 + 0.48 * sin(u * 46.0) * cos(u * 15.0 + 1.1);
   float fineBands = 0.75 + 0.25 * sin(u * 120.0);
@@ -433,8 +617,24 @@ vec4 shadePlanetRing(vec3 ro, vec3 rd, vec3 bPos, float bRad, float rpEarth, flo
   float enckeD = (u - 0.84) / 0.018;
   float encke = 1.0 - 0.65 * exp(-(enckeD * enckeD));
   float edgeFade = smoothstep(0.0, 0.10, u) * smoothstep(1.0, 0.88, u);
+  return clamp(edgeFade * gap * encke * (0.28 + 0.42 * ringlets * fineBands), 0.0, 0.80);
+}
 
-  // Real planet shadow cast onto its own rings
+// Tilted Raytraced Planetary Ring System (with Cassini/Encke gaps, planet shadow & forward scatter)
+vec4 shadePlanetRing(vec3 ro, vec3 rd, vec3 bPos, float bRad, float rpEarth, float bestT) {
+  if (rpEarth < 2.25) return vec4(0.0);
+  float denom = dot(rd, RING_NORM);
+  if (abs(denom) < 1e-4) return vec4(0.0);
+  float tRing = dot(bPos - ro, RING_NORM) / denom;
+  if (tRing <= 0.02 || tRing >= bestT) return vec4(0.0);
+
+  vec3 hp = ro + rd * tRing;
+  vec3 rel = hp - bPos;
+  float dist = length(rel);
+  float alpha = ringOpticalDensity(dist, bRad);
+  if (alpha <= 0.005) return vec4(0.0);
+
+  float u = clamp((dist - bRad * 1.30) / max(1e-4, bRad * 1.08), 0.0, 1.0);
   vec3 L = normalize(-bPos);
   float projL = dot(rel, L);
   float ringLit = 1.0;
@@ -443,19 +643,28 @@ vec4 shadePlanetRing(vec3 ro, vec3 rd, vec3 bPos, float bRad, float rpEarth, flo
     ringLit = smoothstep(bRad * 0.90, bRad * 1.12, perp);
   }
 
-  // Mie forward-scattering sheen when backlit by the star
-  float fwdScatter = pow(clamp(dot(rd, L), 0.0, 1.0), 4.0) * 0.45;
-  float alpha = clamp(edgeFade * gap * encke * (0.26 + 0.40 * ringlets * fineBands), 0.0, 0.76);
-  vec3 ringTint = mix(vec3(0.76, 0.81, 0.90), vec3(0.92, 0.82, 0.68), u * 0.65);
-  vec3 ringCol = mix(ringTint, uStarColor, 0.36) * (0.12 + 0.88 * ringLit + fwdScatter * ringLit);
+  float fwdScatter = pow(clamp(dot(rd, L), 0.0, 1.0), 4.0) * 0.48;
+  vec3 ringTint = mix(vec3(0.76, 0.82, 0.92), vec3(0.94, 0.82, 0.66), u * 0.65);
+  vec3 ringCol = mix(ringTint, uStarColor, 0.36) * (0.12 + 0.90 * ringLit + fwdScatter * ringLit);
   return vec4(ringCol, alpha);
+}
+
+// Compute crisp Cassini-style striped ring shadow cast onto the ringed planet's own cloud tops!
+float ringShadowOnPlanet(vec3 hp, vec3 bPos, float bRad, float rpEarth, vec3 L) {
+  if (rpEarth < 2.25) return 1.0;
+  float denom = dot(L, RING_NORM);
+  if (abs(denom) < 1e-4) return 1.0;
+  float tHit = dot(bPos - hp, RING_NORM) / denom;
+  if (tHit <= 0.0) return 1.0;
+  vec3 ringP = hp + L * tHit;
+  float optD = ringOpticalDensity(length(ringP - bPos), bRad);
+  return 1.0 - optD * 0.78;
 }
 
 // Volumetric Raytraced Outer Atmospheric Halo Shell (1.00..1.20 * bRad)
 vec3 shadePlanetAtmosphere(vec3 ro, vec3 rd, vec3 bPos, float bRad, float teq, float rpEarth, float bestT) {
-  // Airless ultra-hot small rocks have negligible exosphere
   if (rpEarth < 0.85 && teq > 950.0) return vec3(0.0);
-  float atmoScale = (rpEarth > 1.95) ? 1.19 : (teq > 185.0 && teq < 365.0) ? 1.17 : 1.13;
+  float atmoScale = (rpEarth > 1.95) ? 1.19 : (teq > 185.0 && teq < 365.0) ? 1.18 : 1.13;
   float outerR = bRad * atmoScale;
   vec2 ah = hitSphere(ro, rd, bPos, outerR);
   if (ah.y <= 0.0) return vec3(0.0);
@@ -464,7 +673,6 @@ vec3 shadePlanetAtmosphere(vec3 ro, vec3 rd, vec3 bPos, float bRad, float teq, f
   float tExit = min(ah.y, bestT);
   if (tExit <= tEnter) return vec3(0.0);
 
-  // Closest approach of ray to planet center along the unoccluded atmospheric segment
   vec3 oc = bPos - ro;
   float tMid = clamp(dot(oc, rd), tEnter, tExit);
   vec3 sampleP = ro + rd * tMid;
@@ -472,7 +680,7 @@ vec3 shadePlanetAtmosphere(vec3 ro, vec3 rd, vec3 bPos, float bRad, float teq, f
   if (dNorm < 0.98) return vec3(0.0);
 
   float hNorm = clamp((dNorm - 1.0) / max(0.02, atmoScale - 1.0), 0.0, 1.0);
-  float density = exp(-hNorm * 5.2) * (1.0 - hNorm);
+  float density = exp(-hNorm * 5.0) * (1.0 - hNorm);
   float chord = clamp((tExit - tEnter) / max(0.02, bRad), 0.0, 2.2);
 
   vec3 L = normalize(-bPos);
@@ -481,7 +689,7 @@ vec3 shadePlanetAtmosphere(vec3 ro, vec3 rd, vec3 bPos, float bRad, float teq, f
   float fwdPhase = 0.35 + 0.65 * pow(clamp(dot(rd, L) * 0.5 + 0.5, 0.0, 1.0), 3.0);
 
   vec3 rayleighCol = (teq > 185.0 && teq < 365.0)
-    ? vec3(0.24, 0.72, 1.0)
+    ? vec3(0.22, 0.72, 1.0)
     : (teq > 620.0)
     ? mix(vec3(1.0, 0.45, 0.18), uStarColor, 0.45)
     : (rpEarth > 1.95)
@@ -490,12 +698,11 @@ vec3 shadePlanetAtmosphere(vec3 ro, vec3 rd, vec3 bPos, float bRad, float teq, f
 
   vec3 twilightCol = vec3(1.0, 0.48, 0.22);
   float twilightBand = exp(-pow((dot(radialN, L) - 0.02) / 0.24, 2.0));
-  vec3 atmoTint = mix(rayleighCol, twilightCol, twilightBand * 0.42);
+  vec3 atmoTint = mix(rayleighCol, twilightCol, twilightBand * 0.44);
 
-  return atmoTint * density * chord * (0.14 + 0.95 * sunLit) * fwdPhase * 0.95;
+  return atmoTint * density * chord * (0.14 + 0.96 * sunLit) * fwdPhase * 0.98;
 }
 
-// Helper: surface elevation for bump-mapped solid worlds
 float planetElevation(vec3 p, float seed, float teq, float rpEarth) {
   vec3 ps = p + vec3(seed * 7.3, seed * 3.1, -seed * 5.7);
   if (rpEarth > 1.95) {
@@ -508,9 +715,11 @@ float planetElevation(vec3 p, float seed, float teq, float rpEarth) {
   return fbm4(ps * 5.6);
 }
 
-// Next-Gen Bump-Mapped Physical 3D Exoplanet Shader
+// Next-Gen Bump-Mapped Physical 3D Exoplanet Shader (+ Ring Shadows, Polar Aurorae & Rayleigh Veil)
 vec3 shadePlanet(
   vec3 hitPos,
+  vec3 bPos,
+  float bRad,
   vec3 n,
   vec3 viewDir,
   vec3 baseCol,
@@ -523,7 +732,6 @@ vec3 shadePlanet(
   vec3 L = normalize(-hitPos);
   float ndotlGeom = dot(n, L);
 
-  // Build world-local coordinates & matched tangent basis (T, B) <-> (locT, locB)
   vec3 upRef = abs(n.y) < 0.92 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
   vec3 T = normalize(cross(upRef, n));
   vec3 B = cross(n, T);
@@ -554,8 +762,6 @@ vec3 shadePlanet(
   float cloudShadow = 0.0;
 
   if (rpEarth > 1.95) {
-    // Sub-Neptune / Mini-Neptune / Hot Gas Giant:
-    // Counter-rotating multi-scale zonal jets + chevron eddies + anticyclonic storm oval
     float lat = ns.y;
     float swirl = fbm3(ns * 4.4 + vec3(uTime * 0.07 + seed * 3.0, 0.0, 0.0));
     float eddy = fbm3(ns * 11.0 + vec3(uTime * 0.12, swirl * 1.4, -seed * 2.1));
@@ -568,7 +774,6 @@ vec3 shadePlanet(
     albedo = mix(bandCol1, bandCol2, jet * 0.72 + fineBand * 0.28);
     albedo = mix(albedo, beltWarm, smoothstep(0.12, 0.42, abs(lat)) * (1.0 - jet) * 0.38);
 
-    // Anticyclonic storm oval
     vec3 stormCenter = normalize(vec3(0.72, 0.26, 0.64));
     float dStorm = length((ns - stormCenter) * vec3(1.0, 2.3, 1.0));
     float stormRing = smoothstep(0.24, 0.06, dStorm);
@@ -577,23 +782,22 @@ vec3 shadePlanet(
     albedo = mix(albedo, vec3(0.84, 0.54, 0.38), stormEye * 0.42);
     bumpStrength = 0.14;
   } else if (teq > 185.0 && teq < 365.0) {
-    // Temperate Terrestrial / Habitable-Zone World
     elevC = planetElevation(ns, seed, teq, rpEarth);
     oceanMask = smoothstep(0.50, 0.42, elevC);
+    float shelf = smoothstep(0.36, 0.48, elevC) * oceanMask;
     float mountain = smoothstep(0.64, 0.84, elevC);
     float veg = smoothstep(0.49, 0.66, elevC) * (1.0 - smoothstep(0.48, 0.80, abs(ns.y)));
 
-    vec3 deepOcean = vec3(0.035, 0.16, 0.42);
-    vec3 shallowOcean = vec3(0.08, 0.42, 0.68);
-    vec3 oceanCol = mix(deepOcean, shallowOcean, smoothstep(0.24, 0.46, elevC));
-    vec3 landCol = mix(vec3(0.52, 0.44, 0.32), vec3(0.16, 0.46, 0.26), veg);
-    landCol = mix(landCol, vec3(0.82, 0.84, 0.88), mountain * 0.72);
+    // Deep sapphire ocean + crisp turquoise coastal continental shelves!
+    vec3 deepOcean = vec3(0.030, 0.14, 0.38);
+    vec3 shallowShelf = vec3(0.09, 0.54, 0.72);
+    vec3 oceanCol = mix(deepOcean, shallowShelf, shelf * 0.85);
+    vec3 landCol = mix(vec3(0.54, 0.45, 0.32), vec3(0.15, 0.47, 0.25), veg);
+    landCol = mix(landCol, vec3(0.84, 0.86, 0.90), mountain * 0.74);
     albedo = mix(landCol, oceanCol, oceanMask);
 
-    // Ice distribution: Tidally locked "Eyeball Earth" vs. Polar Caps!
     float iceMask;
     if (tidalLock > 0.5) {
-      // Sub-stellar open ocean + temperate twilight ring + glaciated nightside!
       float antiSub = -ns.z;
       iceMask = smoothstep(0.06, 0.42, antiSub + (elevC - 0.5) * 0.24);
     } else {
@@ -601,48 +805,42 @@ vec3 shadePlanet(
     }
     albedo = mix(albedo, vec3(0.92, 0.96, 1.0), iceMask);
     oceanMask *= (1.0 - iceMask);
-    bumpStrength = mix(0.58, 0.04, oceanMask);
+    bumpStrength = mix(0.60, 0.04, oceanMask);
 
-    // Drifting Swirling Weather Cloud Deck + Parallax Cloud Shadows!
     vec3 cloudSampleP = (tidalLock > 0.5)
       ? rotY(ns, uTime * 0.10) + vec3(0.0, 0.0, -0.15)
       : rotY(n, uTime * 0.30 + 1.4 + seed * 3.0);
     float cBase = fbm4(cloudSampleP * 6.0 + vec3(uTime * 0.03, -uTime * 0.02, 0.0));
     if (tidalLock > 0.5) {
-      // Iconic bright sub-stellar convective cloud cap on tidally locked HZ worlds
       float subStorm = smoothstep(0.35, 0.95, ns.z);
       cBase = clamp(cBase + subStorm * 0.22, 0.0, 1.0);
     }
     cloudAmt = smoothstep(0.51, 0.74, cBase) * 0.84;
 
-    // Sample offset toward star in cloud-local space for physically aligned cloud shadows
     vec3 cloudLightDir = (tidalLock > 0.5)
       ? rotY(vec3(0.0, 0.0, 1.0), uTime * 0.10)
       : rotY(L, uTime * 0.30 + 1.4 + seed * 3.0);
     vec3 shadowP = cloudSampleP + cloudLightDir * 0.045;
     float cShadNoise = fbm3(shadowP * 6.0 + vec3(uTime * 0.03, -uTime * 0.02, 0.0));
-    cloudShadow = smoothstep(0.54, 0.74, cShadNoise) * (1.0 - cloudAmt) * 0.34;
+    cloudShadow = smoothstep(0.54, 0.74, cShadNoise) * (1.0 - cloudAmt) * 0.36;
     albedo *= (1.0 - cloudShadow);
     albedo = mix(albedo, vec3(0.97, 0.99, 1.0), cloudAmt);
     oceanMask *= (1.0 - cloudAmt * 0.90);
     bumpStrength = mix(bumpStrength, 0.20, cloudAmt);
   } else if (teq <= 185.0) {
-    // Cryogenic Ice World: Europa/Enceladus fracture lineae + glacial ridges
     elevC = planetElevation(ns, seed, teq, rpEarth);
     float lineae = smoothstep(0.86, 0.97, 1.0 - abs(fbm3(ns * 11.0 + vec3(seed)) - 0.5) * 2.0);
     albedo = mix(vec3(0.62, 0.80, 0.96), vec3(0.93, 0.97, 1.0), elevC);
     albedo = mix(albedo, vec3(0.44, 0.58, 0.74), lineae * 0.58);
-    bumpStrength = 0.52;
+    bumpStrength = 0.54;
   } else {
-    // Hot Rocky / Super-Earth: cratered basaltic plains + oxidized silicate highlands
     elevC = planetElevation(ns, seed, teq, rpEarth);
     float craters = smoothstep(0.76, 0.92, ridgedGranules(ns * 11.5 + vec3(seed * 4.0)));
     albedo = mix(baseCol * 0.48, baseCol * 1.24, elevC);
     albedo = mix(albedo, baseCol * 0.32, craters * 0.35);
-    bumpStrength = 0.64;
+    bumpStrength = 0.66;
   }
 
-  // Compute perturbed surface normal from 3D elevation gradient in exact matched tangent frame
   vec3 nLit = n;
   if (bumpStrength > 0.05) {
     float eps = 0.032;
@@ -654,24 +852,53 @@ vec3 shadePlanet(
     nLit = normalize(n - (T * dT + B * dB) * (0.28 * bumpStrength));
   }
 
+  // Real Cassini-style striped ring shadows cast across the planet's sunlit clouds!
+  float ringShad = ringShadowOnPlanet(hitPos, bPos, bRad, rpEarth, L);
+
   float ndotlBump = dot(nLit, L);
-  // Blend geometric terminator with bumped micro-relief so nightside stays dark
   float geomMask = smoothstep(-0.10, 0.14, ndotlGeom);
-  float day = smoothstep(-0.06, 0.86, ndotlBump) * geomMask;
+  float day = smoothstep(-0.06, 0.86, ndotlBump) * geomMask * ringShad;
 
   vec3 starLight = mix(vec3(1.0), uStarColor, 0.42);
-  vec3 dayColor = albedo * starLight * (0.10 + 1.08 * day);
+  vec3 dayColor = albedo * starLight * (0.10 + 1.10 * day);
 
-  // Specular ocean glint on temperate worlds (modulated by bumped wave/coast normal)
+  // Subtle Rayleigh front-hemisphere atmospheric haze softening the sunlit limb (like NASA orbital photography)
+  float muView = clamp(dot(n, viewDir), 0.0, 1.0);
+  if (rpEarth > 1.05 || teq < 650.0) {
+    float limbHaze = pow(1.0 - muView, 2.2) * clamp(ndotlGeom + 0.15, 0.0, 1.0) * ringShad;
+    vec3 veilCol = (teq > 185.0 && teq < 365.0) ? vec3(0.28, 0.68, 1.0) : mix(vec3(0.32, 0.70, 0.96), uStarColor, 0.25);
+    dayColor = mix(dayColor, veilCol, limbHaze * 0.38);
+  }
+
   if (oceanMask > 0.05 && ndotlGeom > 0.0) {
     vec3 H = normalize(L + viewDir);
     float spec = pow(max(0.0, dot(nLit, H)), 38.0);
-    dayColor += mix(vec3(1.0), uStarColor, 0.30) * spec * oceanMask * 0.88 * day;
+    dayColor += mix(vec3(1.0), uStarColor, 0.30) * spec * oceanMask * 0.90 * day;
   }
 
-  vec3 nightColor = vec3(0.012, 0.018, 0.030);
+  vec3 nightColor = vec3(0.011, 0.017, 0.029);
 
-  // Hot Lava Worlds (Teq > 620 K): Sub-stellar magma ocean + glowing tectonic fissures!
+  // Soft warm ring-shine bounced onto the dark nightside of ringed worlds
+  if (rpEarth >= 2.25) {
+    float ringBounce = smoothstep(-0.35, 0.65, abs(dot(n, RING_NORM))) * (1.0 - day) * 0.055;
+    nightColor += mix(vec3(0.75, 0.82, 0.94), uStarColor, 0.40) * ringBounce;
+  }
+
+  // Shimmering Magnetospheric Polar Auroral Ovals on nightside poles (emerald-cyan & violet!)
+  if ((rpEarth > 1.15 || (teq > 180.0 && teq < 420.0)) && teq < 880.0) {
+    float absLat = abs(n.y);
+    float oval = exp(-pow((absLat - 0.915) / 0.042, 2.0));
+    float nightSide = smoothstep(0.18, -0.22, ndotlGeom);
+    if (oval * nightSide > 0.01) {
+      float az = atan(n.z, n.x);
+      float curtain = smoothstep(0.35, 0.85, noise3(vec3(az * 3.5 + uTime * 0.35, absLat * 14.0, uTime * 0.45 + seed * 5.0)));
+      float boost = 0.55 + 0.95 * uFlareBoost;
+      vec3 aurCol = mix(vec3(0.10, 0.92, 0.52), vec3(0.52, 0.28, 0.98), smoothstep(0.89, 0.95, absLat));
+      nightColor += aurCol * oval * nightSide * curtain * boost * 0.52;
+    }
+  }
+
+  // Hot Lava Worlds (Teq > 620 K): Sub-stellar magma ocean + glowing tectonic fissures
   if (teq > 620.0 && rpEarth <= 1.95) {
     float hotFrac = clamp((teq - 620.0) / 720.0, 0.0, 1.0);
     float ridge = 1.0 - abs(fbm3(ns * 8.6 + vec3(uTime * 0.025 + seed * 4.0)) - 0.5) * 2.0;
@@ -680,18 +907,16 @@ vec3 shadePlanet(
     float magmaSea = (tidalLock > 0.5) ? smoothstep(0.32, 0.86, ns.z) * smoothstep(0.35, 0.68, elevC) : 0.0;
     vec3 lavaGlow = vec3(1.0, 0.28, 0.04) * fissures
       + vec3(1.0, 0.66, 0.16) * calderas * 0.78
-      + vec3(1.0, 0.46, 0.08) * magmaSea * 1.15;
+      + vec3(1.0, 0.46, 0.08) * magmaSea * 1.18;
     nightColor += lavaGlow * hotFrac * 0.95;
     dayColor += lavaGlow * hotFrac * (0.45 + 0.65 * magmaSea);
   } else if (rpEarth > 1.95 && teq > 820.0) {
-    // Hot Jupiter / Ultra-Hot Sub-Neptune: deep crimson thermal nightside + eastward hotspot
     float thermal = clamp((teq - 820.0) / 900.0, 0.0, 1.0);
     float bandHeat = fbm3(ns * 6.5 + vec3(uTime * 0.05, 0.0, 0.0));
-    nightColor += vec3(0.65, 0.14, 0.05) * thermal * (0.35 + 0.65 * bandHeat) * 0.42;
+    nightColor += vec3(0.68, 0.14, 0.05) * thermal * (0.35 + 0.65 * bandHeat) * 0.44;
     if (tidalLock > 0.5) {
-      // Eastward-shifted super-rotating equatorial hotspot (real JWST/Spitzer phase curve physics!)
       float eastHot = smoothstep(0.40, 0.98, dot(ns, normalize(vec3(0.35, 0.0, 0.94))));
-      dayColor += vec3(1.0, 0.52, 0.22) * eastHot * thermal * 0.34;
+      dayColor += vec3(1.0, 0.52, 0.22) * eastHot * thermal * 0.36;
     }
   }
 
@@ -703,10 +928,10 @@ vec3 shadePlanet(
   vec3 termTint = (teq > 185.0 && teq < 365.0)
     ? vec3(1.0, 0.48, 0.20)
     : mix(vec3(1.0, 0.42, 0.16), uStarColor, 0.45);
-  col += termTint * term * 0.22;
+  col += termTint * term * 0.22 * ringShad;
 
-  // Surface Fresnel atmospheric scatter (amplified when backlit / during transit)
-  float fresnel = pow(max(0.0, 1.0 - clamp(dot(n, viewDir), 0.0, 1.0)), 3.0);
+  // Surface Fresnel atmospheric scatter
+  float fresnel = pow(max(0.0, 1.0 - muView), 3.0);
   float backlit = starBehind ? 1.0 : smoothstep(-0.22, 0.50, -dot(viewDir, L));
   vec3 atmoCol = (teq > 185.0 && teq < 365.0)
     ? mix(vec3(0.22, 0.74, 1.0), vec3(0.13, 0.77, 0.37), 0.14)
@@ -730,20 +955,12 @@ void main() {
 
   vec3 col = sampleStarfield(rd, ndc);
 
-  // Ray-sphere test against central star at origin
+  // 1. Exact depth-sorted ray-sphere intersections (star + up to 3 bodies)
   vec2 starHit = hitSphere(ro, rd, vec3(0.0), uStarRadius);
   bool hitCentral = starHit.x > 0.0;
   float bestT = hitCentral ? starHit.x : 1e9;
   int bestType = hitCentral ? 0 : -1;
 
-  // Volumetric central star corona + spicules + polar plumes + arched prominences
-  col += shadeCoronaAndProminences(ro, rd, vec3(0.0), uStarRadius, uStarColor, uFlareBoost, uStarSpin);
-
-  // Test up to 3 orbiting bodies for exact depth-sorted occlusion (strictly constant-indexed!)
-  vec3 ghostAccum = vec3(0.0);
-  vec3 atmoTransitRim = vec3(0.0);
-  vec3 atmoShellAccum = vec3(0.0);
-  vec4 ringAccum = vec4(0.0);
   vec3 hitBodyPos = vec3(0.0);
   float hitBodyRad = 0.1;
   float hitBodyKind = 0.0;
@@ -755,74 +972,40 @@ void main() {
 
   for (int i = 0; i < 3; i++) {
     float kind = uBodyKind[i];
-    if (kind < 0.5) continue;
-    vec3 bPos = uBodyPos[i];
-    float bRad = uBodyRadius[i];
-
-    // Holographic sibling ghost sphere (kind == 3)
-    if (kind > 2.5) {
-      vec2 gh = hitSphere(ro, rd, bPos, bRad);
-      if (gh.x > 0.0 && gh.x < bestT) {
-        vec3 hp = ro + rd * gh.x;
-        vec3 gn = normalize(hp - bPos);
-        float frBase = clamp(1.0 - abs(dot(gn, -rd)), 0.0, 1.0);
-        float fr = frBase * frBase;
-        float scan = smoothstep(0.78, 0.96, abs(sin(gn.y * 20.0 + uTime * 2.8)));
-        ghostAccum += vec3(0.22, 0.74, 0.98) * (0.18 + 0.78 * fr + 0.38 * scan);
-      }
-      continue;
-    }
-
-    // Companion EB star corona
-    if (kind > 1.5 && kind < 2.5) {
-      col += shadeCoronaAndProminences(ro, rd, bPos, bRad, uBodyColor[i], 0.36, -uStarSpin * 1.4) * 0.74;
-    }
-
-    vec2 bh = hitSphere(ro, rd, bPos, bRad);
+    if (kind < 0.5 || kind > 2.5) continue;
+    vec2 bh = hitSphere(ro, rd, uBodyPos[i], uBodyRadius[i]);
     if (bh.x > 0.0 && bh.x < bestT) {
       bestT = bh.x;
       bestType = 1;
-      hitBodyPos = bPos;
-      hitBodyRad = bRad;
+      hitBodyPos = uBodyPos[i];
+      hitBodyRad = uBodyRadius[i];
       hitBodyKind = kind;
       hitBodyCol = uBodyColor[i];
       hitBodyTeq = uBodyTeq[i];
       hitBodyRp = uBodyRpEarth[i];
       hitBodyTidal = uBodyTidal[i];
       hitBodySeed = uBodySeed[i];
-    } else if (kind < 1.5 && hitCentral) {
-      // Chromatic JWST-like backlit atmospheric transmission spectroscopy halo during transit!
-      vec3 oc = bPos - ro;
-      float pr = dot(oc, rd);
-      if (pr > 0.0 && pr < starHit.x) {
-        float dLimb = length(ro + rd * pr - bPos) / max(1e-4, bRad);
-        if (dLimb >= 1.0 && dLimb < 1.34) {
-          float innerHalo = exp(-(dLimb - 1.0) * 16.0);
-          float outerHalo = exp(-(dLimb - 1.0) * 8.0);
-          atmoTransitRim += vec3(1.0, 0.62, 0.24) * innerHalo * 0.48 + vec3(0.22, 0.78, 1.0) * outerHalo * 0.42;
-        }
-      }
     }
   }
 
-  // Volumetric 3D Habitable Zone, occluded orbital tracks & shadow cones on y=0
-  vec3 planeGlow = shadeOrbitalPlane(ro, rd, bestT, uStarRadius, uHzBounds);
-
-  // Volumetric outer atmosphere shells + optional planetary rings cleanly depth-tested against bestT
-  for (int i = 0; i < 3; i++) {
-    if (uBodyKind[i] > 0.5 && uBodyKind[i] < 1.5) {
-      atmoShellAccum += shadePlanetAtmosphere(ro, rd, uBodyPos[i], uBodyRadius[i], uBodyTeq[i], uBodyRpEarth[i], bestT);
-      if (uBodyRpEarth[i] >= 2.25) {
-        vec4 rCol = shadePlanetRing(ro, rd, uBodyPos[i], uBodyRadius[i], uBodyRpEarth[i], bestT);
-        if (rCol.a > 0.01) {
-          ringAccum = vec4(mix(ringAccum.rgb, rCol.rgb, rCol.a), max(ringAccum.a, rCol.a));
-        }
-      }
-    }
-  }
-
-  // Shade closest opaque hit
+  // 2. Shade closest opaque surface hit
+  vec3 atmoTransitRim = vec3(0.0);
   if (bestType == 0) {
+    // Check if any planet passes directly in front of the star limb for chromatic JWST transmission halo
+    for (int i = 0; i < 3; i++) {
+      if (uBodyKind[i] > 0.5 && uBodyKind[i] < 1.5) {
+        vec3 oc = uBodyPos[i] - ro;
+        float pr = dot(oc, rd);
+        if (pr > 0.0 && pr < starHit.x) {
+          float dLimb = length(ro + rd * pr - uBodyPos[i]) / max(1e-4, uBodyRadius[i]);
+          if (dLimb >= 1.0 && dLimb < 1.36) {
+            float innerHalo = exp(-(dLimb - 1.0) * 16.0);
+            float outerHalo = exp(-(dLimb - 1.0) * 7.8);
+            atmoTransitRim += vec3(1.0, 0.62, 0.24) * innerHalo * 0.50 + vec3(0.22, 0.78, 1.0) * outerHalo * 0.44;
+          }
+        }
+      }
+    }
     vec3 hp = ro + rd * starHit.x;
     vec3 n = normalize(hp);
     vec3 starCol = shadeStarSurface(n, -rd, uStarColor, uLimb, uStarSpin, uSpotted);
@@ -831,7 +1014,6 @@ void main() {
   } else if (bestType == 1) {
     vec3 hp = ro + rd * bestT;
     vec3 n = normalize(hp - hitBodyPos);
-
     if (hitBodyKind > 1.5 && hitBodyKind < 2.5) {
       vec3 compCol = shadeStarSurface(n, -rd, hitBodyCol, vec2(0.38, 0.28), -uStarSpin * 1.4, 0.0);
       float edgeAA = smoothstep(0.0, 0.16, clamp(dot(n, -rd), 0.0, 1.0));
@@ -842,34 +1024,89 @@ void main() {
         vec3 shp = ro + rd * starHit.x;
         bgCol = shadeStarSurface(normalize(shp), -rd, uStarColor, uLimb, uStarSpin, uSpotted);
       }
-      vec3 plCol = shadePlanet(hp, n, -rd, hitBodyCol, hitBodyTeq, hitBodyRp, hitBodyTidal, hitBodySeed, hitCentral);
+      vec3 plCol = shadePlanet(
+        hp, hitBodyPos, hitBodyRad, n, -rd,
+        hitBodyCol, hitBodyTeq, hitBodyRp, hitBodyTidal, hitBodySeed, hitCentral
+      );
       float edgeAA = smoothstep(0.0, 0.20, clamp(dot(n, -rd), 0.0, 1.0));
       col = mix(bgCol, plCol, edgeAA);
     }
   }
 
-  // Composite planetary rings, volumetric atmosphere halos, 3D orbital plane & holographic ghost
-  col = mix(col, ringAccum.rgb, ringAccum.a);
-  col += atmoShellAccum + planeGlow + ghostAccum;
+  // 3. Depth-clamped 3D Volumetric Effects (in front of bestT -> planets cleanly occlude rear corona/rings!)
+  vec3 coronaCol = shadeCoronaVolumetric(ro, rd, vec3(0.0), uStarRadius, uStarColor, uFlareBoost, uStarSpin, bestT, true);
+  coronaCol += shadePulsarBeams(ro, rd, uStarRadius, uStarSpin, bestT);
+  vec3 planeGlow = shadeOrbitalPlane(ro, rd, bestT, uStarRadius, uHzBounds);
 
-  // Subtle NASA optical horizontal anamorphic diffraction streak centered on star (dims during transit!)
-  float starZ = dot(-ro, uCamFwd);
-  if (starZ > 0.2) {
-    vec2 starNdc = vec2(dot(-ro, uCamRight), dot(-ro, uCamUp)) / starZ;
-    vec2 dStreak = ndc - starNdc;
-    float hStreak = exp(-abs(dStreak.y) * 64.0) * exp(-abs(dStreak.x) * 4.0);
-    float vStreak = exp(-abs(dStreak.x) * 102.0) * exp(-abs(dStreak.y) * 11.5);
-    float flareVis = (1.0 - 0.55 * uTransitDim) * (0.09 + 0.085 * uFlareBoost);
-    col += mix(uStarColor, vec3(0.46, 0.80, 1.0), 0.28) * (hStreak + vStreak * 0.40) * flareVis;
+  vec3 ghostAccum = vec3(0.0);
+  vec3 atmoShellAccum = vec3(0.0);
+  vec3 tailAccum = vec3(0.0);
+  vec3 bridgeAccum = vec3(0.0);
+  vec4 ringAccum = vec4(0.0);
+
+  for (int i = 0; i < 3; i++) {
+    float kind = uBodyKind[i];
+    if (kind < 0.5) continue;
+    vec3 bPos = uBodyPos[i];
+    float bRad = uBodyRadius[i];
+
+    if (kind > 2.5) {
+      vec2 gh = hitSphere(ro, rd, bPos, bRad);
+      if (gh.x > 0.0 && gh.x < bestT) {
+        vec3 hp = ro + rd * gh.x;
+        vec3 gn = normalize(hp - bPos);
+        float frBase = clamp(1.0 - abs(dot(gn, -rd)), 0.0, 1.0);
+        float fr = frBase * frBase;
+        float scan = smoothstep(0.78, 0.96, abs(sin(gn.y * 20.0 + uTime * 2.8)));
+        ghostAccum += vec3(0.22, 0.74, 0.98) * (0.18 + 0.78 * fr + 0.38 * scan);
+      }
+    } else if (kind > 1.5) {
+      // Companion EB star corona + Roche-lobe luminous transfer bridge
+      coronaCol += shadeCoronaVolumetric(ro, rd, bPos, bRad, uBodyColor[i], 0.36, -uStarSpin * 1.4, bestT, false) * 0.72;
+      bridgeAccum += shadeRocheBridge(ro, rd, bPos, bRad, uBodyColor[i], bestT);
+    } else {
+      // Volumetric outer atmosphere halo, sweeping photoevaporation tail, and tilted rings
+      atmoShellAccum += shadePlanetAtmosphere(ro, rd, bPos, bRad, uBodyTeq[i], uBodyRpEarth[i], bestT);
+      tailAccum += shadeEscapeTail(ro, rd, bPos, uBodyVel[i], bRad, uBodyTeq[i], uBodyRpEarth[i], bestT);
+      if (uBodyRpEarth[i] >= 2.25) {
+        vec4 rCol = shadePlanetRing(ro, rd, bPos, bRad, uBodyRpEarth[i], bestT);
+        if (rCol.a > 0.01) {
+          ringAccum = vec4(mix(ringAccum.rgb, rCol.rgb, rCol.a), max(ringAccum.a, rCol.a));
+        }
+      }
+    }
   }
 
-  // Subtle edge vignette to frame the 3D stage cleanly
+  col = mix(col, ringAccum.rgb, ringAccum.a);
+  col += coronaCol + atmoShellAccum + tailAccum + bridgeAccum + planeGlow + ghostAccum;
+
+  // 4. Restrained NASA Optical Anamorphic Streak & Subtle Chromatic Lens Ghost (dims during transit!)
+  float starZ = dot(-ro, uCamFwd);
+  if (starZ > 0.25) {
+    vec2 starNdc = vec2(dot(-ro, uCamRight), dot(-ro, uCamUp)) / starZ;
+    vec2 dStreak = ndc - starNdc;
+    float hStreak = exp(-abs(dStreak.y) * 66.0) * exp(-abs(dStreak.x) * 4.0);
+    float vStreak = exp(-abs(dStreak.x) * 104.0) * exp(-abs(dStreak.y) * 11.5);
+    float flareVis = (1.0 - 0.58 * uTransitDim) * (0.088 + 0.085 * uFlareBoost);
+    col += mix(uStarColor, vec3(0.46, 0.80, 1.0), 0.28) * (hStreak + vStreak * 0.38) * flareVis;
+
+    // Subtle opposite-axis optical lens ghost ring when star is near frame
+    float onScreen = exp(-dot(starNdc, starNdc) * 1.4);
+    if (onScreen > 0.08) {
+      vec2 ghostPos = -starNdc * 0.42;
+      float dg = length(ndc - ghostPos);
+      float gRing = exp(-pow((dg - 0.11) / 0.024, 2.0)) * 0.032 * onScreen * (1.0 - 0.6 * uTransitDim);
+      col += mix(vec3(0.28, 0.72, 1.0), uStarColor, 0.35) * gRing;
+    }
+  }
+
+  // Subtle edge vignette
   vec2 vigUv = vUv * 2.0 - 1.0;
   float vig = 1.0 - dot(vigUv, vigUv) * 0.11;
   col *= clamp(vig, 0.78, 1.0);
 
   // ACES filmic tone mapping
-  col = acesFilmic(col * 1.05);
+  col = acesFilmic(col * 1.06);
 
   if (uPixelCrt > 0.5) {
     ivec2 b = ivec2(mod(floor(vUv * uRes / 3.0), 2.0));
@@ -902,7 +1139,7 @@ export class Star3DStage {
 
     this.pixelCrt = false;
     this.orbitPaused = false;
-    this.orbitSpeedIdx = 2; // 1.0x default
+    this.orbitSpeedIdx = 2;
     this.yaw = 0.0;
     this.pitch = 0.08;
     this.zoom = 1.0;
@@ -913,7 +1150,7 @@ export class Star3DStage {
     this.targetZoom = 1.0;
     this.activePreset = 'transit';
 
-    // Click-to-Focus orbiting planet tracking + lit-crescent auto-framing!
+    // Click-to-Focus orbiting planet tracking + lit-crescent auto-framing
     this.focusedBodyIdx = -1;
     this._focusManualOrbit = false;
     this.camTarget = [0, 0, 0];
@@ -936,6 +1173,9 @@ export class Star3DStage {
     this._dispSpotted = 0.0;
     this._dispFlare = 0.0;
     this._dispTransitDim = 0.0;
+    this._dispGranScale = 12.0;
+    this._dispGranContrast = 1.0;
+    this._dispLimbRedden = 0.7;
 
     this.dragging = false;
     this.dragLast = { x: 0, y: 0 };
@@ -992,7 +1232,10 @@ export class Star3DStage {
         uWarpPulse: gl.getUniformLocation(prog, 'uWarpPulse'),
         uTransitDim: gl.getUniformLocation(prog, 'uTransitDim'),
         uHzBounds: gl.getUniformLocation(prog, 'uHzBounds'),
+        uStarPhys: gl.getUniformLocation(prog, 'uStarPhys'),
+        uJetStrength: gl.getUniformLocation(prog, 'uJetStrength'),
         uBodyPos: gl.getUniformLocation(prog, 'uBodyPos[0]'),
+        uBodyVel: gl.getUniformLocation(prog, 'uBodyVel[0]'),
         uBodyRadius: gl.getUniformLocation(prog, 'uBodyRadius[0]'),
         uBodyKind: gl.getUniformLocation(prog, 'uBodyKind[0]'),
         uBodyColor: gl.getUniformLocation(prog, 'uBodyColor[0]'),
@@ -1003,7 +1246,7 @@ export class Star3DStage {
         uBodyOrbitR: gl.getUniformLocation(prog, 'uBodyOrbitR[0]'),
       };
       this.useWebGL = true;
-      if (this.rendererTag) this.rendererTag.textContent = 'WEBGL2 RAYTRACE';
+      if (this.rendererTag) this.rendererTag.textContent = 'WEBGL2 VOLUMETRIC';
 
       this.glCanvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault();
@@ -1056,13 +1299,12 @@ export class Star3DStage {
           this._activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         }
 
-        // Two-finger pinch zoom on touch devices
         if (this._activePointers.size === 2) {
           const pts = Array.from(this._activePointers.values());
           const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
           if (this._pinchDist > 8 && dist > 8) {
             const ratio = dist / this._pinchDist;
-            this.targetZoom = clamp(this.targetZoom * ratio, 0.55, 3.6);
+            this.targetZoom = clamp(this.targetZoom * ratio, 0.55, 3.8);
           }
           this._pinchDist = dist;
           return;
@@ -1116,23 +1358,28 @@ export class Star3DStage {
       this.viewport.addEventListener('wheel', (e) => {
         e.preventDefault();
         const factor = e.deltaY > 0 ? 0.91 : 1.10;
-        this.targetZoom = clamp(this.targetZoom * factor, 0.55, 3.6);
+        this.targetZoom = clamp(this.targetZoom * factor, 0.55, 3.8);
       }, { passive: false });
 
       this.viewport.addEventListener('dblclick', (e) => {
         if (e.target.closest?.('#star3d-focus-bar')) return;
-        this.focusBody(-1);
-        this.setCameraPreset(this.activePreset || 'transit');
+        const hitIdx = this._hitTestBody();
+        if (hitIdx >= 0) {
+          this.focusBody(hitIdx, 2.95);
+        } else {
+          this.focusBody(-1);
+          this.setCameraPreset(this.activePreset || 'transit');
+        }
       });
     }
   }
 
-  focusBody(idx) {
+  focusBody(idx, zoomOverride = null) {
     this.focusedBodyIdx = idx;
     this._focusManualOrbit = false;
     this._lastFocusBarKey = '';
     if (idx >= 0) {
-      this.targetZoom = 2.25;
+      this.targetZoom = zoomOverride ?? 2.30;
       this.targetPitch = 0.20;
     } else {
       this.targetZoom = 1.05;
@@ -1192,8 +1439,8 @@ export class Star3DStage {
   }
 
   _computeCamera(w, h, waveH) {
-    const baseDist = this.focusedBodyIdx >= 0 ? 1.85 : 5.35;
-    const camDist = baseDist / clamp(this.zoom, 0.55, 3.6);
+    const baseDist = this.focusedBodyIdx >= 0 ? 1.80 : 5.35;
+    const camDist = baseDist / clamp(this.zoom, 0.55, 3.8);
     const cp = Math.cos(this.pitch);
     const sp = Math.sin(this.pitch);
     const cy = Math.cos(this.yaw);
@@ -1241,7 +1488,8 @@ export class Star3DStage {
     const vet = pass?.vetting || {};
 
     const teff = safeNum(star.teff, 3600);
-    const radiusRsun = clamp(safeNum(star.radiusRsun, 0.45), 0.11, 2.2);
+    const radiusRsun = clamp(safeNum(star.radiusRsun, 0.45), 0.012, 18.0);
+    const logg = safeNum(star.logg, null);
     const color = starColorFromTeff(teff);
 
     const rotTriggered = Boolean(target?.rotationSpectrum?.triggered)
@@ -1251,6 +1499,15 @@ export class Star3DStage {
 
     const flareCount = (target?.sectors || []).reduce((acc, s) => acc + ((s.lightcurve?.flareT || []).length), 0);
     const flareBoost = clamp(flareCount / 6.0, 0, 1.0);
+    const archetype = classifyStellarArchetype({
+      teff,
+      radiusRsun,
+      logg,
+      rotP,
+      flareCount,
+      label: target?.label || '',
+      edgeCaseFlags: target?.edgeCaseFlags || [],
+    });
 
     const oeFail = String(vet.oddEven?.status || '').toLowerCase() === 'fail';
     const secSig = safeNum(vet.secondary?.sigma, 0);
@@ -1324,6 +1581,8 @@ export class Star3DStage {
       badgeClass,
       teff,
       radiusRsun,
+      logg,
+      archetype,
       starWorldR,
       refRingWorldR,
       hzInnerWorld,
@@ -1356,11 +1615,15 @@ export class Star3DStage {
       const wx = Math.sin(theta) * orbitR;
       const wz = Math.cos(theta) * orbitR;
       const wy = Math.cos(theta) * yTilt;
+      const vx = Math.cos(theta) * orbitR * 1.45;
+      const vz = -Math.sin(theta) * orbitR * 1.45;
+      const vy = -Math.sin(theta) * yTilt * 1.45;
       const compR = dispStarR * 0.36;
 
       bodies.push({
         kind: 2,
         pos: [wx, wy, wz],
+        vel: [vx, vy, vz],
         radius: compR,
         orbitR,
         yTilt,
@@ -1372,6 +1635,8 @@ export class Star3DStage {
         tidalLock: 1,
         seed: 0.42,
         aAu: null,
+        vOrbKms: null,
+        worldClass: 'EB COMPANION',
         periodDays: safeNum(astro.pass?.periodDays, 2.0),
         inHz: false,
         shortLabel: 'EB',
@@ -1396,6 +1661,7 @@ export class Star3DStage {
       bodies.push({
         kind: 3,
         pos: [wx, 0, wz],
+        vel: [Math.cos(theta) * orbitR * 1.25, 0, -Math.sin(theta) * orbitR * 1.25],
         radius: dispStarR * 0.14,
         orbitR,
         yTilt: 0,
@@ -1407,6 +1673,8 @@ export class Star3DStage {
         tidalLock: 1,
         seed: 0.15,
         aAu: null,
+        vOrbKms: null,
+        worldClass: 'MASKED HOST',
         periodDays: safeNum(astro.pass?.periodDays, 3.0),
         inHz: false,
         shortLabel: 'HOST',
@@ -1435,6 +1703,7 @@ export class Star3DStage {
         const phys = b.vetting?.physical || {};
         const rpEarth = safeNum(phys.rpRearth, null) ?? (Math.sqrt(Math.max(100, depthPpm) * 1e-6) * astro.radiusRsun * 109.076);
         const aAu = Math.pow(Math.pow(pDays / 365.25, 2) * mStar, 1 / 3);
+        const vOrbKms = (2 * Math.PI * aAu * 1.4959787e8) / (pDays * 86400);
         let teq = safeNum(phys.teqK, null);
         if (teq === null) {
           const aRsun = aAu * 215.032;
@@ -1443,7 +1712,6 @@ export class Star3DStage {
         const seff = safeNum(phys.seffEarth, null);
         const inHz = (seff !== null && seff >= 0.18 && seff <= 1.65) || (teq >= 190 && teq <= 345);
 
-        // Keplerian P^(2/3) compressed orbital radius so compact systems reflect true architecture
         const keplerRatio = Math.pow(Math.max(1.0, pDays / minP), 2 / 3);
         const orbitR = dispStarR * clamp(1.68 + idx * 0.42 + Math.log2(keplerRatio) * 0.42, 1.68, 3.65);
         const angSpeed = 1.60 / Math.pow(clamp(pDays / 3.2, 0.35, 6.0), 0.55);
@@ -1452,6 +1720,9 @@ export class Star3DStage {
         const wz = Math.cos(theta) * orbitR;
         const yTilt = (idx === 1 ? 0.045 : idx === 2 ? -0.05 : -0.02) * dispStarR;
         const wy = Math.cos(theta) * yTilt;
+        const vx = Math.cos(theta) * orbitR * angSpeed;
+        const vz = -Math.sin(theta) * orbitR * angSpeed;
+        const vy = -Math.sin(theta) * yTilt * angSpeed;
 
         const rpRatio = Math.sqrt(Math.max(150, depthPpm) * 1e-6);
         const plRad = clamp(dispStarR * rpRatio * 2.40, 0.078, 0.23);
@@ -1459,9 +1730,22 @@ export class Star3DStage {
         const tidalLock = pDays < 14.0 ? 1.0 : 0.0;
         const seed = ((ticNum * 0.0173 + idx * 0.371) % 1 + 1) % 1;
 
+        const worldClass = rpEarth >= 2.25
+          ? (teq > 720 ? 'HOT RINGED SUB-NEPTUNE' : 'RINGED SUB-NEPTUNE')
+          : rpEarth > 1.95
+          ? (teq > 720 ? 'EVAPORATING SUB-NEPTUNE' : 'SUB-NEPTUNE')
+          : (teq > 185 && teq < 365)
+          ? (tidalLock > 0.5 ? 'EYEBALL HZ WORLD' : 'TEMPERATE WORLD')
+          : teq > 620
+          ? 'LAVA WORLD'
+          : teq <= 185
+          ? 'CRYOGENIC ICE'
+          : 'ROCKY SUPER-EARTH';
+
         bodies.push({
           kind: 1,
           pos: [wx, wy, wz],
+          vel: [vx, vy, vz],
           radius: plRad,
           orbitR,
           yTilt,
@@ -1473,6 +1757,8 @@ export class Star3DStage {
           tidalLock,
           seed,
           aAu,
+          vOrbKms,
+          worldClass,
           periodDays: pDays,
           inHz,
           shortLabel: `P${pNum}${inHz ? ' ★HZ' : ''}`,
@@ -1481,17 +1767,22 @@ export class Star3DStage {
           dashed: false,
         });
 
-        // Primary transit dip when crossing front of star (+Z)
-        if (wz > 0 && Math.abs(wx) < dispStarR + plRad * 0.4) {
-          const xNorm = Math.abs(wx) / (dispStarR + plRad * 0.4);
+        // Primary transit + live T1/T2/T3/T4 contact label when crossing front of star (+Z)
+        if (wz > 0 && Math.abs(wx) < dispStarR + plRad * 0.6) {
+          const xNorm = Math.abs(wx) / (dispStarR + plRad * 0.45);
           const ingress = clamp((1 - xNorm) * 5.2, 0, 1);
-          const limbFactor = Math.sqrt(Math.max(0.28, 1 - xNorm * xNorm));
+          const limbFactor = Math.sqrt(Math.max(0.28, 1 - Math.min(0.99, xNorm * xNorm)));
           const mag = clamp(Math.sqrt(depthPpm / 3400), 0.28, 0.96);
           instantFluxDrop -= mag * ingress * limbFactor;
           activelyTransiting = true;
-          transitLabel = `INGRESS LOCK · P${pNum}`;
+          const movingRight = vx >= 0;
+          const onLeft = wx < 0;
+          const nearLimb = Math.abs(wx) > dispStarR - plRad * 1.1;
+          const contact = nearLimb
+            ? ((onLeft === movingRight) ? 'T1–T2 INGRESS' : 'T3–T4 EGRESS')
+            : 'MID-TRANSIT (T2–T3)';
+          transitLabel = `${contact} · P${pNum}`;
         } else if (wz < 0 && teq > 750 && Math.abs(wx) < dispStarR * 0.95) {
-          // Subtle thermal secondary occultation when hot world passes behind star
           const xNorm = Math.abs(wx) / (dispStarR * 0.95);
           const occ = clamp((1 - xNorm) * 4.0, 0, 1);
           instantFluxDrop -= 0.08 * occ;
@@ -1518,10 +1809,13 @@ export class Star3DStage {
 
     let html = `<button type="button" class="star3d-focus-btn ${this.focusedBodyIdx < 0 ? 'active' : ''}" data-focus-idx="-1" title="Center camera on host star">★ STAR</button>`;
     bodies.forEach((b, idx) => {
-      html += `<button type="button" class="star3d-focus-btn ${b.inHz ? 'is-hz' : ''} ${this.focusedBodyIdx === idx ? 'active' : ''}" data-focus-idx="${idx}" title="Fly close-up lit-crescent camera to ${escapeHtml(b.label)}">${escapeHtml(b.shortLabel)}</button>`;
+      html += `<button type="button" class="star3d-focus-btn ${b.inHz ? 'is-hz' : ''} ${this.focusedBodyIdx === idx ? 'active' : ''}" data-focus-idx="${idx}" title="Fly close-up lit-crescent camera to ${escapeHtml(b.label)} (${escapeHtml(b.worldClass)})">${escapeHtml(b.shortLabel)}</button>`;
     });
     html += `<button type="button" class="star3d-focus-btn" data-cycle-speed="1" title="Cycle orbital simulation speed (${spd}×)">${spd}×</button>`;
     html += `<button type="button" class="star3d-focus-btn ${this.orbitPaused ? 'active' : ''}" data-toggle-orbit="1" title="Freeze / Resume orbital motion">${this.orbitPaused ? '▶ ORBIT' : '⏸'}</button>`;
+    if (this.focusedBodyIdx >= 0) {
+      html += `<button type="button" class="star3d-focus-btn" data-reset-cam="1" title="Reset camera to system overview">↺</button>`;
+    }
 
     this.focusBarEl.innerHTML = html;
     this.focusBarEl.querySelectorAll('button[data-focus-idx]').forEach((btn) => {
@@ -1539,6 +1833,10 @@ export class Star3DStage {
       e.stopPropagation();
       this.orbitPaused = !this.orbitPaused;
       this._lastFocusBarKey = '';
+    });
+    this.focusBarEl.querySelector('button[data-reset-cam]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.setCameraPreset(this.activePreset || 'transit');
     });
   }
 
@@ -1571,6 +1869,9 @@ export class Star3DStage {
     this._dispLimb[1] += (astro.color.limb[1] - this._dispLimb[1]) * morphK;
     this._dispSpotted += ((astro.mode === 'ROTATOR' ? 1.0 : 0.0) - this._dispSpotted) * morphK;
     this._dispFlare += (astro.flareBoost - this._dispFlare) * morphK;
+    this._dispGranScale += ((astro.archetype?.granScale ?? 12.0) - this._dispGranScale) * morphK;
+    this._dispGranContrast += ((astro.archetype?.granContrast ?? 1.0) - this._dispGranContrast) * morphK;
+    this._dispLimbRedden += ((astro.archetype?.limbRedden ?? 0.65) - this._dispLimbRedden) * morphK;
 
     if (this.modeBadge) {
       this.modeBadge.textContent = astro.badgeText;
@@ -1599,11 +1900,11 @@ export class Star3DStage {
       this._focusManualOrbit = false;
     }
 
-    // Smart Lit-Crescent Auto-Track: keep focused planet in dramatic 3/4 illuminated crescent
-    // with the blazing host star visible over its limb (until user drags manually!)
+    // Smart Lit-Crescent Auto-Track: glides around focused planet at ~62 deg sunlit crescent
+    // with the blazing host star visible over its limb (yields immediately when user drags!)
     if (this.focusedBodyIdx >= 0 && !this._focusManualOrbit && !this.dragging && sim.bodies[this.focusedBodyIdx]) {
       const fb = sim.bodies[this.focusedBodyIdx];
-      const desiredYaw = fb.theta + 1.08; // ~62° phase offset -> gorgeous sunlit terminator + star backdrop
+      const desiredYaw = fb.theta + 1.08;
       const diffYaw = wrapAngle(desiredYaw - this.yaw);
       this.yaw += diffYaw * clamp(dtMs / 180, 0.05, 0.25);
     }
@@ -1646,8 +1947,8 @@ export class Star3DStage {
     if (this.physicsTag) {
       if (this.focusedBodyIdx >= 0 && sim.bodies[this.focusedBodyIdx]) {
         const fb = sim.bodies[this.focusedBodyIdx];
-        const lockTxt = fb.tidalLock > 0.5 ? ' · TIDALLY LOCKED' : '';
-        this.physicsTag.textContent = `LOCKED: ${fb.label}${lockTxt} · DRAG TO ORBIT`;
+        const vTxt = fb.vOrbKms ? ` · ${Math.round(fb.vOrbKms)} km/s` : '';
+        this.physicsTag.textContent = `${fb.worldClass}${vTxt} · DRAG TO ORBIT`;
       } else {
         this.physicsTag.textContent = `ZOOM ${this.zoom.toFixed(1)}× · DRAG / PINCH / CLICK PLANET`;
       }
@@ -1674,6 +1975,7 @@ export class Star3DStage {
     }
 
     const posArr = new Float32Array(9);
+    const velArr = new Float32Array(9);
     const radArr = new Float32Array(3);
     const kindArr = new Float32Array(3);
     const colArr = new Float32Array(9);
@@ -1689,6 +1991,9 @@ export class Star3DStage {
       posArr[i * 3] = b.pos[0];
       posArr[i * 3 + 1] = b.pos[1];
       posArr[i * 3 + 2] = b.pos[2];
+      velArr[i * 3] = b.vel ? b.vel[0] : 0;
+      velArr[i * 3 + 1] = b.vel ? b.vel[1] : 0;
+      velArr[i * 3 + 2] = b.vel ? b.vel[2] : 0;
       radArr[i] = b.radius;
       kindArr[i] = b.kind;
       colArr[i * 3] = b.color[0];
@@ -1725,8 +2030,17 @@ export class Star3DStage {
 
     const showHz = astro.mode === 'TRANSIT' || astro.mode === 'SCANNING' || astro.mode === 'SIBLING_GHOST';
     gl.uniform2f(this.uniforms.uHzBounds, showHz ? astro.hzInnerWorld : -1.0, showHz ? astro.hzOuterWorld : -1.0);
+    gl.uniform4f(
+      this.uniforms.uStarPhys,
+      this._dispGranScale,
+      this._dispGranContrast,
+      this._dispLimbRedden,
+      astro.archetype?.kindId ?? 0
+    );
+    gl.uniform1f(this.uniforms.uJetStrength, astro.archetype?.jetStrength ?? 0.0);
 
     gl.uniform3fv(this.uniforms.uBodyPos, posArr);
+    gl.uniform3fv(this.uniforms.uBodyVel, velArr);
     gl.uniform1fv(this.uniforms.uBodyRadius, radArr);
     gl.uniform1fv(this.uniforms.uBodyKind, kindArr);
     gl.uniform3fv(this.uniforms.uBodyColor, colArr);
@@ -1826,7 +2140,6 @@ export class Star3DStage {
         ctx.fillText('HABITABLE ZONE', pHz.x + 4, pHz.y);
       }
 
-      // Semi-major axis AU ticks along +X axis for each orbiting planet
       if (this.focusedBodyIdx < 0) {
         ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
         ctx.font = '7px "JetBrains Mono", monospace';
@@ -1929,7 +2242,7 @@ export class Star3DStage {
       }
     }
 
-    // 6. Split 3D Orbit Paths + Glowing Velocity Wake Trails + Clickable Tracking Callouts
+    // 6. Split 3D Orbit Paths + Glowing Velocity Wake Trails + Clickable Tracking Callouts + 3D Velocity Vector
     const starCamZ = originP ? originP.z : 1e9;
     sim.bodies.forEach((b, idx) => {
       this._stroke3DSplitOrbit(ctx, cam, starCamZ, b.orbitR, b.yTilt, b.hudColor, b.dashed);
@@ -1944,6 +2257,42 @@ export class Star3DStage {
 
           const isFocused = this.focusedBodyIdx === idx;
           const isHovered = this.hoverBodyIdx === idx;
+
+          // Project crisp 3D tangential orbital velocity arrow on focused planet!
+          if (isFocused && b.vel && b.vOrbKms) {
+            const vDir = norm3(b.vel);
+            const arrowLen = b.radius * 2.55;
+            const vStart = cam.project3D(
+              b.pos[0] + vDir[0] * (b.radius * 1.18),
+              b.pos[1] + vDir[1] * (b.radius * 1.18),
+              b.pos[2] + vDir[2] * (b.radius * 1.18)
+            );
+            const vEnd = cam.project3D(
+              b.pos[0] + vDir[0] * arrowLen,
+              b.pos[1] + vDir[1] * arrowLen,
+              b.pos[2] + vDir[2] * arrowLen
+            );
+            if (vStart && vEnd && Math.hypot(vEnd.x - vStart.x, vEnd.y - vStart.y) > 8) {
+              const ang = Math.atan2(vEnd.y - vStart.y, vEnd.x - vStart.x);
+              ctx.save();
+              ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+              ctx.fillStyle = 'rgba(56, 189, 248, 0.90)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(vStart.x, vStart.y);
+              ctx.lineTo(vEnd.x, vEnd.y);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(vEnd.x, vEnd.y);
+              ctx.lineTo(vEnd.x - Math.cos(ang - 0.45) * 6, vEnd.y - Math.sin(ang - 0.45) * 6);
+              ctx.lineTo(vEnd.x - Math.cos(ang + 0.45) * 6, vEnd.y - Math.sin(ang + 0.45) * 6);
+              ctx.closePath();
+              ctx.fill();
+              ctx.font = '7px "JetBrains Mono", monospace';
+              ctx.fillText(`v ${Math.round(b.vOrbKms)} km/s`, vEnd.x + 4, vEnd.y + 3);
+              ctx.restore();
+            }
+          }
 
           if (isFocused || isHovered) {
             const rr = pRadPx + 8;
@@ -2004,10 +2353,12 @@ export class Star3DStage {
       ctx.fillText('OFF-TARGET BLEND', gx - 46, gy + 20);
     }
 
-    // Top-left crisp stellar physical summary
+    // Top-left crisp evidence-based stellar physical summary
     ctx.fillStyle = COLORS.inkSec;
     ctx.font = '8px "JetBrains Mono", monospace';
-    ctx.fillText(`R★ ${fmtNum(astro.radiusRsun, 3)} R☉ · ${Math.round(astro.teff)}K · ${astro.color.label}`, 8, 13);
+    const archLbl = astro.archetype?.label || astro.color.label;
+    const loggTxt = astro.logg !== null && astro.logg !== undefined ? ` · logg ${astro.logg.toFixed(2)}` : '';
+    ctx.fillText(`R★ ${fmtNum(astro.radiusRsun, 3)} R☉ · ${Math.round(astro.teff)}K${loggTxt} · ${archLbl}`, 8, 13);
 
     ctx.restore();
 

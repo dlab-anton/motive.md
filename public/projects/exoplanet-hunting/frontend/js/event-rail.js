@@ -19,27 +19,52 @@ export class MissionEventRail {
 
     this.railEl = document.getElementById('mission-event-rail');
     this.listEl = document.getElementById('event-rail-list');
+    this.toggleBtn = document.getElementById('btn-toggle-event-rail');
+    this.chevronEl = document.getElementById('event-rail-chevron');
     this.clearBtn = document.getElementById('btn-clear-event-rail');
     this.countBadge = document.getElementById('event-rail-count');
 
     this.alerts = []; // newest first
     this._seenKeys = new Set();
+    this.expanded = false;
+    this._pulseTimer = null;
 
     this._bindEvents();
   }
 
   _bindEvents() {
-    this.clearBtn?.addEventListener('click', () => this.clearAll());
+    this.clearBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.clearAll();
+    });
+    this.toggleBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.setExpanded(!this.expanded);
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (this.expanded && this.railEl && !this.railEl.contains(e.target)) {
+        this.setExpanded(false);
+      }
+    });
+  }
+
+  setExpanded(open) {
+    this.expanded = Boolean(open) && this.alerts.length > 0;
+    this.railEl?.classList.toggle('expanded', this.expanded);
+    if (this.toggleBtn) this.toggleBtn.setAttribute('aria-expanded', this.expanded ? 'true' : 'false');
+    if (this.chevronEl) this.chevronEl.textContent = this.expanded ? '▾' : '▴';
   }
 
   clearAll() {
     this.alerts = [];
     this._seenKeys.clear();
+    this.setExpanded(false);
     this._render();
   }
 
   dismiss(alertId) {
     this.alerts = this.alerts.filter((a) => a.id !== alertId);
+    if (this.alerts.length === 0) this.setExpanded(false);
     this._render();
   }
 
@@ -260,12 +285,20 @@ export class MissionEventRail {
       this.alerts = this.alerts.slice(0, MAX_STACK_ALERTS);
     }
     this._render();
+    if (!this.expanded && this.toggleBtn) {
+      this.toggleBtn.classList.remove('er-pulse');
+      void this.toggleBtn.offsetWidth;
+      this.toggleBtn.classList.add('er-pulse');
+      clearTimeout(this._pulseTimer);
+      this._pulseTimer = setTimeout(() => this.toggleBtn?.classList.remove('er-pulse'), 1200);
+    }
   }
 
   _render() {
     if (!this.listEl) return;
     if (this.railEl) {
       this.railEl.classList.toggle('has-alerts', this.alerts.length > 0);
+      if (this.alerts.length === 0) this.railEl.classList.remove('expanded');
     }
     if (this.countBadge) {
       this.countBadge.textContent = `${this.alerts.length}`;
@@ -276,22 +309,16 @@ export class MissionEventRail {
 
     this.listEl.innerHTML = this.alerts.map((a, idx) => `
       <div class="er-item tone-${escapeHtml(a.tone)} ${idx === 0 ? 'er-enter' : ''}" data-alert-id="${escapeHtml(a.id)}">
-        <button type="button" class="er-pill" title="Click for Full Briefing · Right-click to dismiss">
-          <span class="er-glyph">${escapeHtml(a.glyph)}</span>
-          <span class="er-tag">${escapeHtml(a.shortTag)}</span>
-        </button>
-        <div class="er-hover-card">
-          <div class="er-hc-head">
+        <div class="er-row-main" role="button" tabindex="0" title="Click to open World &amp; HZ Dossier">
+          <div class="er-row-top">
+            <span class="er-glyph">${escapeHtml(a.glyph)}</span>
             <span class="er-hc-eyebrow">${escapeHtml(a.eyebrow)}</span>
-            <span class="er-hc-dismiss" data-dismiss-id="${escapeHtml(a.id)}" title="Dismiss">✕</span>
+            <span class="er-tag">${escapeHtml(a.shortTag)}</span>
           </div>
           <div class="er-hc-title">${escapeHtml(a.title)}</div>
           <div class="er-hc-summary">${escapeHtml(a.summary)}</div>
-          <div class="er-hc-specs">
-            ${(a.specs || []).map((s) => `<div class="er-hc-spec"><span>${escapeHtml(s.k)}</span><b>${escapeHtml(s.v)}</b></div>`).join('')}
-          </div>
-          <div class="er-hc-foot">CLICK: OPEN BRIEFING DOSSIER ↗ · RIGHT-CLICK: DISMISS</div>
         </div>
+        <button type="button" class="er-hc-dismiss" data-dismiss-id="${escapeHtml(a.id)}" title="Dismiss alert" aria-label="Dismiss alert">✕</button>
       </div>
     `).join('');
 
@@ -301,6 +328,7 @@ export class MissionEventRail {
       if (!alertObj) return;
 
       const openFn = () => {
+        this.setExpanded(false);
         this.onOpenDossier({
           target: alertObj.target,
           runId: alertObj.runId,
@@ -314,10 +342,13 @@ export class MissionEventRail {
         });
       };
 
-      item.querySelector('.er-pill')?.addEventListener('click', openFn);
-      item.querySelector('.er-hover-card')?.addEventListener('click', (e) => {
-        if (e.target.closest('[data-dismiss-id]')) return;
-        openFn();
+      const rowMain = item.querySelector('.er-row-main');
+      rowMain?.addEventListener('click', openFn);
+      rowMain?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openFn();
+        }
       });
       item.querySelector('[data-dismiss-id]')?.addEventListener('click', (e) => {
         e.stopPropagation();

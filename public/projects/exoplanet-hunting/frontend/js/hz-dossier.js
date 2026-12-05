@@ -384,23 +384,33 @@ export class HzDossierModal {
     `).join('');
   }
 
-  // Visual 1: True-to-Scale World Comparison (Mars · Earth · This World · Neptune) + Host Star vs Sun
+  // Visual 1: True-to-Scale Textured Planetary Globes (Mars · Earth · This World · Neptune) + Host Star vs Sun
   _drawScaleComparison(info) {
     const res = setupHiDPICanvas(this.scaleCanvas);
     if (!res) return;
     const { ctx, w, h } = res;
 
-    ctx.fillStyle = COLORS.obsidian;
+    // Deep space radial vignette backdrop
+    const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    bgGrad.addColorStop(0, '#0D1420');
+    bgGrad.addColorStop(1, '#06090F');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle engineering grid
-    ctx.strokeStyle = 'rgba(30, 39, 54, 0.5)';
-    ctx.lineWidth = 0.75;
+    // Subtle engineering grid + faint background stars
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.36)';
+    ctx.lineWidth = 0.7;
     for (let x = 24; x < w; x += 28) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
     }
     for (let y = 24; y < h; y += 28) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    for (let i = 0; i < 24; i++) {
+      const sx = (((i * 97.3 + 13.1) % 1) + 1) % 1 * w;
+      const sy = (((i * 53.7 + 7.9) % 1) + 1) % 1 * (h * 0.72);
+      ctx.fillStyle = `rgba(226, 232, 240, ${(0.12 + (i % 4) * 0.08).toFixed(2)})`;
+      ctx.fillRect(sx, sy, 1, 1);
     }
 
     const planet = info.primary;
@@ -408,43 +418,197 @@ export class HzDossierModal {
     const maxR = Math.max(3.88, rp);
     const pxPerRe = Math.min((h * 0.27) / maxR, 26);
 
-    const drawSphere = (cx, cy, rPx, cLight, cMid, cDark, ring = false) => {
-      const grad = ctx.createRadialGradient(cx - rPx * 0.32, cy - rPx * 0.28, rPx * 0.08, cx, cy, rPx);
-      grad.addColorStop(0, cLight);
-      grad.addColorStop(0.55, cMid);
-      grad.addColorStop(1, cDark);
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.max(3, rPx), 0, Math.PI * 2);
-      ctx.fill();
-      if (ring) {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
-        ctx.lineWidth = 1.2;
+    const drawTexturedGlobe = (cx, cy, rPx, style, highlight = false, teqVal = 300, rpVal = 1.0) => {
+      const r = Math.max(4, rPx);
+
+      // Optional rear ring arc for ringed sub-Neptunes / Neptune
+      const hasRing = (style === 'world' && rpVal >= 2.25) || style === 'neptune';
+      if (hasRing && r >= 10) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.26);
+        ctx.strokeStyle = style === 'neptune' ? 'rgba(125, 211, 252, 0.22)' : 'rgba(226, 206, 172, 0.42)';
+        ctx.lineWidth = Math.max(1.2, r * 0.12);
         ctx.beginPath();
-        ctx.arc(cx, cy, Math.max(3, rPx) + 3, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, r * 1.75, r * 0.36, 0, Math.PI, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
+      }
+
+      // Soft outer atmospheric bloom
+      if (style === 'earth' || style === 'neptune' || (style === 'world' && (rpVal > 1.3 || teqVal < 650))) {
+        const atmoCol = style === 'earth' ? 'rgba(56, 189, 248, 0.28)'
+          : style === 'neptune' ? 'rgba(56, 189, 248, 0.24)'
+          : teqVal > 620 ? 'rgba(249, 115, 22, 0.24)'
+          : (teqVal >= 185 && teqVal <= 365) ? 'rgba(52, 211, 153, 0.28)'
+          : 'rgba(147, 197, 253, 0.22)';
+        const glow = ctx.createRadialGradient(cx, cy, r * 0.86, cx, cy, r * 1.30);
+        glow.addColorStop(0, atmoCol);
+        glow.addColorStop(1, 'rgba(6, 9, 15, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 1.30, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Base illuminated sphere fill
+      const baseGrad = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.30, r * 0.06, cx, cy, r * 1.05);
+      if (style === 'mars') {
+        baseGrad.addColorStop(0, '#FDBA74');
+        baseGrad.addColorStop(0.55, '#C25322');
+        baseGrad.addColorStop(1, '#3B1206');
+      } else if (style === 'earth') {
+        baseGrad.addColorStop(0, '#38BDF8');
+        baseGrad.addColorStop(0.55, '#1D4ED8');
+        baseGrad.addColorStop(1, '#0A193B');
+      } else if (style === 'neptune') {
+        baseGrad.addColorStop(0, '#67E8F9');
+        baseGrad.addColorStop(0.5, '#0284C7');
+        baseGrad.addColorStop(1, '#082F49');
+      } else if (rpVal > 1.95) {
+        baseGrad.addColorStop(0, '#BAE6FD');
+        baseGrad.addColorStop(0.52, '#2563EB');
+        baseGrad.addColorStop(1, '#0F172A');
+      } else if (teqVal <= 185) {
+        baseGrad.addColorStop(0, '#F0F9FF');
+        baseGrad.addColorStop(0.58, '#7DD3FC');
+        baseGrad.addColorStop(1, '#1E3A5F');
+      } else if (teqVal <= 365) {
+        baseGrad.addColorStop(0, '#38BDF8');
+        baseGrad.addColorStop(0.55, '#0F5288');
+        baseGrad.addColorStop(1, '#071B33');
+      } else if (teqVal <= 620) {
+        baseGrad.addColorStop(0, '#FDE68A');
+        baseGrad.addColorStop(0.55, '#B45309');
+        baseGrad.addColorStop(1, '#2D1004');
+      } else {
+        baseGrad.addColorStop(0, '#78350F');
+        baseGrad.addColorStop(0.55, '#3B1510');
+        baseGrad.addColorStop(1, '#140707');
+      }
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+      // Procedural surface detail inside clipped globe
+      if (style === 'earth' || (style === 'world' && rpVal <= 1.95 && teqVal > 185 && teqVal <= 365)) {
+        // Continents + emerald vegetation
+        ctx.fillStyle = style === 'earth' ? 'rgba(34, 160, 88, 0.78)' : 'rgba(16, 185, 129, 0.76)';
+        const patches = style === 'earth'
+          ? [[-0.28, -0.18, 0.34, 0.22, -0.3], [0.22, 0.14, 0.30, 0.28, 0.2], [-0.15, 0.32, 0.24, 0.14, 0.1]]
+          : [[-0.22, -0.10, 0.38, 0.24, 0.25], [0.18, -0.24, 0.26, 0.18, -0.3], [0.10, 0.26, 0.30, 0.16, 0.15]];
+        for (const [px, py, rx, ry, rot] of patches) {
+          ctx.beginPath();
+          ctx.ellipse(cx + px * r, cy + py * r, rx * r, ry * r, rot, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Polar ice cap
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - r * 0.86, r * 0.48, r * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Swirling translucent cloud bands
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(cx - r * 0.12, cy - r * 0.28, r * 0.56, r * 0.11, -0.15, 0, Math.PI * 2);
+        ctx.ellipse(cx + r * 0.18, cy + r * 0.18, r * 0.48, r * 0.09, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (style === 'neptune' || (style === 'world' && rpVal > 1.95)) {
+        // Zonal jet bands + anticyclonic storm oval
+        for (let b = -3; b <= 3; b++) {
+          ctx.fillStyle = b % 2 === 0 ? 'rgba(224, 242, 254, 0.18)' : 'rgba(12, 74, 110, 0.28)';
+          ctx.fillRect(cx - r, cy + (b * 0.24 - 0.06) * r, r * 2, r * 0.13);
+        }
+        ctx.fillStyle = style === 'neptune' ? 'rgba(14, 116, 144, 0.65)' : 'rgba(253, 224, 171, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(cx - r * 0.18, cy + r * 0.18, r * 0.24, r * 0.11, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (style === 'mars') {
+        ctx.fillStyle = 'rgba(124, 45, 18, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(cx + r * 0.10, cy + r * 0.08, r * 0.42, r * 0.18, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - r * 0.88, r * 0.32, r * 0.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (style === 'world' && teqVal > 620) {
+        // Glowing incandescent lava fissures
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.88)';
+        ctx.lineWidth = Math.max(1, r * 0.07);
+        ctx.beginPath();
+        ctx.moveTo(cx - r * 0.55, cy - r * 0.2);
+        ctx.quadraticCurveTo(cx - r * 0.05, cy + r * 0.15, cx + r * 0.42, cy - r * 0.12);
+        ctx.moveTo(cx - r * 0.20, cy + r * 0.48);
+        ctx.quadraticCurveTo(cx + r * 0.12, cy + r * 0.10, cx + r * 0.50, cy + r * 0.32);
+        ctx.stroke();
+      } else if (style === 'world' && teqVal <= 185) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(cx - r * 0.6, cy - r * 0.1); ctx.lineTo(cx + r * 0.5, cy + r * 0.25);
+        ctx.moveTo(cx - r * 0.3, cy + r * 0.5); ctx.lineTo(cx + r * 0.4, cy - r * 0.35);
+        ctx.stroke();
+      }
+
+      // 3D crescent terminator shading (sun from upper-left)
+      const shad = ctx.createRadialGradient(cx - r * 0.42, cy - r * 0.34, r * 0.35, cx + r * 0.15, cy + r * 0.18, r * 1.18);
+      shad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      shad.addColorStop(0.62, 'rgba(3, 6, 14, 0.24)');
+      shad.addColorStop(1, 'rgba(2, 5, 12, 0.84)');
+      ctx.fillStyle = shad;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+      // Subtle atmospheric sunlit rim glint
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.32)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 0.6, Math.PI * 0.85, Math.PI * 1.65);
+      ctx.stroke();
+      ctx.restore();
+
+      // Front half of ring over planet
+      if (hasRing && r >= 10) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.26);
+        ctx.strokeStyle = style === 'neptune' ? 'rgba(125, 211, 252, 0.35)' : 'rgba(241, 224, 194, 0.72)';
+        ctx.lineWidth = Math.max(1.2, r * 0.12);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.75, r * 0.36, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (highlight) {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.70)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
     };
 
-    const baseY = h * 0.62;
+    const baseY = h * 0.66;
     const teq = planet?.teq ?? 450;
-    const worldCols = teq < 220
-      ? ['#E0F2FE', '#60A5FA', '#1E3A5F']
-      : teq <= 345
-        ? ['#A7F3D0', '#10B981', '#064E3B']
-        : teq <= 640
-          ? ['#FDE68A', '#D97706', '#451A03']
-          : ['#FCA5A5', '#DC2626', '#450A0A'];
 
     const bodies = [
-      { name: 'MARS', r: 0.53, x: w * 0.14, cols: ['#FDBA74', '#C2410C', '#431407'], highlight: false },
-      { name: 'EARTH', r: 1.00, x: w * 0.34, cols: ['#93C5FD', '#2563EB', '#172554'], highlight: false },
-      { name: planet ? `P${planet.passNum} (${rp.toFixed(2)} R⊕)` : '1 R⊕ REF', r: rp, x: w * 0.58, cols: worldCols, highlight: true },
-      { name: 'NEPTUNE', r: 3.88, x: w * 0.84, cols: ['#7DD3FC', '#0284C7', '#0C4A6E'], highlight: false },
+      { name: 'MARS', r: 0.53, x: w * 0.13, style: 'mars', highlight: false },
+      { name: 'EARTH', r: 1.00, x: w * 0.33, style: 'earth', highlight: false },
+      { name: planet ? `P${planet.passNum} (${rp.toFixed(2)} R⊕)` : '1 R⊕ REF', r: rp, x: w * 0.57, style: 'world', highlight: true },
+      { name: 'NEPTUNE', r: 3.88, x: w * 0.84, style: 'neptune', highlight: false },
     ];
 
-    // Baseline ruler
-    ctx.strokeStyle = COLORS.grid;
+    // Baseline ruler with subtle glow
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.65)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(14, baseY);
     ctx.lineTo(w - 14, baseY);
@@ -452,8 +616,8 @@ export class HzDossierModal {
 
     for (const b of bodies) {
       const rPx = Math.max(4, b.r * pxPerRe);
-      const cy = baseY - rPx;
-      drawSphere(b.x, cy, rPx, b.cols[0], b.cols[1], b.cols[2], b.highlight);
+      const cy = baseY - rPx - 2;
+      drawTexturedGlobe(b.x, cy, rPx, b.style, b.highlight, teq, rp);
 
       ctx.fillStyle = b.highlight ? COLORS.ink : COLORS.muted;
       ctx.font = `${b.highlight ? 'bold ' : ''}8.5px "JetBrains Mono", monospace`;
@@ -465,26 +629,39 @@ export class HzDossierModal {
     }
     ctx.textAlign = 'left';
 
-    // Top-left Star vs Sun mini-scale badge
+    // Top-left glowing Host Star vs dashed Sun mini-scale badge
     const sCol = starColorFromTeff(info.teff);
-    const sunR = 14;
-    const hostR = clamp(sunR * info.radiusRsun, 3, 22);
-    ctx.strokeStyle = 'rgba(241, 245, 249, 0.35)';
+    const sunR = 13;
+    const hostR = clamp(sunR * info.radiusRsun, 3.5, 20);
+    const sGlow = ctx.createRadialGradient(28, 25, hostR * 0.2, 28, 25, hostR * 2.1);
+    sGlow.addColorStop(0, sCol.hex);
+    sGlow.addColorStop(1, 'rgba(6, 9, 15, 0)');
+    ctx.fillStyle = sGlow;
+    ctx.beginPath();
+    ctx.arc(28, 25, hostR * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(241, 245, 249, 0.42)';
     ctx.setLineDash([2, 2]);
     ctx.beginPath();
-    ctx.arc(28, 26, sunR, 0, Math.PI * 2);
+    ctx.arc(28, 25, sunR, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = sCol.hex;
+
+    const sDisk = ctx.createRadialGradient(26, 23, hostR * 0.1, 28, 25, hostR);
+    sDisk.addColorStop(0, '#FFFDF5');
+    sDisk.addColorStop(0.65, sCol.hex);
+    sDisk.addColorStop(1, '#7C2D12');
+    ctx.fillStyle = sDisk;
     ctx.beginPath();
-    ctx.arc(28, 26, hostR, 0, Math.PI * 2);
+    ctx.arc(28, 25, hostR, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = COLORS.inkSec;
     ctx.font = '8px "JetBrains Mono", monospace';
-    ctx.fillText(`HOST STAR ${info.radiusRsun.toFixed(2)} R☉ vs SUN (DASHED)`, 50, 23);
+    ctx.fillText(`HOST STAR ${info.radiusRsun.toFixed(2)} R☉ vs SUN (DASHED)`, 50, 22);
     ctx.fillStyle = COLORS.muted;
-    ctx.fillText(`${Math.round(info.teff)} K · ${sCol.label} · L★ ${info.lum < 0.01 ? info.lum.toExponential(1) : info.lum.toFixed(3)} L☉`, 50, 34);
+    ctx.fillText(`${Math.round(info.teff)} K · ${sCol.label} · L★ ${info.lum < 0.01 ? info.lum.toExponential(1) : info.lum.toFixed(3)} L☉`, 50, 33);
   }
 
   // Visual 2: Dual-Scale Habitable Zone Comparison (Our Solar System vs This Star System aligned by S_eff!)
@@ -493,10 +670,17 @@ export class HzDossierModal {
     if (!res) return;
     const { ctx, w, h } = res;
 
-    ctx.fillStyle = COLORS.obsidian;
+    ctx.fillStyle = '#070B12';
     ctx.fillRect(0, 0, w, h);
 
-    // Map log10(S_eff) across X axis: Left = Hot (100 S_earth), Right = Cold (0.05 S_earth)
+    // Subtle warm stellar glow spilling from left edge
+    const sCol = starColorFromTeff(info.teff);
+    const leftGlow = ctx.createLinearGradient(0, 0, w * 0.34, 0);
+    leftGlow.addColorStop(0, info.teff < 4200 ? 'rgba(249, 115, 22, 0.16)' : 'rgba(253, 224, 71, 0.13)');
+    leftGlow.addColorStop(1, 'rgba(7, 11, 18, 0)');
+    ctx.fillStyle = leftGlow;
+    ctx.fillRect(0, 0, w * 0.34, h);
+
     const padL = 78;
     const padR = 18;
     const plotW = Math.max(40, w - padL - padR);
@@ -507,7 +691,14 @@ export class HzDossierModal {
       return padL + ((logMax - lv) / (logMax - logMin)) * plotW;
     };
 
-    // Shaded Optimistic & Conservative Habitable Zone vertical bands (identical in S_eff for both systems!)
+    // Vertical log insolation guide hairlines
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+    ctx.lineWidth = 0.75;
+    for (const sTick of [100, 10, 1, 0.25, 0.1]) {
+      const x = sToX(sTick);
+      ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x, h - 18); ctx.stroke();
+    }
+
     const optL = sToX(1.65);
     const optR = sToX(0.18);
     const conL = sToX(1.05);
@@ -515,9 +706,13 @@ export class HzDossierModal {
 
     ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
     ctx.fillRect(optL, 18, optR - optL, h - 38);
-    ctx.fillStyle = 'rgba(34, 197, 94, 0.16)';
+    const hzGrad = ctx.createLinearGradient(conL, 0, conR, 0);
+    hzGrad.addColorStop(0, 'rgba(34, 197, 94, 0.24)');
+    hzGrad.addColorStop(0.5, 'rgba(16, 185, 129, 0.14)');
+    hzGrad.addColorStop(1, 'rgba(34, 197, 94, 0.22)');
+    ctx.fillStyle = hzGrad;
     ctx.fillRect(conL, 18, conR - conL, h - 38);
-    ctx.strokeStyle = 'rgba(34, 197, 94, 0.55)';
+    ctx.strokeStyle = 'rgba(34, 197, 94, 0.62)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(conL, 18); ctx.lineTo(conL, h - 20);
@@ -530,6 +725,22 @@ export class HzDossierModal {
     ctx.fillText('HABITABLE ZONE', (conL + conR) * 0.5, 13);
     ctx.textAlign = 'left';
 
+    const drawOrb = (x, y, r, col, ringWhite = false) => {
+      const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+      g.addColorStop(0, '#FFFFFF');
+      g.addColorStop(0.45, col);
+      g.addColorStop(1, '#09101D');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (ringWhite) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    };
+
     // Row 1: OUR SOLAR SYSTEM
     const ySolar = h * 0.36;
     ctx.strokeStyle = COLORS.grid;
@@ -539,17 +750,14 @@ export class HzDossierModal {
     ctx.fillText('SOLAR SYS', 8, ySolar + 3);
 
     const solarBodies = [
-      { name: 'MERC', seff: 6.67, col: '#94A3B8', r: 3 },
-      { name: 'VENUS', seff: 1.91, col: '#F59E0B', r: 4.5 },
-      { name: 'EARTH', seff: 1.00, col: '#38BDF8', r: 5 },
-      { name: 'MARS', seff: 0.43, col: '#EF4444', r: 3.5 },
+      { name: 'MERC', seff: 6.67, col: '#94A3B8', r: 3.2 },
+      { name: 'VENUS', seff: 1.91, col: '#F59E0B', r: 4.6 },
+      { name: 'EARTH', seff: 1.00, col: '#38BDF8', r: 5.2 },
+      { name: 'MARS', seff: 0.43, col: '#EF4444', r: 3.8 },
     ];
     for (const sb of solarBodies) {
       const x = sToX(sb.seff);
-      ctx.fillStyle = sb.col;
-      ctx.beginPath();
-      ctx.arc(x, ySolar, sb.r, 0, Math.PI * 2);
-      ctx.fill();
+      drawOrb(x, ySolar, sb.r, sb.col, sb.name === 'EARTH');
       ctx.fillStyle = sb.name === 'EARTH' ? COLORS.ink : COLORS.muted;
       ctx.font = '7.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
@@ -561,7 +769,7 @@ export class HzDossierModal {
     ctx.strokeStyle = COLORS.grid;
     ctx.beginPath(); ctx.moveTo(padL, yStar); ctx.lineTo(w - padR, yStar); ctx.stroke();
     ctx.textAlign = 'left';
-    ctx.fillStyle = COLORS.ink;
+    ctx.fillStyle = sCol.hex;
     ctx.font = 'bold 8px "JetBrains Mono", monospace';
     ctx.fillText(info.astro.starName.slice(0, 10), 8, yStar + 3);
 
@@ -569,19 +777,19 @@ export class HzDossierModal {
       if (pl.seff === null) continue;
       const x = sToX(pl.seff);
       const col = pl.inConservativeHz ? COLORS.green : pl.inOptimisticHz ? COLORS.cyan : COLORS.amber;
-      const r = clamp(3.5 + (pl.rp || 1.2) * 1.1, 4, 8);
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(x, yStar, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      const r = clamp(3.8 + (pl.rp || 1.2) * 1.15, 4.5, 8.2);
+      const halo = ctx.createRadialGradient(x, yStar, r * 0.5, x, yStar, r * 2.2);
+      halo.addColorStop(0, pl.inConservativeHz ? 'rgba(34, 197, 94, 0.35)' : 'rgba(245, 158, 11, 0.28)');
+      halo.addColorStop(1, 'rgba(7, 11, 18, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(x, yStar, r * 2.2, 0, Math.PI * 2); ctx.fill();
+
+      drawOrb(x, yStar, r, col, true);
 
       ctx.fillStyle = col;
       ctx.font = 'bold 7.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(`P${pl.passNum} (${pl.periodDays.toFixed(1)}d)`, x, yStar - r - 4);
+      ctx.fillText(`P${pl.passNum} (${pl.periodDays.toFixed(1)}d)`, x, yStar - r - 5);
     }
 
     // Bottom insolation axis ticks
@@ -594,7 +802,7 @@ export class HzDossierModal {
     ctx.textAlign = 'left';
   }
 
-  // Visual 3: Surface Sky View — Apparent Angular Star Size vs Earth's Sun (0.53°) over horizon!
+  // Visual 3: Photorealistic Planetary Sunrise / Sunset Horizon Vista (Biome-Aware + Mie Scattering + Reflections)
   _drawSurfaceSkyView(info) {
     const res = setupHiDPICanvas(this.skyviewCanvas);
     if (!res) return;
@@ -608,82 +816,428 @@ export class HzDossierModal {
     const earthSunDeg = 0.533;
     const ratioVsSun = angDiamDeg / earthSunDeg;
 
-    const horizonY = h * 0.74;
-    // Atmospheric sky gradient tinted by host star Teff & equilibrium temp
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-    skyGrad.addColorStop(0, '#050810');
-    skyGrad.addColorStop(0.58, info.teff < 3900 ? '#1C1116' : '#0E1726');
-    skyGrad.addColorStop(1, info.teff < 3900 ? '#42201C' : '#24344D');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, w, horizonY);
+    const teq = pl?.teq ?? 290;
+    const rp = pl?.rp ?? 1.2;
+    const biome = rp > 2.15 ? 'cloudsea'
+      : teq > 620 ? 'lava'
+      : teq <= 185 ? 'ice'
+      : teq <= 365 ? 'ocean'
+      : 'desert';
 
-    // Subtle background stars in upper sky
-    for (let i = 0; i < 28; i++) {
-      const sx = ((i * 73.1) % 1) * w;
-      const sy = ((i * 37.7) % 1) * (horizonY * 0.65);
-      ctx.fillStyle = 'rgba(241, 245, 249, 0.35)';
-      ctx.fillRect(sx, sy, 1, 1);
+    const seed = (Number(String(info.target?.ticId || '2457').replace(/\D/g, '')) || 2457) % 997;
+    const rand = (n) => {
+      const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+
+    const horizonY = Math.round(h * 0.65);
+    const sunRefPxR = 5.5;
+    const starPxR = clamp(sunRefPxR * Math.pow(ratioVsSun, 0.66), 7, h * 0.31);
+    const starCx = w * 0.42;
+    const starCy = horizonY - starPxR * 0.46;
+
+    // Physical twilight palette driven by host star Teff + planetary biome
+    const isCoolM = info.teff < 3900;
+    const isWarmK = info.teff >= 3900 && info.teff < 5200;
+    const pal = biome === 'ice'
+      ? {
+          zenith: '#040814', mid: '#0F1E3A', low: '#2D4A6E', horizon: '#93C5FD',
+          glowRgb: '186, 230, 253', cloudLit: '#E0F2FE', cloudDark: '#1E293B',
+        }
+      : biome === 'lava'
+      ? {
+          zenith: '#0B0609', mid: '#260E12', low: '#5C1C14', horizon: '#EA580C',
+          glowRgb: '251, 146, 60', cloudLit: '#FDBA74', cloudDark: '#230D0D',
+        }
+      : isCoolM
+      ? {
+          zenith: '#070713', mid: '#1E1126', low: '#6B242B', horizon: '#E86A33',
+          glowRgb: '249, 115, 62', cloudLit: '#FDBA74', cloudDark: '#1E1426',
+        }
+      : isWarmK
+      ? {
+          zenith: '#060A18', mid: '#18213D', low: '#7C383B', horizon: '#F59E56',
+          glowRgb: '253, 186, 116', cloudLit: '#FED7AA', cloudDark: '#1E243B',
+        }
+      : {
+          zenith: '#050B1C', mid: '#142B52', low: '#4B5B78', horizon: '#F6B97A',
+          glowRgb: '254, 215, 170', cloudLit: '#FEF3C7', cloudDark: '#1E293B',
+        };
+
+    // 1. Multi-stop Rayleigh + twilight sky dome
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0.0, pal.zenith);
+    skyGrad.addColorStop(0.42, pal.mid);
+    skyGrad.addColorStop(0.78, pal.low);
+    skyGrad.addColorStop(1.0, pal.horizon);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, horizonY + 2);
+
+    // 2. Upper-sky stars + faint twilight Milky Way dust
+    ctx.save();
+    for (let i = 0; i < 42; i++) {
+      const sx = rand(i + 1) * w;
+      const sy = rand(i + 91) * (horizonY * 0.62);
+      const fade = clamp(1 - sy / (horizonY * 0.65), 0, 1);
+      const distSun = Math.hypot(sx - starCx, sy - starCy);
+      if (distSun < starPxR * 2.2) continue;
+      const sz = rand(i + 201) > 0.82 ? 1.4 : 0.9;
+      ctx.fillStyle = rand(i + 301) > 0.5
+        ? `rgba(224, 242, 254, ${(0.58 * fade).toFixed(2)})`
+        : `rgba(254, 240, 215, ${(0.48 * fade).toFixed(2)})`;
+      ctx.fillRect(sx, sy, sz, sz);
+    }
+    ctx.restore();
+
+    // Subtle upper-atmosphere emerald/violet aurora curtain on active/flaring M-dwarfs
+    if ((info.flareCount > 0 || isCoolM) && biome !== 'lava') {
+      ctx.save();
+      const aurGrad = ctx.createLinearGradient(w * 0.08, 6, w * 0.34, horizonY * 0.45);
+      aurGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+      aurGrad.addColorStop(0.45, 'rgba(34, 197, 94, 0.14)');
+      aurGrad.addColorStop(0.75, 'rgba(139, 92, 246, 0.10)');
+      aurGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = aurGrad;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.06, horizonY * 0.38);
+      ctx.bezierCurveTo(w * 0.14, 10, w * 0.26, horizonY * 0.32, w * 0.36, 14);
+      ctx.lineTo(w * 0.38, horizonY * 0.42);
+      ctx.bezierCurveTo(w * 0.25, horizonY * 0.46, w * 0.14, horizonY * 0.24, w * 0.05, horizonY * 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
 
-    // Apparent host star rising over horizon (scaled cleanly relative to Earth's 0.53° Sun)
-    const sunRefPxR = 5.5;
-    const starPxR = clamp(sunRefPxR * Math.pow(ratioVsSun, 0.68), 6, h * 0.34);
-    const starCx = w * 0.44;
-    const starCy = horizonY - starPxR * 0.68;
+    // Optional crescent sibling planet hanging in upper-left twilight sky for multi-planet systems!
+    if (info.allWorlds.length > 1) {
+      const mx = w * 0.18;
+      const my = horizonY * 0.28;
+      const mr = 5.5;
+      ctx.save();
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.mid;
+      ctx.beginPath();
+      ctx.arc(mx - 2.3, my - 1.1, mr * 0.96, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
-    const halo = ctx.createRadialGradient(starCx, starCy, starPxR * 0.3, starCx, starCy, starPxR * 2.3);
-    halo.addColorStop(0, sCol.hex);
-    halo.addColorStop(0.45, info.teff < 3900 ? 'rgba(245, 110, 56, 0.28)' : 'rgba(255, 224, 150, 0.26)');
-    halo.addColorStop(1, 'rgba(5, 8, 16, 0)');
-    ctx.fillStyle = halo;
+    // 3. Broad horizontal Mie forward-scattering sunrise/sunset horizon glow
+    ctx.save();
+    ctx.translate(starCx, horizonY);
+    ctx.scale(2.6, 0.72);
+    const mieGlow = ctx.createRadialGradient(0, -starPxR * 0.4, starPxR * 0.2, 0, -starPxR * 0.2, starPxR * 2.5);
+    mieGlow.addColorStop(0, `rgba(${pal.glowRgb}, 0.72)`);
+    mieGlow.addColorStop(0.38, `rgba(${pal.glowRgb}, 0.28)`);
+    mieGlow.addColorStop(1, `rgba(${pal.glowRgb}, 0)`);
+    ctx.fillStyle = mieGlow;
     ctx.beginPath();
-    ctx.arc(starCx, starCy, starPxR * 2.3, 0, Math.PI * 2);
+    ctx.arc(0, 0, starPxR * 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Photorealistic rising/setting host star (atmospheric refraction oblateness + limb darkening + horizon reddening)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, horizonY + 1);
+    ctx.clip();
+
+    // Solar aureole
+    const aureole = ctx.createRadialGradient(starCx, starCy, starPxR * 0.6, starCx, starCy, starPxR * 2.4);
+    aureole.addColorStop(0, '#FFF7ED');
+    aureole.addColorStop(0.28, `rgba(${pal.glowRgb}, 0.65)`);
+    aureole.addColorStop(0.62, `rgba(${pal.glowRgb}, 0.16)`);
+    aureole.addColorStop(1, `rgba(${pal.glowRgb}, 0)`);
+    ctx.fillStyle = aureole;
+    ctx.beginPath();
+    ctx.arc(starCx, starCy, starPxR * 2.4, 0, Math.PI * 2);
     ctx.fill();
 
-    const diskGrad = ctx.createRadialGradient(starCx, starCy, starPxR * 0.1, starCx, starCy, starPxR);
-    diskGrad.addColorStop(0, '#FFF8EB');
-    diskGrad.addColorStop(0.65, sCol.hex);
-    diskGrad.addColorStop(1, '#7C2D12');
+    // Refracted slightly flattened stellar disk near horizon
+    ctx.save();
+    ctx.translate(starCx, starCy);
+    ctx.scale(1.05, 0.94);
+    const diskGrad = ctx.createRadialGradient(0, -starPxR * 0.12, starPxR * 0.08, 0, 0, starPxR);
+    diskGrad.addColorStop(0.0, '#FFFFFF');
+    diskGrad.addColorStop(0.45, '#FFF3D6');
+    diskGrad.addColorStop(0.78, sCol.hex);
+    diskGrad.addColorStop(1.0, isCoolM ? '#9A1F14' : '#B45309');
     ctx.fillStyle = diskGrad;
     ctx.beginPath();
-    ctx.arc(starCx, starCy, starPxR, 0, Math.PI * 2);
+    ctx.arc(0, 0, starPxR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Dashed Earth's Sun (0.53°) reference circle right beside it!
-    const sunRefX = clamp(starCx + starPxR + 28, w * 0.62, w - 58);
-    const sunRefY = horizonY - 26;
+    // Subtle atmospheric extinction band across bottom of rising star
+    const extGrad = ctx.createLinearGradient(0, starPxR * 0.2, 0, starPxR);
+    extGrad.addColorStop(0, 'rgba(180, 50, 20, 0)');
+    extGrad.addColorStop(1, 'rgba(120, 28, 12, 0.42)');
+    ctx.fillStyle = extGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, starPxR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Subtle horizontal optical lens flare streak across star center
+    const streak = ctx.createLinearGradient(starCx - starPxR * 3.0, starCy, starCx + starPxR * 3.0, starCy);
+    streak.addColorStop(0, `rgba(${pal.glowRgb}, 0)`);
+    streak.addColorStop(0.5, `rgba(255, 248, 235, 0.34)`);
+    streak.addColorStop(1, `rgba(${pal.glowRgb}, 0)`);
+    ctx.fillStyle = streak;
+    ctx.fillRect(starCx - starPxR * 3.0, starCy - 1.2, starPxR * 6.0, 2.4);
+
+    // 5. Realistic Multi-Layer Backlit Sunset Clouds (dark shadowed tops + incandescent sun-lit undersides!)
+    const drawCloudDeck = (cx, cy, rw, rh, alpha) => {
+      // Sun-lit golden/crimson lower rim
+      ctx.fillStyle = pal.cloudLit;
+      ctx.globalAlpha = alpha * 0.72;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + rh * 0.22, rw * 0.96, rh * 0.62, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - rw * 0.45, cy + rh * 0.28, rw * 0.56, rh * 0.46, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + rw * 0.48, cy + rh * 0.26, rw * 0.52, rh * 0.44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Shadowed slate-violet upper cloud mass
+      ctx.fillStyle = pal.cloudDark;
+      ctx.globalAlpha = alpha * 0.88;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - rh * 0.06, rw * 0.92, rh * 0.58, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - rw * 0.44, cy + rh * 0.06, rw * 0.54, rh * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + rw * 0.46, cy + rh * 0.08, rw * 0.50, rh * 0.40, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+
+    // High sunlit cirrus wisps
+    ctx.save();
+    for (let c = 0; c < 4; c++) {
+      const cy = horizonY * (0.22 + c * 0.09);
+      const cx = w * (0.14 + c * 0.23 + (rand(c + 50) - 0.5) * 0.08);
+      const cw = w * (0.14 + rand(c + 60) * 0.10);
+      const cg = ctx.createLinearGradient(cx - cw, cy, cx + cw, cy);
+      cg.addColorStop(0, `rgba(${pal.glowRgb}, 0)`);
+      cg.addColorStop(0.5, `rgba(${pal.glowRgb}, 0.24)`);
+      cg.addColorStop(1, `rgba(${pal.glowRgb}, 0)`);
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, cw, 2.5 + c * 0.7, -0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Lower backlit stratocumulus banks
+    if (biome !== 'desert') {
+      drawCloudDeck(w * 0.16, horizonY * 0.60, w * 0.17, 9, 0.76);
+      drawCloudDeck(w * 0.74, horizonY * 0.54, w * 0.19, 10, 0.72);
+      drawCloudDeck(w * 0.55, horizonY * 0.74, w * 0.14, 6.5, 0.62);
+    }
+    ctx.restore();
+
+    // 6. Biome-Specific Photorealistic Landscape, Mountains & Specular Water / Lava / Cloud-Sea Reflections
+    const drawRidge = (baseY, amp, freq, phase, fillCol, rimCol = null) => {
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 4) {
+        const nx = x / w;
+        const valleyDip = 1.0 - 0.62 * Math.exp(-Math.pow((nx - 0.42) / 0.20, 2));
+        const n1 = Math.sin(nx * freq + phase) * 0.5 + 0.5;
+        const n2 = Math.sin(nx * freq * 2.35 + phase * 1.9) * 0.5 + 0.5;
+        const n3 = Math.abs(Math.sin(nx * freq * 5.1 + phase * 0.7));
+        const elev = (n1 * 0.50 + n2 * 0.32 + n3 * 0.18) * amp * valleyDip;
+        ctx.lineTo(x, baseY - elev);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fillStyle = fillCol;
+      ctx.fill();
+      if (rimCol) {
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+    };
+
+    if (biome === 'ocean') {
+      // Atmospheric-perspective distant misty mountain range + closer coastal peaks
+      drawRidge(horizonY + 1, 20, 7.5, seed * 0.11, isCoolM ? 'rgba(64, 28, 38, 0.72)' : 'rgba(42, 52, 76, 0.72)');
+      drawRidge(horizonY + 2, 13, 12.0, seed * 0.27 + 2.1, 'rgba(13, 19, 32, 0.92)', `rgba(${pal.glowRgb}, 0.22)`);
+
+      // Liquid Ocean Bay reflecting the sunset sky
+      const waterGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      waterGrad.addColorStop(0.0, pal.low);
+      waterGrad.addColorStop(0.32, '#132036');
+      waterGrad.addColorStop(1.0, '#050912');
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Broad glowing sunset reflection pool under rising star
+      const pool = ctx.createRadialGradient(starCx, horizonY + 4, 2, starCx, horizonY + 16, w * 0.36);
+      pool.addColorStop(0, `rgba(${pal.glowRgb}, 0.58)`);
+      pool.addColorStop(0.5, `rgba(${pal.glowRgb}, 0.18)`);
+      pool.addColorStop(1, `rgba(${pal.glowRgb}, 0)`);
+      ctx.fillStyle = pool;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Shimmering broken horizontal specular sun-glitter ripples across water!
+      for (let i = 0; i < 46; i++) {
+        const t = i / 46;
+        const y = horizonY + 2 + Math.pow(t, 1.55) * (h - horizonY - 26);
+        const spread = starPxR * (0.65 + t * 2.1);
+        const segW = (1.0 - t * 0.4) * (10 + rand(i + 400) * 26);
+        const xOff = (rand(i + 500) - 0.5) * spread * 1.4;
+        const alpha = (0.78 - t * 0.45) * (0.6 + 0.4 * rand(i + 600));
+        ctx.fillStyle = t < 0.25 ? `rgba(255, 250, 235, ${alpha.toFixed(2)})` : `rgba(${pal.glowRgb}, ${alpha.toFixed(2)})`;
+        ctx.fillRect(starCx + xOff - segW * 0.5, y, segW, 1 + t * 1.1);
+      }
+
+      // Dark foreground rocky headlands framing left & right edges
+      ctx.fillStyle = '#060910';
+      ctx.beginPath();
+      ctx.moveTo(0, h); ctx.lineTo(0, horizonY + 8);
+      ctx.lineTo(w * 0.14, horizonY + 14); ctx.lineTo(w * 0.22, horizonY + 24);
+      ctx.lineTo(w * 0.08, h); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(w, h); ctx.lineTo(w, horizonY + 5);
+      ctx.lineTo(w * 0.82, horizonY + 12); ctx.lineTo(w * 0.74, horizonY + 22);
+      ctx.lineTo(w * 0.90, h); ctx.closePath(); ctx.fill();
+    } else if (biome === 'lava') {
+      // Jagged volcanic caldera peaks
+      drawRidge(horizonY + 2, 24, 9.5, seed * 0.19, '#1A0B0D', 'rgba(251, 146, 60, 0.35)');
+      // Cooling dark basalt plain + glowing magma rivers
+      const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      groundGrad.addColorStop(0, '#2B100D');
+      groundGrad.addColorStop(1, '#090507');
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+      // Glowing molten lava river winding in perspective toward viewer
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.90)';
+      ctx.shadowColor = '#EA580C';
+      ctx.shadowBlur = 10;
+      for (let r = 0; r < 3; r++) {
+        ctx.lineWidth = 1.4 + r * 0.9;
+        ctx.beginPath();
+        ctx.moveTo(starCx + (r - 1) * 18, horizonY + 2);
+        ctx.bezierCurveTo(
+          starCx + (r - 1) * 44, horizonY + (h - horizonY) * 0.35,
+          starCx - (r - 1) * 32, horizonY + (h - horizonY) * 0.65,
+          starCx + (r - 1) * 68, h - 20
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (biome === 'ice') {
+      // Translucent jagged glacial ridges
+      drawRidge(horizonY + 1, 22, 11.0, seed * 0.21, 'rgba(30, 58, 95, 0.85)', 'rgba(186, 230, 253, 0.52)');
+      // Mirror-like frozen ice plain with pale specular glare
+      const iceGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      iceGrad.addColorStop(0, '#335377');
+      iceGrad.addColorStop(0.45, '#172940');
+      iceGrad.addColorStop(1, '#08101C');
+      ctx.fillStyle = iceGrad;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+      const glare = ctx.createRadialGradient(starCx, horizonY + 4, 2, starCx, horizonY + 18, w * 0.38);
+      glare.addColorStop(0, 'rgba(224, 242, 254, 0.55)');
+      glare.addColorStop(1, 'rgba(186, 230, 253, 0)');
+      ctx.fillStyle = glare;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+      // Crystalline ice fracture lines
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
+      ctx.lineWidth = 0.8;
+      for (let k = 0; k < 6; k++) {
+        const y0 = horizonY + 6 + k * 7;
+        ctx.beginPath();
+        ctx.moveTo(w * (0.1 + k * 0.11), y0);
+        ctx.lineTo(w * (0.28 + k * 0.12), y0 + 5);
+        ctx.stroke();
+      }
+    } else if (biome === 'cloudsea') {
+      // Aerial sunset above an endless sculpted sea of billowing Sub-Neptune cloud-tops!
+      const deckGrad = ctx.createLinearGradient(0, horizonY - 4, 0, h);
+      deckGrad.addColorStop(0, pal.low);
+      deckGrad.addColorStop(0.5, '#162033');
+      deckGrad.addColorStop(1, '#070B14');
+      ctx.fillStyle = deckGrad;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      for (let layer = 0; layer < 4; layer++) {
+        const ly = horizonY + 3 + layer * ((h - horizonY - 18) / 4);
+        const count = 8 - layer;
+        for (let i = 0; i < count; i++) {
+          const cx = ((i + 0.4 + (layer % 2) * 0.3) / count) * w;
+          const rw = (w / count) * (0.95 + rand(i + layer * 17) * 0.35);
+          const rh = 7 + layer * 3.5;
+          const distSun = Math.abs(cx - starCx) / w;
+          const litAlpha = clamp(0.75 - distSun * 0.85, 0.18, 0.78);
+          ctx.fillStyle = `rgba(${pal.glowRgb}, ${(litAlpha * (1 - layer * 0.16)).toFixed(2)})`;
+          ctx.beginPath(); ctx.ellipse(cx, ly - 1.5, rw * 0.65, rh * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = layer < 2 ? 'rgba(24, 34, 54, 0.88)' : 'rgba(10, 15, 25, 0.94)';
+          ctx.beginPath(); ctx.ellipse(cx, ly + 1.5, rw * 0.66, rh * 0.82, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else {
+      // Warm Arid Rocky Super-Earth: dusty mesas & horizon basalt flats
+      drawRidge(horizonY + 1, 18, 6.2, seed * 0.15, 'rgba(92, 46, 30, 0.80)', `rgba(${pal.glowRgb}, 0.30)`);
+      drawRidge(horizonY + 5, 11, 10.5, seed * 0.33, '#1B0F0C');
+      const sandGrad = ctx.createLinearGradient(0, horizonY + 4, 0, h);
+      sandGrad.addColorStop(0, '#321B14');
+      sandGrad.addColorStop(1, '#0C0808');
+      ctx.fillStyle = sandGrad;
+      ctx.fillRect(0, horizonY + 4, w, h - horizonY);
+    }
+
+    // Horizon atmospheric mist ribbon blending sky & ground smoothly
+    const mist = ctx.createLinearGradient(0, horizonY - 8, 0, horizonY + 10);
+    mist.addColorStop(0, `rgba(${pal.glowRgb}, 0)`);
+    mist.addColorStop(0.5, `rgba(${pal.glowRgb}, 0.24)`);
+    mist.addColorStop(1, `rgba(${pal.glowRgb}, 0)`);
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, horizonY - 8, w, 18);
+
+    // 7. Crisp Dashed Earth's Sun (0.53°) Angular Comparison Reticle in open upper-right sky
+    const sunRefX = clamp(Math.max(starCx + starPxR + 36, w * 0.82), w * 0.68, w - 42);
+    const sunRefY = clamp(horizonY * 0.34, 24, horizonY - 26);
     ctx.save();
     ctx.setLineDash([2, 2]);
-    ctx.strokeStyle = 'rgba(241, 245, 249, 0.78)';
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.84)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(sunRefX, sunRefY, sunRefPxR, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = COLORS.inkSec;
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.90)';
     ctx.font = '7.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('EARTH SUN', sunRefX, sunRefY - 10);
-    ctx.fillStyle = COLORS.muted;
-    ctx.fillText('0.53°', sunRefX, sunRefY + 15);
+    ctx.fillText('EARTH SUN', sunRefX, sunRefY - 9);
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
+    ctx.fillText('0.53°', sunRefX, sunRefY + 14);
     ctx.textAlign = 'left';
 
-    // Minimalist planetary horizon ridge
-    ctx.fillStyle = '#070A0F';
-    ctx.fillRect(0, horizonY, w, h - horizonY);
-    ctx.strokeStyle = 'rgba(241, 245, 249, 0.22)';
+    // 8. Frosted dark glass bottom telemetry caption strip (always crisp over bright reflections!)
+    ctx.fillStyle = 'rgba(5, 8, 14, 0.76)';
+    ctx.fillRect(0, h - 29, w, 29);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, horizonY);
-    ctx.lineTo(w, horizonY);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, h - 29); ctx.lineTo(w, h - 29); ctx.stroke();
 
-    // Crisp angular size readout
+    const biomeTag = biome === 'ocean' ? 'OCEAN HORIZON'
+      : biome === 'lava' ? 'VOLCANIC CALDERA'
+      : biome === 'ice' ? 'GLACIAL ICE PLAIN'
+      : biome === 'cloudsea' ? 'UPPER CLOUD DECK'
+      : 'ARID BASALT MESA';
+
     ctx.fillStyle = COLORS.ink;
     ctx.font = 'bold 8.5px "JetBrains Mono", monospace';
-    ctx.fillText(`APPARENT SKY SIZE: ${angDiamDeg.toFixed(2)}° (${ratioVsSun.toFixed(1)}× WIDER THAN SUN)`, 8, h - 18);
+    ctx.fillText(`APPARENT SKY SIZE: ${angDiamDeg.toFixed(2)}° (${ratioVsSun.toFixed(1)}× WIDER THAN SUN)`, 8, h - 17);
     ctx.fillStyle = COLORS.muted;
     ctx.font = '7.5px "JetBrains Mono", monospace';
-    ctx.fillText(pl ? `FROM P${pl.passNum} AT ${aAu.toFixed(4)} AU · ${pl.likelyTidallyLocked ? 'PERMANENT TWILIGHT HORIZON' : 'DIURNAL SUNRISE'}` : `FROM CONSERVATIVE HZ (${aAu.toFixed(3)} AU)`, 8, h - 6);
+    ctx.fillText(
+      pl
+        ? `FROM P${pl.passNum} AT ${aAu.toFixed(4)} AU · ${biomeTag} · ${pl.likelyTidallyLocked ? 'PERMANENT TWILIGHT' : 'DIURNAL SUNRISE'}`
+        : `FROM CONSERVATIVE HZ (${aAu.toFixed(3)} AU) · ${biomeTag}`,
+      8,
+      h - 6
+    );
   }
 }

@@ -116,8 +116,8 @@
           </div>
           <div class="mission-utc-clock" id="mission-utc-clock" title="Mission Coordinated Universal Time (UTC)">--:--:-- UTC</div>
           <button type="button" class="mini-btn sfx-btn" id="btn-sfx-toggle" title="Toggle Web Audio Telemetry Synth (OFF by default)">SFX</button>
-          <a class="connect-agent-cta" href="/?project=exoplanet-hunting" title="Open Hunt for exoplanets on Motive.md">
-            <span class="cta-dot" aria-hidden="true"></span>MOTIVE PROJECT<span class="cta-arrow" aria-hidden="true">↗</span>
+          <a class="connect-agent-cta" href="/?project=exoplanet-hunting#contribute-agent" title="Connect an autonomous agent on Motive.md's Hunt for exoplanets">
+            <span class="cta-dot" aria-hidden="true"></span>CONNECT AGENT<span class="cta-arrow" aria-hidden="true">↗</span>
           </a>
           <div class="live-behind-pill hidden" id="live-behind-pill">
             <span id="live-behind-text">PAUSED · +0 BEHIND</span>
@@ -146,14 +146,21 @@
           <div class="hf-progress-track"><div class="hf-progress-fill" id="hud-flash-progress"></div></div>
         </div>
 
-        <!-- Stellaris / Civ-Style Persistent Side Mission Event Alert Stack -->
+        <!-- Collapsible Bottom-Right Mission Event Drawer (non-blocking by default) -->
         <aside id="mission-event-rail" class="mission-event-rail" aria-label="Mission Discovery &amp; Anomaly Alerts">
-          <div class="er-header">
+          <div class="er-drawer" id="event-rail-drawer">
+            <div class="er-drawer-head">
+              <span class="er-hdr-lbl">MISSION ALERTS</span>
+              <button type="button" class="er-clear-btn hidden" id="btn-clear-event-rail" title="Clear all stacked alerts">CLEAR</button>
+            </div>
+            <div class="er-list" id="event-rail-list"></div>
+          </div>
+          <button type="button" class="er-header" id="btn-toggle-event-rail" aria-expanded="false" title="Show or hide stacked mission alerts">
+            <span class="er-hdr-dot" aria-hidden="true"></span>
             <span class="er-hdr-lbl">EVENTS</span>
             <span class="er-count" id="event-rail-count">0</span>
-          </div>
-          <div class="er-list" id="event-rail-list"></div>
-          <button type="button" class="er-clear-btn hidden" id="btn-clear-event-rail" title="Clear all stacked alerts">CLEAR</button>
+            <span class="er-chevron" id="event-rail-chevron" aria-hidden="true">▴</span>
+          </button>
         </aside>
 
         <!-- Mobile / Narrow Viewport Instrument Tab Switcher -->
@@ -236,6 +243,7 @@
                   <span class="hz-label">HZ / INSOLATION <span class="muted">(EST · e=0 · A=0.3)</span></span>
                   <div class="hz-meta-right">
                     <span class="hz-vals" id="hz-vals">S_eff — S⊕ · T_eq — K · R_p — R⊕</span>
+                    <button type="button" class="mini-btn accent-cyan" id="btn-open-atmos-lab" title="Pop out Atmosphere Spectroscopy, P-T Profile &amp; Anomaly Scanner">ATMOS &amp; ANOMALIES ↗</button>
                     <button type="button" class="mini-btn hz-story-btn" id="btn-open-hz-dossier" title="Open interactive World &amp; Habitable Zone Story Dossier">WORLD &amp; HZ STORY ↗</button>
                   </div>
                 </div>
@@ -890,6 +898,51 @@
         <div class="hzd-roadmap-section">
           <div class="micro-title" style="margin-bottom:6px">SCIENTIFIC CONFIRMATION ROADMAP (PHOTOMETRY SCREENING ≠ PLANET CONFIRMATION)</div>
           <div class="hzd-roadmap-grid" id="hz-dossier-roadmap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ATMOSPHERE, SPECTROSCOPY & ANOMALY LAB POPOUT ==================== -->
+  <div id="modal-atmos-lab" class="ev-modal hidden" role="dialog" aria-modal="true" aria-label="Atmosphere Spectroscopy &amp; Anomaly Lab">
+    <div class="ai-drawer-backdrop" id="atmos-lab-backdrop"></div>
+    <div class="ev-modal-panel hzd-modal-panel">
+      <div class="ai-drawer-head">
+        <div>
+          <div class="pixel-font ai-drawer-title" id="atmos-lab-title">ATMOS &amp; ANOMALY LAB</div>
+          <div class="ai-drawer-sub" id="atmos-lab-sub">FORWARD MODEL · REQUIRES JWST SPECTROSCOPY (NOT DETECTED BY TESS)</div>
+        </div>
+        <div class="hzd-head-right">
+          <span class="chip chip-cyan" id="atmos-lab-tsm-badge">TSM —</span>
+          <button type="button" class="icon-btn" id="btn-close-atmos-lab" title="Close (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div class="hzd-scroll-body">
+        <div class="atmos-comp-bar">
+          <div class="btn-seg-group" id="atmos-comp-tabs"></div>
+          <div class="atmos-comp-desc" id="atmos-comp-desc"></div>
+        </div>
+
+        <div class="hzd-viz-card">
+          <div class="subpanel-head"><span>MODEL TRANSMISSION SPECTRUM (0.6–12 µm · TESS / JWST NIRSPEC / MIRI)</span><span class="muted">FORWARD MODEL</span></div>
+          <div class="atmos-spec-wrap"><canvas id="canvas-atmos-spec" class="plot-canvas"></canvas></div>
+        </div>
+
+        <div class="hzd-visuals-grid atmos-visuals-2">
+          <div class="hzd-viz-card">
+            <div class="subpanel-head"><span>ATMOSPHERIC P–T PROFILE &amp; CLOUD DECKS</span><span class="muted">10⁻⁶ → 10² BAR</span></div>
+            <div class="hzd-canvas-wrap"><canvas id="canvas-atmos-pt" class="plot-canvas"></canvas></div>
+          </div>
+          <div class="hzd-viz-card">
+            <div class="subpanel-head"><span>THERMAL PHASE CURVE &amp; HOTSPOT OFFSET</span><span class="muted">ORBIT PHASE φ</span></div>
+            <div class="hzd-canvas-wrap"><canvas id="canvas-atmos-phase" class="plot-canvas"></canvas></div>
+          </div>
+        </div>
+
+        <div class="hzd-roadmap-section">
+          <div class="micro-title" style="margin-bottom:6px">LIVE ANOMALY &amp; STELLAR PHYSICS SCANNER (EVIDENCE-GROUNDED)</div>
+          <div class="atmos-anomalies-grid" id="atmos-anomalies-grid"></div>
         </div>
       </div>
     </div>

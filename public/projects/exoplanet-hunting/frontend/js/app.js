@@ -22,6 +22,7 @@ import { PixelGaiaPanel } from './panels/pixel-gaia.js';
 import { AgentTickerPanel } from './panels/agent-ticker.js';
 import { EvidenceModal } from './evidence-modal.js';
 import { HzDossierModal } from './hz-dossier.js';
+import { AtmosLabModal } from './atmos-lab.js';
 import { MissionEventRail } from './event-rail.js';
 import { ContextPopoverEngine } from './context-popover.js';
 import { TelemetrySfx } from './sfx.js';
@@ -114,6 +115,7 @@ class ExoplanetConsoleApp {
 
     this.evidenceModal = new EvidenceModal(getCtx);
     this.hzDossierModal = new HzDossierModal(getCtx);
+    this.atmosLabModal = new AtmosLabModal(getCtx);
     this.contextPopovers = new ContextPopoverEngine();
     this.eventRail = new MissionEventRail({
       onOpenDossier: (ctx) => this.hzDossierModal.open(ctx),
@@ -349,6 +351,9 @@ class ExoplanetConsoleApp {
     document.getElementById('btn-open-hz-dossier')?.addEventListener('click', () => {
       this.hzDossierModal.open();
     });
+    document.getElementById('btn-open-atmos-lab')?.addEventListener('click', () => {
+      this.atmosLabModal.open();
+    });
     document.getElementById('btn-atb-dossier')?.addEventListener('click', () => {
       this.hzDossierModal.open();
     });
@@ -396,7 +401,8 @@ class ExoplanetConsoleApp {
       }
 
       if (e.key === 'Escape') {
-        if (this.hzDossierModal.isOpen()) this.hzDossierModal.close();
+        if (this.atmosLabModal.isOpen()) this.atmosLabModal.close();
+        else if (this.hzDossierModal.isOpen()) this.hzDossierModal.close();
         else if (this.evidenceModal.isOpen()) this.evidenceModal.close();
         else if (this.maximizedPanelId) this.toggleMaximize(this.maximizedPanelId);
         return;
@@ -456,11 +462,8 @@ class ExoplanetConsoleApp {
     if (newMode === 'LIVE') {
       this.replay.setPlaying(false);
       const sseUrl = isLocalHost ? '/api/events' : 'http://127.0.0.1:8765/api/events';
-      if (dataBadge) dataBadge.textContent = isLocalHost ? 'LOCAL STREAM · 127.0.0.1' : 'LOCAL STREAM · 127.0.0.1:8765';
-      if (noticeEl && !isLocalHost) {
-        noticeEl.innerHTML = '<strong>LOCAL REAL-TIME STREAM (127.0.0.1:8765):</strong> Public TESS replays and fleet results load live from motive.md. Frame-by-frame real-time agent updates stream locally via <code>python3 exo_console.py serve --port 8765</code> (credentials never leave localhost). <a href="./cli/exo_console.py" download style="color:inherit;text-decoration:underline;margin-left:8px;">Download exo_console.py</a> · <a href="/agents/exoplanet-hunting/FRONTEND.md" target="_blank" rel="noreferrer" style="color:inherit;text-decoration:underline;">FRONTEND.md ↗</a>';
-        noticeEl.classList.remove('hidden');
-      }
+      if (dataBadge) dataBadge.textContent = isLocalHost ? 'LOCAL STREAM · 127.0.0.1' : 'LOCAL STREAM · CONNECTING';
+      if (noticeEl) noticeEl.classList.add('hidden');
       this.liveSse.connect(sseUrl);
     } else {
       this.liveSse.disconnect();
@@ -476,12 +479,26 @@ class ExoplanetConsoleApp {
   }
 
   _updateLiveIndicators(st) {
+    const noticeEl = document.getElementById('global-notice');
+    const dataBadge = document.getElementById('data-plane-badge');
     if (this.elLiveDot) {
       this.elLiveDot.className = 'live-dot';
       if (st.active) {
         if (st.connectionState === 'CONNECTED') this.elLiveDot.classList.add('connected');
         else if (st.connectionState === 'RECONNECTING') this.elLiveDot.classList.add('reconnecting');
         else if (st.connectionState === 'ERROR') this.elLiveDot.classList.add('error');
+      }
+    }
+    if (st.active && this.mode === 'LIVE') {
+      if (st.connectionState === 'CONNECTED') {
+        if (noticeEl) noticeEl.classList.add('hidden');
+        if (dataBadge) dataBadge.textContent = 'LOCAL STREAM · CONNECTED';
+      } else if (st.connectionState === 'ERROR' || st.connectionState === 'RECONNECTING') {
+        if (dataBadge) dataBadge.textContent = 'LOCAL STREAM · OFFLINE';
+        if (noticeEl) {
+          noticeEl.textContent = 'Local stream not detected on 127.0.0.1:8765 — start your local stream server or switch back to PUBLIC REPLAY.';
+          noticeEl.classList.remove('hidden');
+        }
       }
     }
     if (this.elLiveBehindPill && this.elLiveBehindText) {

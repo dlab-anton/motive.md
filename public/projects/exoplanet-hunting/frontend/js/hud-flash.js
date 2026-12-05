@@ -86,7 +86,7 @@ export class HudFlashOverlay {
       sub,
       showHzAction: Boolean(hab.primary),
       hzActionLabel: hab.anyInHz ? 'EXPLORE HABITABLE ZONE STORY ↗' : 'WORLD & HZ DOSSIER ↗',
-      durationMs: hab.anyInHz ? 8000 : 5500,
+      durationMs: hab.anyInHz ? 5600 : 3600,
     });
     this._pulsePanels('panel-flash-acquire');
     this.sfx?.playAcquire();
@@ -143,7 +143,7 @@ export class HudFlashOverlay {
         sub: '8-Gate TESS screening passed · Photometry only (STRUCTURE_ONLY · NOT_VALIDATED).',
         showHzAction: true,
         hzActionLabel: inHz ? '★ OPEN HABITABLE ZONE STORY ↗' : 'OPEN WORLD & HZ STORY ↗',
-        durationMs: 8500,
+        durationMs: 6000,
       });
       this._pulsePanels('panel-flash-pass');
       this.sfx?.playCandidate();
