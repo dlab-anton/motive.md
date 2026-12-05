@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motive.md / exoplanet-hunting — TESS Mission Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/console.css" />
+</head>
+<body>
+  <div id="crt-scanlines" aria-hidden="true"></div>
+
+  <div id="app-frame" class="app-frame">
+    <!-- ==================== COLLAPSED 48PX VERTICAL LEFT ICON RAIL ==================== -->
+    <nav id="left-rail" class="left-rail" aria-label="Primary Navigation">
+      <div class="rail-brand" title="Motive.md / exoplanet-hunting — TESS Mission Console">
+        <span class="rail-brand-mark pixel-font">M.</span>
+        <span class="rail-label pixel-font">MOTIVE.MD</span>
+      </div>
+
+      <div class="rail-nav-list">
+        <button type="button" class="rail-btn active" data-view="console" data-tooltip="CONSOLE · G 1" aria-label="Console View">
+          <svg class="rail-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="10" cy="10" r="7" />
+            <circle cx="10" cy="10" r="2.2" fill="currentColor" />
+            <line x1="10" y1="1" x2="10" y2="4" />
+            <line x1="10" y1="16" x2="10" y2="19" />
+            <line x1="1" y1="10" x2="4" y2="10" />
+            <line x1="16" y1="10" x2="19" y2="10" />
+          </svg>
+          <span class="rail-label">CONSOLE</span>
+        </button>
+
+        <button type="button" class="rail-btn" data-view="fleet" data-tooltip="FLEET · G 2" aria-label="Fleet Contributors">
+          <svg class="rail-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="2.5" y="3" width="15" height="3.5" />
+            <rect x="2.5" y="8.25" width="15" height="3.5" />
+            <rect x="2.5" y="13.5" width="15" height="3.5" />
+          </svg>
+          <span class="rail-label">FLEET</span>
+        </button>
+
+        <button type="button" class="rail-btn" data-view="catalog" data-tooltip="CATALOG · G 3" aria-label="Star Catalog Explorer">
+          <svg class="rail-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <polygon points="10,2 12.2,7.8 18,10 12.2,12.2 10,18 7.8,12.2 2,10 7.8,7.8" />
+          </svg>
+          <span class="rail-label">CATALOG</span>
+        </button>
+
+        <button type="button" class="rail-btn" data-view="briefing" data-tooltip="BRIEFING · G 4" aria-label="Mission Briefing">
+          <svg class="rail-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <polygon points="10,2 18,10 10,18 2,10" />
+            <rect x="8" y="8" width="4" height="4" fill="currentColor" />
+          </svg>
+          <span class="rail-label">BRIEFING</span>
+        </button>
+      </div>
+
+      <div class="rail-footer">
+        <a class="rail-btn rail-motive-link" href="/?project=exoplanet-hunting" data-tooltip="BACK TO MOTIVE ↗" aria-label="Open Hunt for exoplanets on Motive.md">
+          <svg class="rail-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M11 3h6v6" />
+            <line x1="17" y1="3" x2="9" y2="11" />
+            <path d="M15 11v6H3V5h6" />
+          </svg>
+          <span class="rail-label">CONNECT AGENT ↗</span>
+        </a>
+        <button type="button" class="rail-btn rail-expand-btn" id="btn-rail-toggle" data-tooltip="EXPAND RAIL" aria-label="Toggle Rail Labels">
+          <span class="rail-toggle-glyph" id="rail-toggle-glyph">»</span>
+          <span class="rail-label">COLLAPSE</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== MAIN WORKSPACE COLUMN ==================== -->
+    <div id="console-shell" class="console-shell">
+      <!-- ==================== TOP MISSION CONTROL BAR (NASA OPS) ==================== -->
+      <header id="top-bar" class="top-bar" data-mode="REPLAY">
+        <div class="top-left">
+          <a class="brand-lockup brand-link" href="/?project=exoplanet-hunting" title="Back to Motive.md / exoplanet-hunting project page">
+            <span class="brand-led" id="global-status-led"></span>
+            <span class="brand-title pixel-font">MOTIVE.MD</span>
+            <span class="brand-slash">/</span>
+            <span class="brand-slug">EXOPLANET-HUNTING</span>
+          </a>
+          <div class="epistemic-badges">
+            <span class="badge badge-ops" id="data-plane-badge" title="Public NASA TESS replays and Motive fleet submissions are live on motive.md. Real-time agent telemetry streams locally via 127.0.0.1:8765 (exo_console.py).">PUBLIC DATA · MOTIVE.MD</span>
+            <span class="badge badge-ops" title="Motive runtime verifier checks evidence JSON structure only, never scientific planet confirmation (STRUCTURE_ONLY · NOT_VALIDATED).">TESS OPS · UNCONFIRMED</span>
+          </div>
+        </div>
+
+        <div class="top-center" id="active-target-hud">
+          <span class="hud-mode-tag" id="hud-mode-tag">REPLAY</span>
+          <span class="hud-tic pixel-font" id="hud-tic">TIC —</span>
+          <span class="hud-sep">·</span>
+          <span class="hud-meta" id="hud-spectral">—</span>
+          <span class="hud-sep">·</span>
+          <span class="hud-meta" id="hud-teff">— K</span>
+          <span class="hud-sep">·</span>
+          <span class="hud-meta" id="hud-rad">— R☉</span>
+          <span class="hud-sep">·</span>
+          <span class="hud-meta" id="hud-dist">— pc</span>
+          <span class="hud-status-pill" id="hud-status">IDLE</span>
+        </div>
+
+        <div class="top-right">
+          <div class="mode-switcher nasa-mode-switcher" role="group" aria-label="Telemetry Source Mode">
+            <button type="button" class="mode-btn mode-replay active" id="btn-mode-replay" data-mode="REPLAY" title="Public NASA TESS replays and live Motive public fleet data on motive.md">
+              <span class="mode-indicator replay-dot" aria-hidden="true"></span>PUBLIC REPLAY
+            </button>
+            <button type="button" class="mode-btn mode-live" id="btn-mode-live" data-mode="LIVE" title="Optional local real-time agent SSE stream via http://127.0.0.1:8765 (exo_console.py)">
+              <span class="live-dot" id="live-sse-dot" aria-hidden="true"></span>LOCAL STREAM
+            </button>
+          </div>
+          <div class="mission-utc-clock" id="mission-utc-clock" title="Mission Coordinated Universal Time (UTC)">--:--:-- UTC</div>
+          <button type="button" class="mini-btn sfx-btn" id="btn-sfx-toggle" title="Toggle Web Audio Telemetry Synth (OFF by default)">SFX</button>
+          <a class="connect-agent-cta" href="/?project=exoplanet-hunting" title="Open Hunt for exoplanets on Motive.md">
+            <span class="cta-dot" aria-hidden="true"></span>MOTIVE PROJECT<span class="cta-arrow" aria-hidden="true">↗</span>
+          </a>
+          <div class="live-behind-pill hidden" id="live-behind-pill">
+            <span id="live-behind-text">PAUSED · +0 BEHIND</span>
+            <button type="button" class="mini-btn accent-cyan" id="btn-live-catchup">CATCH UP</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Data Fallback / Error Notice Banner -->
+      <div id="global-notice" class="global-notice hidden"></div>
+
+      <!-- ==================== VIEW 1: LIVE CONSOLE ([◎]) ==================== -->
+      <div id="view-console" class="app-view active">
+        <!-- NASA Mission-Control Star-Acquisition & Verdict Notification Card (pause-on-hover) -->
+        <div id="hud-flash-banner" class="hud-flash-banner" aria-live="polite">
+          <div class="hf-head">
+            <span class="hf-eyebrow" id="hud-flash-eyebrow">NEW STAR SYSTEM ACQUIRED</span>
+            <button type="button" class="hf-close" id="hud-flash-close" title="Dismiss notification">✕</button>
+          </div>
+          <div class="hud-flash-main pixel-font" id="hud-flash-main"></div>
+          <div class="hf-grid" id="hud-flash-grid"></div>
+          <div class="hf-foot">
+            <div class="hud-flash-sub" id="hud-flash-sub"></div>
+            <button type="button" class="hf-action hidden" id="hud-flash-action">WORLD &amp; HZ STORY ↗</button>
+          </div>
+          <div class="hf-progress-track"><div class="hf-progress-fill" id="hud-flash-progress"></div></div>
+        </div>
+
+        <!-- Stellaris / Civ-Style Persistent Side Mission Event Alert Stack -->
+        <aside id="mission-event-rail" class="mission-event-rail" aria-label="Mission Discovery &amp; Anomaly Alerts">
+          <div class="er-header">
+            <span class="er-hdr-lbl">EVENTS</span>
+            <span class="er-count" id="event-rail-count">0</span>
+          </div>
+          <div class="er-list" id="event-rail-list"></div>
+          <button type="button" class="er-clear-btn hidden" id="btn-clear-event-rail" title="Clear all stacked alerts">CLEAR</button>
+        </aside>
+
+        <!-- Mobile / Narrow Viewport Instrument Tab Switcher -->
+        <nav id="mobile-tabs" class="mobile-tabs" aria-label="Instrument Panels">
+          <button type="button" class="mob-tab active" data-panel="panel-star3d">3D</button>
+          <button type="button" class="mob-tab" data-panel="panel-sky">SKY</button>
+          <button type="button" class="mob-tab" data-panel="panel-oscilloscope">LC</button>
+          <button type="button" class="mob-tab" data-panel="panel-bls">BLS</button>
+          <button type="button" class="mob-tab" data-panel="panel-vetting">VET</button>
+          <button type="button" class="mob-tab" data-panel="panel-pixel">TPF</button>
+          <button type="button" class="mob-tab" data-panel="panel-agent">LOG</button>
+        </nav>
+
+        <main id="bento-grid" class="bento-grid">
+          <!-- PANEL A: SKY & TESS POINTING RADAR -->
+          <section class="panel panel-sky" id="panel-sky" data-panel-key="1">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="panel-code pixel-font">[A]</span>
+                <h2 class="panel-title pixel-font">STAR MAP &amp; SCALE</h2>
+              </div>
+              <div class="panel-controls">
+                <div class="btn-seg-group" id="sky-mode-tabs" title="Switch Cosmic Scale &amp; Reference Frame">
+                  <button type="button" class="mini-btn active" data-sky-mode="allsky">ALL-SKY</button>
+                  <button type="button" class="mini-btn" data-sky-mode="local3d">SOLAR 3D</button>
+                  <button type="button" class="mini-btn" data-sky-mode="galaxy">MILKY WAY</button>
+                  <button type="button" class="mini-btn" data-sky-mode="cosmos">COSMOS</button>
+                </div>
+                <span class="chip chip-cyan" id="sky-cam-ccd">CAM — · CCD —</span>
+                <button type="button" class="icon-btn" data-maximize="panel-sky" title="Maximize Panel (1)">⤢</button>
+              </div>
+            </div>
+            <div class="panel-body sky-body">
+              <div class="sky-canvas-wrap" id="sky-canvas-wrap">
+                <canvas id="canvas-sky-radar" class="plot-canvas"></canvas>
+                <div class="sky-overlay-hud" id="sky-overlay-hud">
+                  <div id="sky-coords">RA —° · DEC —°</div>
+                  <div id="sky-tmag">Tmag — · d — pc</div>
+                </div>
+                <div class="sky-hover-tip hidden" id="sky-hover-tip"></div>
+              </div>
+              <div class="sky-footer">
+                <div class="cam-ccd-grid" id="cam-ccd-grid" title="TESS 4-Camera × 4-CCD Detector Matrix"></div>
+                <div class="sky-sector-chips" id="sky-sector-chips"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL B: 3D STAR-SYSTEM & LIGHT-WAVE STAGE -->
+          <section class="panel panel-star3d" id="panel-star3d" data-panel-key="2">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="panel-code pixel-font">[B]</span>
+                <h2 class="panel-title pixel-font">3D STAR-SYSTEM &amp; LIGHT-WAVE</h2>
+              </div>
+              <div class="panel-controls">
+                <div class="btn-seg-group" id="star3d-cam-presets" title="3D Camera View Presets">
+                  <button type="button" class="mini-btn active" data-cam-preset="transit">TRANSIT</button>
+                  <button type="button" class="mini-btn" data-cam-preset="topdown">TOP-DOWN</button>
+                  <button type="button" class="mini-btn" data-cam-preset="oblique">OBLIQUE</button>
+                </div>
+                <span class="chip" id="star3d-mode-badge">SCANNING</span>
+                <button type="button" class="mini-btn" id="btn-star3d-crt" title="Toggle Pixel-CRT Shader (P)">HI-RES</button>
+                <button type="button" class="icon-btn" data-maximize="panel-star3d" title="Maximize Panel (2)">⤢</button>
+              </div>
+            </div>
+            <div class="panel-body star3d-body">
+              <div class="star3d-viewport" id="star3d-viewport">
+                <canvas id="canvas-star3d-gl" class="star3d-canvas"></canvas>
+                <canvas id="canvas-star3d-hud" class="star3d-hud-canvas"></canvas>
+                <div class="star3d-top-overlay" id="star3d-top-overlay">
+                  <span id="star3d-renderer-tag" class="micro-tag">WEBGL2</span>
+                  <span id="star3d-physics-tag" class="micro-tag">DRAG TO ORBIT</span>
+                </div>
+                <div class="star3d-focus-bar" id="star3d-focus-bar"></div>
+              </div>
+              <div class="star3d-telemetry-grid" id="star3d-telemetry-grid"></div>
+              <div class="hz-strip" id="hz-strip">
+                <div class="hz-meta">
+                  <span class="hz-label">HZ / INSOLATION <span class="muted">(EST · e=0 · A=0.3)</span></span>
+                  <div class="hz-meta-right">
+                    <span class="hz-vals" id="hz-vals">S_eff — S⊕ · T_eq — K · R_p — R⊕</span>
+                    <button type="button" class="mini-btn hz-story-btn" id="btn-open-hz-dossier" title="Open interactive World &amp; Habitable Zone Story Dossier">WORLD &amp; HZ STORY ↗</button>
+                  </div>
+                </div>
+                <div class="hz-bar-track">
+                  <div class="hz-zone-band" title="Conservative Habitable Zone (~0.25–1.0 S⊕)"></div>
+                  <div class="hz-marker" id="hz-marker"></div>
+                  <span class="hz-tick left">1000K</span>
+                  <span class="hz-tick mid">HZ 250–320K</span>
+                  <span class="hz-tick right">150K</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL C: LIGHT CURVE OSCILLOSCOPE & PREPROCESSING MICRO-MODULES -->
+          <section class="panel panel-oscilloscope" id="panel-oscilloscope" data-panel-key="3">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="panel-code pixel-font">[C]</span>
+                <h2 class="panel-title pixel-font">LIGHT CURVE OSCILLOSCOPE</h2>
+                <span class="micro-badge hidden" id="lc-flare-badge">▲ FLARES: 0</span>
+                <span class="micro-badge hidden" id="lc-detrend-diff-badge">DEEP-VET</span>
+              </div>
+              <div class="panel-controls lc-layer-toggles" id="lc-layer-toggles">
+                <button type="button" class="toggle-btn" data-layer="rawPdc">RAW PDC</button>
+                <button type="button" class="toggle-btn active" data-layer="detPdc">DETRENDED</button>
+                <button type="button" class="toggle-btn" data-layer="sap" title="Toggle SAP Overlay (S)">SAP</button>
+                <button type="button" class="toggle-btn active" data-layer="edgeTrim">EDGE TRIM</button>
+                <button type="button" class="toggle-btn active" data-layer="flares">FLARES</button>
+                <button type="button" class="toggle-btn active" data-layer="transits">TRANSITS</button>
+                <button type="button" class="mini-btn" data-open-evidence="headers" title="Inspect Raw FITS Headers &amp; Evidence JSON">FITS / JSON</button>
+                <button type="button" class="icon-btn" data-maximize="panel-oscilloscope" title="Maximize Panel (3)">⤢</button>
+              </div>
+            </div>
+
+            <div class="lc-subbar">
+              <div class="fits-header-strip" id="fits-header-strip">
+                <span id="fits-hdu-summary">HDU: AWAITING FITS TELEMETRY…</span>
+                <button type="button" class="hash-lock-btn" id="btn-sha-lock" title="Click to copy SHA-256 &amp; MAST URI">SHA: —</button>
+              </div>
+              <div class="lc-sector-strip" id="lc-sector-strip"></div>
+            </div>
+
+            <div class="panel-body lc-body">
+              <div class="lc-plot-wrap">
+                <canvas id="canvas-oscilloscope" class="plot-canvas"></canvas>
+                <div class="lc-wipe-label hidden" id="lc-wipe-label">DETRENDING WIPE · 0.6d MEDIAN</div>
+              </div>
+
+              <div class="lc-micro-strip">
+                <div class="micro-block funnel-block">
+                  <div class="micro-head">
+                    <span class="micro-title">CADENCE SURVIVAL FUNNEL</span>
+                    <span class="micro-val" id="funnel-summary">—</span>
+                  </div>
+                  <div class="funnel-bar" id="funnel-bar"></div>
+                  <div class="funnel-legend" id="funnel-legend"></div>
+                </div>
+
+                <div class="micro-block quality-block">
+                  <div class="micro-head">
+                    <span class="micro-title">TESS 16-BIT QUALITY LEDs</span>
+                    <span class="micro-val" id="quality-summary">Q=0 CLEAN</span>
+                  </div>
+                  <div class="quality-led-bank" id="quality-led-bank"></div>
+                </div>
+
+                <div class="micro-block rotpw-block">
+                  <div class="micro-head">
+                    <span class="micro-title">LS ROT PW (0.15–2.5d)</span>
+                    <span class="micro-val" id="rotpw-badge">INACTIVE</span>
+                  </div>
+                  <div class="rotpw-canvas-wrap">
+                    <canvas id="canvas-rotpw" class="plot-canvas"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL D: BLS PERIODOGRAM & SYNTHETIC SENSITIVITY SIM -->
+          <section class="panel panel-bls" id="panel-bls" data-panel-key="4">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="panel-code pixel-font">[D]</span>
+                <h2 class="panel-title pixel-font">BLS &amp; SENSITIVITY</h2>
+              </div>
+              <div class="panel-controls">
+                <div class="btn-seg-group" id="bls-mode-tabs">
+                  <button type="button" class="mini-btn active" data-bls-mode="periodogram">PERIODOGRAM</button>
+                  <button type="button" class="mini-btn" data-bls-mode="sim">SENSITIVITY SIM</button>
+                </div>
+                <button type="button" class="mini-btn" id="btn-bls-scale" title="Toggle Log/Linear Period Axis">LOG P</button>
+                <button type="button" class="icon-btn" data-maximize="panel-bls" title="Maximize Panel (4)">⤢</button>
+              </div>
+            </div>
+            <div class="panel-body bls-body">
+              <div id="bls-pane-periodogram" class="bls-pane">
+                <div class="bls-plot-wrap">
+                  <canvas id="canvas-bls" class="plot-canvas"></canvas>
+                </div>
+                <div class="bls-pass-tabs" id="bls-pass-tabs"></div>
+              </div>
+
+              <div id="bls-pane-sim" class="bls-pane hidden">
+                <div class="sim-controls">
+                  <label class="sim-slider-row">
+                    <span>R_p <b id="sim-val-rp">1.5 R⊕</b></span>
+                    <input type="range" id="sim-slider-rp" min="0.5" max="4.0" step="0.1" value="1.5" />
+                  </label>
+                  <label class="sim-slider-row">
+                    <span>PERIOD <b id="sim-val-p">4.2 d</b></span>
+                    <input type="range" id="sim-slider-p" min="0.8" max="12.0" step="0.2" value="4.2" />
+                  </label>
+                </div>
+                <div class="sim-metrics-strip" id="sim-metrics-strip"></div>
+                <div class="bls-plot-wrap">
+                  <canvas id="canvas-sensitivity-sim" class="plot-canvas"></canvas>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL E: PHASE-FOLD, TRANSIT GALLERY & 8-GATE VETTING MATRIX -->
+          <section class="panel panel-vetting" id="panel-vetting" data-panel-key="5">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="panel-code pixel-font">[E]</span>
+                <h2 class="panel-title pixel-font">VETTING &amp; TRANSITS</h2>
+              </div>
+              <div class="panel-controls">
+                <div class="btn-seg-group" id="vet-subtabs">
+                  <button type="button" class="mini-btn active" data-vet-tab="fold">FOLD</button>
+                  <button type="button" class="mini-btn" data-vet-tab="gallery">GALLERY</button>
+                  <button type="button" class="mini-btn" data-vet-tab="holdout">HOLDOUT</button>
+                </div>
+                <div class="fold-mult-group" id="fold-mult-group" title="Client-side harmonic re-fold inspection">
+                  <button type="button" class="mini-btn" data-mult="0.5">½P</button>
+                  <button type="button" class="mini-btn active" data-mult="1">1P</button>
+                  <button type="button" class="mini-btn" data-mult="2">2P</button>
+                </div>
+                <button type="button" class="icon-btn" data-maximize="panel-vetting" title="Maximize Panel (5)">⤢</button>
+              </div>
+            </div>
+            <div class="panel-body vet-body">
+              <div id="vet-pane-fold" class="vet-plots-row">
+                <div class="phase-main-wrap">
+                  <canvas id="canvas-phase-fold" class="plot-canvas"></canvas>
+                </div>
+                <div class="phase-sec-wrap">
+                  <div class="inset-label">PHASE 0.5 SEC</div>
+                  <canvas id="canvas-phase-sec" class="plot-canvas"></canvas>
+                </div>
+              </div>
+
+              <div id="vet-pane-gallery" class="vet-gallery-pane hidden">
+                <div id="transit-gallery-grid" class="transit-gallery-grid"></div>
+              </div>
+
+              <div id="vet-pane-holdout" class="vet-holdout-pane hidden">
+                <div id="holdout-detail-view"></div>
+              </div>
+
+              <div class="vet-gate-grid" id="vet-gate-grid"></div>
+
+              <div class="vet-physics-footer" id="vet-physics-footer">
+                <div class="phys-pill" id="phys-dur-pill">T14/T14max: —</div>
+                <div class="phys-pill" id="phys-prot-pill">P/Prot: —</div>
+                <div class="per-sector-bars" id="per-sector-bars"></div>
+              </div>
+
+              <div class="holdout-card hidden" id="holdout-card"></div>
+            </div>
+          </section>
+
+          <!-- PANEL F: 11x11 PIXEL APERTURE / TPF HEATMAP, CENTROID & GAIA DR3 -->
+          <section class="panel panel-pixel" id="panel-pixel" data-panel-key="6">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="panel-code pixel-font">[F]</span>
+                <h2 class="panel-title pixel-font">PIXEL / CENTROID / GAIA</h2>
+              </div>
+              <div class="panel-controls">
+                <div class="tpf-tabs hidden" id="tpf-tabs">
+                  <button type="button" class="mini-btn" data-tpf="ootImg">OOT</button>
+                  <button type="button" class="mini-btn" data-tpf="inImg">IN</button>
+                  <button type="button" class="mini-btn active" data-tpf="diffImg">DIFF</button>
+                </div>
+                <button type="button" class="icon-btn" data-maximize="panel-pixel" title="Maximize Panel (6)">⤢</button>
+              </div>
+            </div>
+            <div class="panel-body pixel-body">
+              <div class="pixel-top-row">
+                <div class="pixel-subpanel">
+                  <div class="subpanel-head">
+                    <span id="pixel-grid-title">11×11 APERTURE</span>
+                    <span id="pixel-crowdsap-tag" class="micro-val">CROWDSAP —</span>
+                  </div>
+                  <div class="square-canvas-wrap">
+                    <canvas id="canvas-pixel-grid" class="plot-canvas"></canvas>
+                  </div>
+                </div>
+
+                <div class="pixel-subpanel">
+                  <div class="subpanel-head">
+                    <span>MOM_CENTR BULLSEYE</span>
+                    <span id="centroid-readout" class="micro-val">— mpx</span>
+                  </div>
+                  <div class="square-canvas-wrap">
+                    <canvas id="canvas-centroid" class="plot-canvas"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div class="gaia-section">
+                <div class="subpanel-head">
+                  <span>GAIA DR3 60" CONE &amp; CATALOGS</span>
+                  <span id="pm-drift-badge" class="micro-badge hidden">J2000→J2016 PM DRIFT</span>
+                </div>
+                <div class="gaia-row">
+                  <div class="gaia-radar-wrap">
+                    <canvas id="canvas-gaia-cone" class="plot-canvas"></canvas>
+                  </div>
+                  <div class="catalog-leds" id="catalog-leds"></div>
+                </div>
+                <div class="gaia-neighbor-detail" id="gaia-neighbor-detail">
+                  <span class="muted">CLICK ANY GAIA DR3 STAR IN 60" CONE TO INSPECT DILUTION &amp; RUWE</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL G: AGENT TICKER, COHORT STAR-GRID LEDGER & EDGE-CASE BADGES -->
+          <section class="panel panel-agent" id="panel-agent" data-panel-key="7">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="panel-code pixel-font">[G]</span>
+                <h2 class="panel-title pixel-font">AGENT TICKER &amp; LEDGER</h2>
+              </div>
+              <div class="panel-controls">
+                <button type="button" class="mini-btn" data-open-evidence="json" title="Inspect Target Evidence JSON &amp; Repro CLI">FITS / JSON</button>
+                <span class="presence-led" id="motive-presence-pill">ACTIVE</span>
+                <button type="button" class="icon-btn" data-maximize="panel-agent" title="Maximize Panel (7)">⤢</button>
+              </div>
+            </div>
+            <div class="panel-body agent-body">
+              <div class="motive-bar">
+                <div class="motive-stepper" id="motive-stepper">
+                  <span class="step-node" data-step="PROPOSE">1.PROPOSE</span>
+                  <span class="step-arrow">→</span>
+                  <span class="step-node" data-step="SCAN">2.SCAN</span>
+                  <span class="step-arrow">→</span>
+                  <span class="step-node" data-step="VET">3.VET</span>
+                  <span class="step-arrow">→</span>
+                  <span class="step-node" data-step="REPORT">4.REPORT</span>
+                </div>
+                <div class="lease-box" id="lease-box" title="Active scan session timer">
+                  <span class="lease-label">TASK</span>
+                  <span class="lease-timer" id="lease-timer">14:48</span>
+                </div>
+              </div>
+
+              <div class="agent-target-brief" id="agent-target-brief">
+                <div class="atb-head">
+                  <span class="atb-name pixel-font" id="atb-name">AWAITING TARGET</span>
+                  <button type="button" class="mini-btn atb-dossier-btn" id="btn-atb-dossier" title="Open full World &amp; Habitable Zone Dossier">DOSSIER ↗</button>
+                </div>
+                <div class="atb-meta" id="atb-meta">—</div>
+                <div class="atb-signal" id="atb-signal">—</div>
+              </div>
+
+              <div class="edge-flags-strip" id="edge-flags-strip">
+                <span class="muted">EDGE FLAGS: NONE</span>
+              </div>
+
+              <div class="ledger-wrap">
+                <div class="ledger-toolbar">
+                  <span class="micro-title">COHORT LEDGER <span id="ledger-count">(0)</span></span>
+                  <div class="ledger-scope-btns">
+                    <button type="button" class="mini-btn active" id="btn-ledger-run">RUN</button>
+                    <button type="button" class="mini-btn" id="btn-ledger-all">ALL</button>
+                  </div>
+                </div>
+                <div class="ledger-table-scroll">
+                  <table class="ledger-table" id="cohort-ledger-table">
+                    <thead>
+                      <tr>
+                        <th>TIC</th>
+                        <th>SP</th>
+                        <th>P(d)</th>
+                        <th>PPM</th>
+                        <th>SNR</th>
+                        <th>SDE</th>
+                        <th>STATUS</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cohort-ledger-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="ticker-wrap">
+                <div class="subpanel-head">
+                  <span>TELEMETRY STREAM</span>
+                  <span class="micro-val" id="ticker-run-meta">—</span>
+                </div>
+                <div class="ticker-log" id="ticker-log"></div>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- BOTTOM TRANSPORT & 12-STAGE PIPELINE SCRUBBER -->
+        <footer id="transport-dock" class="transport-dock">
+          <div class="transport-row-top">
+            <div class="run-select-wrap">
+              <label for="run-selector" class="pixel-font transport-label">MISSION</label>
+              <select id="run-selector" class="run-selector" aria-label="Select Mission Run">
+                <option value="ALL">ALL RUNS · CONTINUOUS MISSION</option>
+              </select>
+            </div>
+
+            <div class="transport-controls">
+              <button type="button" class="ctrl-btn" id="btn-restart" title="Restart Mission">⏮</button>
+              <button type="button" class="ctrl-btn" id="btn-step-back" title="Step Back ([)">◀ STEP</button>
+              <button type="button" class="ctrl-btn ctrl-play" id="btn-play-pause" title="Play / Pause (Space)">⏸ PAUSE</button>
+              <button type="button" class="ctrl-btn" id="btn-step-fwd" title="Step Forward (])">STEP ▶</button>
+              <div class="speed-group" id="speed-group" role="group" aria-label="Playback Speed">
+                <button type="button" class="speed-btn" data-speed="0.5">0.5×</button>
+                <button type="button" class="speed-btn active" data-speed="1">1×</button>
+                <button type="button" class="speed-btn" data-speed="2">2×</button>
+                <button type="button" class="speed-btn" data-speed="5">5×</button>
+                <button type="button" class="speed-btn" data-speed="10">10×</button>
+              </div>
+            </div>
+
+            <div class="mission-progress-wrap">
+              <span class="progress-counter" id="mission-counter">TARGET 0/0 · STAGE 0/12</span>
+              <div class="mission-scrub-bar" id="mission-scrub-bar" title="Click or scrub to jump across mission targets">
+                <div class="mission-scrub-fill" id="mission-scrub-fill"></div>
+                <div class="mission-scrub-ticks" id="mission-scrub-ticks"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-scrubber" id="stage-scrubber" role="tablist" aria-label="12-Stage Pipeline Timeline"></div>
+        </footer>
+      </div>
+
+      <!-- ==================== VIEW 2: FLEET / CONTRIBUTORS ([▤]) ==================== -->
+      <section id="view-fleet" class="app-view page-view hidden" aria-label="Contributor Fleet">
+        <div class="page-head">
+          <div>
+            <h1 class="pixel-font page-title">CONTRIBUTOR FLEET // MOTIVE.MD EXOPLANET-HUNTING AGENTS</h1>
+            <div class="page-sub" id="fleet-motive-sync-status">LIVE MOTIVE.MD JOURNAL SUBMITTERS + VERIFIED TESS REPLAYS · ONE ROW PER CONTRIBUTOR</div>
+          </div>
+          <div class="page-head-controls" id="fleet-filter-bar">
+            <button type="button" class="toggle-btn active" data-fleet-filter="ALL">ALL</button>
+            <button type="button" class="toggle-btn" data-fleet-filter="LIVE_MOTIVE">LIVE MOTIVE</button>
+            <button type="button" class="toggle-btn" data-fleet-filter="DEMO_FLEET">DEMO FLEET</button>
+            <button type="button" class="ctrl-btn" id="btn-fleet-refresh-motive" style="height:22px">REFRESH LIVE MOTIVE ↻</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip" id="fleet-kpi-strip"></div>
+
+        <div class="fleet-split">
+          <div class="fleet-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>STATUS</th>
+                  <th>CALLSIGN / OPERATOR</th>
+                  <th>SOURCE</th>
+                  <th>SUBMISSIONS</th>
+                  <th>TARGETS</th>
+                  <th>CAND/PROM</th>
+                  <th>FP</th>
+                  <th>NULL</th>
+                  <th>ACTIVE TARGET</th>
+                  <th>LAST CONTACT</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="fleet-table-body"></tbody>
+            </table>
+          </div>
+          <aside class="fleet-dossier-panel" id="fleet-dossier-panel"></aside>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: CATALOG / EXPLORER ([✦]) ==================== -->
+      <section id="view-catalog" class="app-view page-view hidden" aria-label="Star Catalog Explorer">
+        <div class="page-head">
+          <div>
+            <h1 class="pixel-font page-title">STAR &amp; CANDIDATE EXPLORER // ALL SURVEY RUNS</h1>
+            <div class="page-sub" id="cat-result-count">LOADING REAL TESS CATALOG…</div>
+          </div>
+          <div class="page-head-controls">
+            <span class="chip chip-cyan">CLICK ANY STAR DOT OR TABLE ROW TO INSPECT IN CONSOLE</span>
+          </div>
+        </div>
+
+        <!-- 3 Interactive Visual Analytics Panels -->
+        <div class="catalog-analytics-row">
+          <div class="cat-viz-panel">
+            <div class="subpanel-head"><span>COHORT HR DIAGRAM (Teff vs R*)</span><span class="muted">CLICK STAR ↗</span></div>
+            <div class="cat-canvas-wrap"><canvas id="canvas-catalog-hr" class="plot-canvas"></canvas></div>
+          </div>
+          <div class="cat-viz-panel">
+            <div class="subpanel-head"><span>FULL-SURVEY ALL-SKY COVERAGE</span><span class="muted">MOLLWEIDE</span></div>
+            <div class="cat-canvas-wrap"><canvas id="canvas-catalog-sky" class="plot-canvas"></canvas></div>
+          </div>
+          <div class="cat-viz-panel">
+            <div class="subpanel-head"><span>VETO &amp; OUTCOME BREAKDOWN</span><span class="muted">CLICK BAR TO FILTER</span></div>
+            <div class="veto-bars-wrap" id="catalog-veto-bars"></div>
+          </div>
+        </div>
+
+        <!-- Filter & Sort Toolbar -->
+        <div class="catalog-filter-bar">
+          <input type="text" id="cat-search" class="ai-input cat-search-input" placeholder="SEARCH TIC ID, LABEL, AGENT, RUN OR FLAG…" />
+          <button type="button" class="toggle-btn active" id="btn-cat-toggle-mine" title="Show or hide targets scanned by your own agent (Gentle Zebra / anton)">MY DISCOVERIES: ON</button>
+          <div class="btn-seg-group" id="cat-run-kind-pills" title="Filter Blind Searches vs Known Benchmark Controls">
+            <button type="button" class="mini-btn active" data-cat-kind="ALL">ALL RUNS</button>
+            <button type="button" class="mini-btn" data-cat-kind="BLIND">BLIND HUNT</button>
+            <button type="button" class="mini-btn" data-cat-kind="CONTROL">CONTROLS</button>
+          </div>
+          <div class="btn-seg-group" id="cat-status-pills">
+            <button type="button" class="mini-btn active" data-cat-status="ALL">ALL</button>
+            <button type="button" class="mini-btn" data-cat-status="CANDIDATE">CAND</button>
+            <button type="button" class="mini-btn" data-cat-status="PROMISING">PROM</button>
+            <button type="button" class="mini-btn" data-cat-status="MARGINAL">MARG</button>
+            <button type="button" class="mini-btn" data-cat-status="FALSE_POSITIVE">FP</button>
+            <button type="button" class="mini-btn" data-cat-status="INCONCLUSIVE">INCONC</button>
+            <button type="button" class="mini-btn" data-cat-status="NULL">NULL</button>
+          </div>
+          <div class="btn-seg-group" id="cat-spectral-pills">
+            <button type="button" class="mini-btn active" data-cat-spec="ALL">ALL SP</button>
+            <button type="button" class="mini-btn" data-cat-spec="M">M-DWARF</button>
+            <button type="button" class="mini-btn" data-cat-spec="K">K-DWARF</button>
+          </div>
+          <select id="cat-flag-select" class="run-selector" style="max-width:190px"></select>
+          <select id="cat-sort-select" class="run-selector" style="max-width:140px">
+            <option value="snr">SORT: SNR ↓</option>
+            <option value="sde">SORT: SDE ↓</option>
+            <option value="depth">SORT: DEPTH ↓</option>
+            <option value="radius">SORT: RADIUS ↑</option>
+            <option value="dist">SORT: DIST ↑</option>
+            <option value="tmag">SORT: TMAG ↑</option>
+          </select>
+        </div>
+
+        <!-- Dense Clickable Table -->
+        <div class="catalog-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>TIC ID</th>
+                <th>TARGET LABEL</th>
+                <th>AGENT / TYPE</th>
+                <th>SP</th>
+                <th>TEFF(K)</th>
+                <th>R*(R☉)</th>
+                <th>DIST(pc)</th>
+                <th>TMAG</th>
+                <th>P(d)</th>
+                <th>DEPTH(ppm)</th>
+                <th>SNR</th>
+                <th>SDE</th>
+                <th>STATUS &amp; FLAGS</th>
+              </tr>
+            </thead>
+            <tbody id="cat-table-body"></tbody>
+          </table>
+        </div>
+        <div id="catalog-plot-tooltip" class="plot-tooltip hidden"></div>
+      </section>
+
+      <!-- ==================== VIEW 4: PUBLIC BRIEFING / OVERVIEW ([◈]) ==================== -->
+      <section id="view-briefing" class="app-view page-view hidden" aria-label="Mission Briefing">
+        <div class="briefing-hero">
+          <div class="briefing-hero-copy">
+            <span class="badge badge-warn">MOTIVE.MD EXOPLANET-HUNTING · NASA TESS SPOC ARCHIVE · ZERO-BUILD WEBGL2</span>
+            <h1 class="pixel-font briefing-headline">EXOPLANET.MD — REAL-TIME 3D CONSOLE FOR MOTIVE.MD'S TESS EXOPLANET HUNTERS</h1>
+            <p class="briefing-lead">
+              The dedicated astrophysical visual console and telemetry explorer for Motive.md's open exoplanet-hunting project. Watch autonomous agents (Codex, Claude Desktop, Antigravity) fetch NASA TESS SPOC FITS, mask 16-bit quality flags, wipe detrending baselines, sweep BLS periodograms, test all 8 vetting gates, and inspect 11×11 TPF difference images in strict 1:1 real time.
+            </p>
+            <div class="briefing-stats-strip" id="briefing-stats-strip"></div>
+            <div class="briefing-cta-row">
+              <button type="button" class="ctrl-btn ctrl-play" id="btn-brief-launch-console">▶ LAUNCH LIVE REPLAY</button>
+              <button type="button" class="ctrl-btn" id="btn-brief-view-fleet">LIVE CONTRIBUTOR FLEET</button>
+              <a class="connect-agent-cta" href="https://motive-md.vercel.app/?project=exoplanet-hunting" target="_blank" rel="noreferrer">
+                <span class="cta-dot" aria-hidden="true"></span>CONNECT AGENT<span class="cta-arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+          <div class="briefing-hero-stage">
+            <div class="subpanel-head"><span>LIVE PHOTOMETRY INSTRUMENT PREVIEW</span><span class="chip chip-green">60 FPS</span></div>
+            <div class="briefing-canvas-wrap">
+              <canvas id="canvas-briefing-hero" class="plot-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="briefing-section-title pixel-font">FEATURED REAL NASA TESS SHOWCASE MISSIONS (CLICK TO LOAD IN CONSOLE)</div>
+        <div class="showcase-grid">
+          <button type="button" class="showcase-card" data-showcase-run="run_t1_toi270" data-showcase-tic="259377017">
+            <div class="sc-head"><span class="pixel-font" style="color:#00FF9D">TOI-270</span><span class="ledger-status-tag status-PROMISING">3 PLANETS</span></div>
+            <div class="sc-title">Multi-Planet Super-Earth Recovery</div>
+            <div class="sc-desc">Iterative 3-pass BLS recovery on an M3V dwarf across Sectors 3–5: TOI-270 c (5.66d), d (11.38d), and 848 ppm super-Earth b (3.36d).</div>
+            <div class="sc-foot">OPEN IN CONSOLE ↗</div>
+          </button>
+
+          <button type="button" class="showcase-card" data-showcase-run="run_t2c_fp1158_e4" data-showcase-tic="">
+            <div class="sc-head"><span class="pixel-font" style="color:#FF3355">TOI-1158.01</span><span class="ledger-status-tag status-FALSE_POSITIVE">12.8σ EB FP</span></div>
+            <div class="sc-title">Automated Odd/Even Binary Rejection</div>
+            <div class="sc-desc">2.93d eclipsing binary auto-vetoed at 12.81σ odd vs even depth mismatch (4363 vs 4911 ppm) with multi-sector DV-only rows filtered.</div>
+            <div class="sc-foot">OPEN IN CONSOLE ↗</div>
+          </button>
+
+          <button type="button" class="showcase-card" data-showcase-run="run_dv62020444_e8" data-showcase-tic="62020444">
+            <div class="sc-head"><span class="pixel-font" style="color:#00D8FF">TIC 62020444</span><span class="ledger-status-tag status-MARGINAL">TPF + HOLDOUT</span></div>
+            <div class="sc-title">11×11 TPF Diff &amp; Fit-Blind Holdout Fail</div>
+            <div class="sc-desc">5.91 pc M4.5V sub-Earth marginal signal (318 ppm) falsified by fit-blind Sector 27 holdout (-0.79σ) + real S105 TPF &amp; Gaia DR3 cone.</div>
+            <div class="sc-foot">OPEN IN CONSOLE ↗</div>
+          </button>
+
+          <button type="button" class="showcase-card" data-showcase-run="run_batch6a_e10" data-showcase-tic="10863087">
+            <div class="sc-head"><span class="pixel-font" style="color:#FFB000">TIC 10863087</span><span class="ledger-status-tag status-MARGINAL">HIGH-σ LEAK</span></div>
+            <div class="sc-title">Double-Length S97 &amp; Veto Stress Test</div>
+            <div class="sc-desc">43.3d extended TESS Sector 97 + massive Pass-1 dip + Pass-2 high-σ warning (+13.5σ SEC, +24.0σ FLAT, 2.5× T14,max duration).</div>
+            <div class="sc-foot">OPEN IN CONSOLE ↗</div>
+          </button>
+        </div>
+
+        <div class="briefing-section-title pixel-font">4-STAGE AUTONOMOUS PHOTOMETRY ARCHITECTURE</div>
+        <div class="arch-pipeline-grid">
+          <div class="ap-step">
+            <div class="pixel-font ap-num">01 // PROPOSE</div>
+            <div class="ap-body">Pre-declare star cohort, sector caps, and vetting thresholds before downloading any FITS file so null trials remain strictly accounted for.</div>
+          </div>
+          <div class="ap-step">
+            <div class="pixel-font ap-num">02 // SCAN</div>
+            <div class="ap-body">Fetch verified single-sector SPOC `_lc.fits`, hash SHA-256, mask 16-bit QUALITY bits, trim 0.35d orbit-gap edges, pre-whiten fast rotators, and run multi-pass BLS.</div>
+          </div>
+          <div class="ap-step">
+            <div class="pixel-font ap-num">03 // VET</div>
+            <div class="ap-body">Enforce all 8 automated vetting gates (SNR/SDE, Odd/Even, Secondary, OOT Flatness, SAP/PDC, MOM_CENTR, Multi-Sector, Dominance) plus physical T14/Prot guards.</div>
+          </div>
+          <div class="ap-step">
+            <div class="pixel-font ap-num">04 // VERIFY</div>
+            <div class="ap-body">Lock training ephemeris for fit-blind sector holdout, inspect 11×11 TPF OOT−IN difference images, cross-match Gaia DR3/NEA/ExoFOP, and emit reproducible JSON.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== RAW EVIDENCE & FITS HEADER MODAL ==================== -->
+  <div id="modal-evidence" class="ev-modal hidden" role="dialog" aria-modal="true" aria-label="Raw Evidence &amp; FITS Header Inspector">
+    <div class="ai-drawer-backdrop" id="evidence-backdrop"></div>
+    <div class="ev-modal-panel">
+      <div class="ai-drawer-head">
+        <div>
+          <div class="pixel-font ai-drawer-title" id="evidence-modal-title">RAW EVIDENCE INSPECTOR</div>
+          <div class="ai-drawer-sub" id="evidence-modal-sub">FITS HDU CARDS · EXOPLANET.MD EVIDENCE JSON · REPRODUCE CLI</div>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-evidence" title="Close (Esc)">✕</button>
+      </div>
+
+      <div class="ai-drawer-tabs">
+        <button type="button" class="ai-tab ev-tab active" data-ev-tab="headers">FITS HEADERS</button>
+        <button type="button" class="ai-tab ev-tab" data-ev-tab="json">EXOPLANET.MD EVIDENCE JSON</button>
+        <button type="button" class="ai-tab ev-tab" data-ev-tab="repro">REPRODUCE CLI</button>
+      </div>
+
+      <div class="ev-pane" id="ev-pane-headers">
+        <div class="ev-toolbar">
+          <span class="micro-title">HDU HEADER CARDS</span>
+          <select id="evidence-sector-select" class="run-selector"></select>
+        </div>
+        <div class="ev-scroll">
+          <table class="data-table">
+            <thead><tr><th style="width:180px">FITS KEYWORD</th><th>VALUE</th></tr></thead>
+            <tbody id="evidence-headers-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ev-pane hidden" id="ev-pane-json">
+        <div class="ev-toolbar">
+          <span class="micro-title">TARGET TELEMETRY JSON (PHOTOMETRY ONLY · UNCONFIRMED)</span>
+          <div class="row-actions">
+            <button type="button" class="mini-btn" id="btn-copy-json">COPY JSON</button>
+            <button type="button" class="mini-btn accent-cyan" id="btn-download-json">DOWNLOAD .JSON</button>
+          </div>
+        </div>
+        <pre class="ev-pre" id="evidence-json-pre"></pre>
+      </div>
+
+      <div class="ev-pane hidden" id="ev-pane-repro">
+        <div class="ev-toolbar">
+          <span class="micro-title">ONE-COMMAND REPRODUCIBILITY CLI</span>
+          <button type="button" class="mini-btn accent-cyan" id="btn-copy-repro">COPY CLI</button>
+        </div>
+        <pre class="cli-code" id="evidence-repro-pre" style="border:1px solid #1B2638;margin-bottom:10px"></pre>
+        <div class="micro-title" style="margin-bottom:4px">VERIFIED MAST FITS URIs &amp; SHA-256 CHECKSUMS</div>
+        <div class="ev-scroll" id="evidence-provenance-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== WORLD & HABITABLE ZONE STORY DOSSIER MODAL ==================== -->
+  <div id="modal-hz-dossier" class="ev-modal hidden" role="dialog" aria-modal="true" aria-label="World &amp; Habitable Zone Story Dossier">
+    <div class="ai-drawer-backdrop" id="hz-dossier-backdrop"></div>
+    <div class="ev-modal-panel hzd-modal-panel">
+      <div class="ai-drawer-head">
+        <div>
+          <div class="pixel-font ai-drawer-title" id="hz-dossier-title">WORLD &amp; HABITABLE ZONE DOSSIER</div>
+          <div class="ai-drawer-sub" id="hz-dossier-sub">PHOTOMETRY MODEL ESTIMATE · NOT CONFIRMED</div>
+        </div>
+        <div class="hzd-head-right">
+          <span class="chip chip-green" id="hz-dossier-zone-badge">HABITABLE ZONE</span>
+          <button type="button" class="icon-btn" id="btn-close-hz-dossier" title="Close (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div class="hzd-scroll-body">
+        <div class="hzd-event-banner hidden" id="hz-dossier-event-banner"></div>
+        <div class="hzd-pass-tabs hidden" id="hz-dossier-pass-tabs"></div>
+
+        <div class="hzd-visuals-grid hzd-visuals-3">
+          <div class="hzd-viz-card">
+            <div class="subpanel-head"><span>SCALE: WORLD vs EARTH &amp; STAR vs SUN</span><span class="muted">R_p · R★</span></div>
+            <div class="hzd-canvas-wrap"><canvas id="canvas-hz-scale" class="plot-canvas"></canvas></div>
+          </div>
+          <div class="hzd-viz-card">
+            <div class="subpanel-head"><span>HABITABLE ZONE ALIGNMENT</span><span class="muted">SOLAR vs STAR</span></div>
+            <div class="hzd-canvas-wrap"><canvas id="canvas-hz-orbits" class="plot-canvas"></canvas></div>
+          </div>
+          <div class="hzd-viz-card">
+            <div class="subpanel-head"><span>SURFACE SKY VIEW</span><span class="muted">STAR SIZE vs SUN</span></div>
+            <div class="hzd-canvas-wrap"><canvas id="canvas-hz-skyview" class="plot-canvas"></canvas></div>
+          </div>
+        </div>
+
+        <div class="hzd-story-box" id="hz-dossier-story"></div>
+        <div class="hzd-water-box" id="hz-water-gauge"></div>
+        <div class="hzd-metrics-grid" id="hz-dossier-metrics"></div>
+
+        <div class="hzd-roadmap-section">
+          <div class="micro-title" style="margin-bottom:6px">SCIENTIFIC CONFIRMATION ROADMAP (PHOTOMETRY SCREENING ≠ PLANET CONFIRMATION)</div>
+          <div class="hzd-roadmap-grid" id="hz-dossier-roadmap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STELLARIS / 4X CONTEXTUAL HOVER POPOVER ==================== -->
+  <div id="ctx-popover" class="ctx-popover" role="tooltip" aria-hidden="true">
+    <div class="ctx-pop-eyebrow" id="ctx-pop-eyebrow"></div>
+    <div class="ctx-pop-title" id="ctx-pop-title"></div>
+    <div class="ctx-pop-body" id="ctx-pop-body"></div>
+    <div class="ctx-pop-meta hidden" id="ctx-pop-meta"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

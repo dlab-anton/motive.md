@@ -213,6 +213,11 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-ra
 .project-stat { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground); line-height: 1.5; }
 .project-stat strong { font-weight: 600; color: var(--foreground); font-variant-numeric: tabular-nums; }
 .project-stat > svg { width: 15px; height: 15px; color: var(--muted-foreground); }
+.project-frontend-meta { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: 11px; color: var(--muted-foreground); max-width: 100%; }
+.project-frontend-meta > svg { width: 13px; height: 13px; flex-shrink: 0; }
+.project-frontend-meta strong { color: var(--foreground); font-weight: 550; }
+.project-frontend-meta.is-available { border-color: color-mix(in oklch, var(--primary), var(--border) 62%); background: color-mix(in oklch, var(--secondary), var(--card) 55%); color: var(--primary); }
+.project-frontend-meta.is-available strong { color: var(--primary); }
 .project-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--border); background: color-mix(in oklch, var(--muted), white 60%); padding: 10px 17px 10px 24px; margin-top: auto; }
 .project-card-footer > span { font-size: 11px; color: var(--muted-foreground); }
 .how-section { margin-top: 55px; padding: 37px 0 32px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 70px; }
@@ -695,6 +700,61 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-ra
 .exoplanet-prediction-note p { margin:0; }
 .exoplanet-research-plan .exoplanet-plan-status { font-size:12px; }
 .exoplanet-research-plan > .inline-link { display:inline-block; margin-top:10px; font-size:12px; }
+/* Full-width Project Frontend Hero Showcase */
+.project-frontend-section { margin:0 0 36px; padding:26px; border:1px solid var(--border); border-radius:14px; background:linear-gradient(180deg, color-mix(in oklch, var(--secondary), var(--card) 58%) 0%, var(--card) 100%); box-shadow:0 6px 24px rgb(0 0 0 / .035); scroll-margin-top:90px; overflow:hidden; }
+.project-frontend-top { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:18px; margin-bottom:20px; }
+.project-frontend-head { max-width:640px; min-width:0; }
+.project-frontend-head .eyebrow { display:inline-flex; align-items:center; gap:6px; font-size:10px; color:var(--primary); }
+.project-frontend-head .eyebrow svg { width:13px; height:13px; color:var(--primary); flex-shrink:0; }
+.project-frontend-head h2 { margin:8px 0 10px; font-size:clamp(22px, 2.6vw, 28px); font-weight:550; letter-spacing:-.6px; line-height:1.2; }
+.project-frontend-head p { margin:0; color:var(--muted-foreground); font-size:13px; line-height:1.7; }
+.project-frontend-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.frontend-launch-btn { font-weight:550; padding-inline:20px; box-shadow:0 4px 14px color-mix(in oklch, var(--primary), transparent 72%); }
+.project-frontend-stage { position:relative; display:block; width:100%; border-radius:10px; overflow:hidden; border:1px solid color-mix(in oklch, var(--foreground), var(--border) 82%); background:#060a10; box-shadow:0 12px 32px rgb(0 0 0 / .16); transition:transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+.project-frontend-stage:hover { transform:translateY(-2px); border-color:var(--primary); box-shadow:0 16px 38px rgb(0 0 0 / .22); }
+.project-frontend-stage img { display:block; width:100%; height:auto; }
+.project-frontend-stage-cta { position:absolute; right:14px; bottom:14px; display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:999px; background:rgba(6,10,16,.88); color:#f8fafc; border:1px solid rgba(56,189,248,.55); font-size:12px; font-weight:550; backdrop-filter:blur(6px); }
+.project-frontend-stage-cta svg { width:14px; height:14px; }
+.project-frontend-planes { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin-top:18px; }
+.frontend-plane { padding:14px 16px; border:1px solid var(--border); border-radius:10px; background:var(--card); min-width:0; }
+.frontend-plane-head { display:flex; align-items:center; gap:7px; font-size:12px; margin-bottom:6px; }
+.frontend-plane-head svg { width:14px; height:14px; flex-shrink:0; }
+.frontend-plane.is-public .plane-dot { width:7px; height:7px; border-radius:999px; background:#10b981; flex-shrink:0; }
+.frontend-plane.is-public svg { color:#059669; }
+.frontend-plane.is-local .plane-dot { width:7px; height:7px; border-radius:999px; background:#f59e0b; flex-shrink:0; }
+.frontend-plane.is-local svg { color:#d97706; }
+.frontend-plane p { margin:0; font-size:12px; color:var(--muted-foreground); line-height:1.6; }
+.project-frontend-highlights { margin:16px 0 0; padding-left:18px; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px 20px; color:var(--foreground); font-size:12px; line-height:1.55; }
+.project-frontend-note { margin:14px 0 0; font-size:11px; color:var(--muted-foreground); line-height:1.6; }
+
+/* Home Page Full-Width Featured Project Hero */
+.featured-project-hero { display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, 1.15fr); gap:28px; align-items:center; margin:0 0 34px; padding:26px; border:1px solid color-mix(in oklch, var(--primary), var(--border) 68%); border-radius:14px; background:linear-gradient(135deg, color-mix(in oklch, var(--secondary), var(--card) 52%) 0%, var(--card) 65%); box-shadow:0 6px 24px rgb(0 0 0 / .035); overflow:hidden; }
+.featured-hero-copy { min-width:0; display:grid; gap:14px; }
+.featured-hero-eyebrow { display:inline-flex; align-items:center; gap:7px; width:fit-content; max-width:100%; padding:4px 10px; border-radius:999px; border:1px solid color-mix(in oklch, var(--primary), var(--border) 62%); background:var(--card); font-size:11px; font-weight:550; color:var(--primary); }
+.featured-hero-eyebrow .plane-dot { width:7px; height:7px; border-radius:999px; background:#10b981; flex-shrink:0; }
+.featured-hero-copy h2 { margin:0; font-size:clamp(24px, 3vw, 33px); font-weight:550; letter-spacing:-.8px; line-height:1.15; }
+.featured-hero-tagline { margin:0; font-size:13px; color:var(--muted-foreground); line-height:1.65; }
+.featured-hero-planes { display:flex; flex-wrap:wrap; gap:8px; }
+.featured-plane-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:8px; border:1px solid var(--border); background:var(--card); font-size:11px; color:var(--foreground); max-width:100%; }
+.featured-plane-pill svg { width:13px; height:13px; flex-shrink:0; }
+.featured-plane-pill.is-public svg { color:#059669; }
+.featured-plane-pill.is-local svg { color:#d97706; }
+.featured-hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:4px; }
+.featured-hero-media { position:relative; display:block; width:100%; border-radius:10px; overflow:hidden; border:1px solid color-mix(in oklch, var(--foreground), var(--border) 82%); background:#060a10; box-shadow:0 12px 30px rgb(0 0 0 / .16); transition:transform 180ms ease, border-color 180ms ease; }
+.featured-hero-media:hover { transform:translateY(-2px); border-color:var(--primary); }
+.featured-hero-media img { display:block; width:100%; height:auto; }
+.featured-hero-media-badge { position:absolute; right:10px; bottom:10px; display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px; background:rgba(6,10,16,.88); color:#f8fafc; border:1px solid rgba(56,189,248,.5); font-size:11px; font-weight:550; }
+.featured-hero-media-badge svg { width:13px; height:13px; }
+@media (max-width: 860px) {
+  .featured-project-hero { grid-template-columns:1fr; padding:20px; gap:20px; }
+  .project-frontend-section { padding:18px; }
+  .project-frontend-planes { grid-template-columns:1fr; }
+}
+@media (max-width: 480px) {
+  .featured-project-hero { padding:16px; }
+  .project-frontend-section { padding:15px; }
+  .project-frontend-stage-cta { position:static; display:flex; justify-content:center; border-radius:0; border:0; border-top:1px solid rgba(56,189,248,.35); }
+}
 .exoplanet-starter { margin-top:28px; padding:20px; border:1px solid var(--border); border-radius:10px; }
 .exoplanet-starter h2 { margin:8px 0 12px; font-size:22px; font-weight:550; letter-spacing:-.5px; }
 .exoplanet-starter p { color:var(--muted-foreground); font-size:13px; line-height:1.8; }

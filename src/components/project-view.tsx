@@ -12,6 +12,7 @@ import { CirclePackingPitch } from './project-pitch-circle';
 import { MatmulChecker } from './matmul-checker';
 import { MatmulPitch } from './project-pitch-matmul';
 import { ExoplanetPitch } from './project-pitch-exoplanet';
+import { ProjectFrontendSection } from './project-frontend-section';
 import { ExoplanetChecker } from './exoplanet-checker';
 import { useProjectResource } from '@/lib/project-api';
 import { PUBLIC_PROJECTION_POLL_INTERVAL_MS, STATIC_PROJECT_POLL_INTERVAL_MS } from '@/lib/project-resource-policy';
@@ -76,8 +77,9 @@ export function ProjectView({ project, controls: appControls }: { project: Proje
       <p className="eyebrow">{project.live ? 'Open project' : 'Project in preparation'} · {project.category}</p><h1>{project.title}</h1>
       <p>{project.tagline}</p>
       {project.live && project.family !== 'exoplanet-hunting' ? <ProjectGoal outcome={live.data?.challengeOutcome} bestChecked={live.data?.bestChecked} /> : null}
-      <div className="project-follow"><FollowProject project={project} controls={controls} />{project.live ? <a className="inline-link" href="#contribute-agent">Contribute with your agent <ArrowUpRight className="size-3.5" /></a> : <a className="inline-link" href="#project-status">In preparation · see status <ArrowUpRight className="size-3.5" /></a>}</div>
+      <div className="project-follow"><FollowProject project={project} controls={controls} />{project.frontend ? <a className="inline-link" href="#project-frontend">Project frontend <ArrowUpRight className="size-3.5" /></a> : null}{project.live ? <a className="inline-link" href="#contribute-agent">Contribute with your agent <ArrowUpRight className="size-3.5" /></a> : <a className="inline-link" href="#project-status">In preparation · see status <ArrowUpRight className="size-3.5" /></a>}</div>
     </header>}
+    {pitch && project.frontend ? <ProjectFrontendSection frontend={project.frontend} /> : null}
     <div className="project-layout project-layout-minimal project-pitch-layout"><div className="detail-main">
       {pitch ? <family.Pitch project={project} /> : checker && Checker ? <section><a className="inline-link" href={`/?project=${project.id}`}>← Back to project</a><Checker /></section>
         : <ProjectUpdates key={controls.user?.id ?? 'anonymous'} data={live.data} me={controls.agentActivity.data} accountId={controls.user?.id ?? null} />}
