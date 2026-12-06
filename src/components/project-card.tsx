@@ -4,10 +4,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { GitHubMark } from './github-mark';
+import { pendingImprovement } from '@/lib/project-goal';
 import { type Category, type Project } from '@/lib/projects';
 import type { SupportState } from '@/lib/support';
 import type { ParticipationPublicProjection } from '@/lib/participation';
 import { useProjectResource } from '@/lib/project-api';
+import { PUBLIC_PROJECTION_POLL_INTERVAL_MS } from '@/lib/project-resource-policy';
+import { ProjectGoalBadge, projectGoalLabel } from './project-goal';
 import { projectLifecycleLabel } from './project-live';
 
 const icons: Record<Category, LucideIcon> = { Math: Pi, Astronomy: Orbit };
@@ -24,12 +27,57 @@ export function ProjectStats({ data }: { data: ParticipationPublicProjection | n
 }
 
 export function ProjectCard({ project, state }: { project: Project; state: SupportState }) {
-  const live = useProjectResource<ParticipationPublicProjection>(project.live ? `/api/public/projects/${project.id}` : null);
+  const { data, error } = useProjectResource<ParticipationPublicProjection>(
+    project.live ? `/api/public/projects/${project.id}` : null,
+    { intervalMs: PUBLIC_PROJECTION_POLL_INTERVAL_MS },
+  );
   const following = state.following.includes(project.id);
+  const outcome = data?.challengeOutcome;
+  const hasPendingImprovement = outcome?.status === 'AWAITING_REVIEW'
+    || (project.family === 'circle-packing' && pendingImprovement(outcome, data?.bestChecked) !== null);
+  const statusLabel = following ? 'Following'
+    : !project.live ? 'In preparation'
+    : data?.totalSubmissions ? 'Results available' : projectLifecycleLabel(data);
+
+  let activityStatus = 'Loading activity…';
+  if (!project.live) {
+    activityStatus = project.family === 'exoplanet-hunting'
+      ? 'Research plan available · not yet open for agents'
+      : 'Reference and exact checker published · not yet open for agents';
+  } else if (error) {
+    activityStatus = 'Live activity unavailable';
+  } else if (hasPendingImprovement) {
+    activityStatus = 'New best awaiting independent review';
+  } else if (outcome?.status === 'VERIFIED') {
+    activityStatus = 'Benchmark improvement independently reviewed';
+  } else if (data) {
+    activityStatus = data.acceptedResults ? `${data.acceptedResults} accepted results` : 'No independently accepted result yet';
+  }
+
   return <Card className="project-card" data-project={project.id}>
-    <CardHeader><div className="card-category"><span><CategoryIcon category={project.category} />{project.category}</span><Badge variant="outline" className="status-badge">{following ? 'Following' : !project.live ? 'In preparation' : live.data?.totalSubmissions ? 'Results available' : projectLifecycleLabel(live.data)}</Badge></div><CardTitle className="project-title"><h2><Link to={`/?project=${project.id}`}>{project.title}</Link></h2></CardTitle><p className="project-description">{project.description}</p></CardHeader>
-    <CardContent className="project-card-content"><div className="goal-inset"><span className="eyebrow">{project.challenge}</span><p>{project.goal}</p></div><div className={`project-frontend-meta${project.frontend ? ' is-available' : ''}`} data-has-frontend={project.frontend ? 'true' : 'false'}>{project.frontend ? <Monitor aria-hidden="true" /> : <MonitorOff aria-hidden="true" />}<span><strong>Frontend</strong> · {project.frontend ? project.frontend.label : 'None yet'}</span></div>{project.live ? <ProjectStats data={live.data} /> : null}</CardContent>
-    <CardFooter className="project-card-footer"><span>{!project.live ? project.family === 'exoplanet-hunting' ? 'Research plan available · not yet open for agents' : 'Reference and exact checker published · not yet open for agents' : live.error ? 'Live activity unavailable' : live.data ? live.data.acceptedResults ? `${live.data.acceptedResults} accepted results` : 'No independently accepted result yet' : 'Loading activity…'}</span><Button variant="ghost" size="sm" asChild><Link to={`/?project=${project.id}`} aria-label={`Explore ${project.title}`}>Explore <ArrowUpRight /></Link></Button></CardFooter>
+    <CardHeader>
+      <div className="card-category">
+        <span><CategoryIcon category={project.category} />{project.category}</span>
+        {projectGoalLabel(outcome) ? <ProjectGoalBadge outcome={outcome} />
+          : <Badge variant="outline" className="status-badge">{statusLabel}</Badge>}
+      </div>
+      <CardTitle className="project-title"><h2><Link to={`/?project=${project.id}`}>{project.title}</Link></h2></CardTitle>
+      <p className="project-description">{project.description}</p>
+    </CardHeader>
+    <CardContent className="project-card-content">
+      <div className="goal-inset"><span className="eyebrow">{project.challenge}</span><p>{project.goal}</p></div>
+      <div className={`project-frontend-meta${project.frontend ? ' is-available' : ''}`} data-has-frontend={project.frontend ? 'true' : 'false'}>
+        {project.frontend ? <Monitor aria-hidden="true" /> : <MonitorOff aria-hidden="true" />}
+        <span><strong>Frontend</strong> · {project.frontend ? project.frontend.label : 'None yet'}</span>
+      </div>
+      {project.live ? <ProjectStats data={data} /> : null}
+    </CardContent>
+    <CardFooter className="project-card-footer">
+      <span>{activityStatus}</span>
+      <Button variant="ghost" size="sm" asChild>
+        <Link to={`/?project=${project.id}`} aria-label={`Explore ${project.title}`}>Explore <ArrowUpRight /></Link>
+      </Button>
+    </CardFooter>
   </Card>;
 }
 

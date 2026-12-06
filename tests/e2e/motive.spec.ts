@@ -1,5 +1,22 @@
 import { expect, test } from '@playwright/test';
 
+test('circle-packing card reports the reviewed goal independently of acceptance counts', async ({ page }) => {
+  let status: 'AWAITING_REVIEW' | 'VERIFIED' = 'AWAITING_REVIEW';
+  const candidate = { id: 'reviewed-packing', exactScore: '5.291325186867362621', reportStatus: 'VALID', exceedsReference: true };
+  await page.route('**/api/public/projects/circle-packing', route => route.fulfill({ json: {
+    project: 'circle-packing', activeAssignments: 0, totalSubmissions: 2, acceptedResults: 0,
+    challengeOutcome: { status, candidate }, bestChecked: candidate,
+  } }));
+
+  await page.goto('/');
+  const card = page.locator('[data-project="circle-packing"]');
+  await expect(card.getByText('Improvement awaiting review', { exact: true })).toBeVisible();
+  status = 'VERIFIED';
+  await page.evaluate(() => window.dispatchEvent(new Event('motive:project-changed')));
+  await expect(card.getByText('Goal met', { exact: true })).toBeVisible();
+  await expect(card).not.toContainText('No independently accepted result yet');
+});
+
 test('shows one real public project without legacy balances or sample activity', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
