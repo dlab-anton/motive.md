@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Globe, Monitor, Radio } from 'lucide-react';
+import { ArrowUpRight, Monitor } from 'lucide-react';
 import { Button } from './ui/button';
 import type { Project, ProjectFrontend } from '@/lib/projects';
 
@@ -36,17 +36,11 @@ export function FeaturedProjectHero({ project }: { project: Project }) {
   const frontend = project.frontend;
   return <section className="featured-project-hero" data-featured-project={project.id} aria-labelledby="featured-project-title">
     <div className="featured-hero-copy">
-      <div className="featured-hero-eyebrow">
-        <span className="plane-dot" aria-hidden="true" />
-        <span>Featured project · {frontend ? frontend.label : project.category}</span>
-      </div>
+      <span className="eyebrow">Featured</span>
       <h2 id="featured-project-title">{project.title}</h2>
       <p className="featured-hero-tagline">{frontend ? frontend.tagline : project.tagline}</p>
 
-      {frontend ? <div className="featured-hero-planes">
-        <span className="featured-plane-pill is-public"><Globe aria-hidden="true" />Public TESS data &amp; fleet live on motive.md</span>
-        <span className="featured-plane-pill is-local"><Radio aria-hidden="true" />Real-time agent stream runs locally (127.0.0.1)</span>
-      </div> : null}
+      {frontend?.cliHref && <p className="featured-hero-note">Your agent’s live stream runs locally (127.0.0.1).</p>}
 
       <div className="featured-hero-actions">
         {frontend ? <Button asChild size="lg" className="frontend-launch-btn">

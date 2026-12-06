@@ -156,7 +156,7 @@ export const projects: Project[] = [{
   frontend: {
     title: 'TESS photometry console',
     label: 'Live frontend available',
-    tagline: 'Inspect real NASA TESS light curves, 3D star-system transit views, 8-gate vetting checks, 11×11 target pixel difference heatmaps, Gaia DR3 neighborhood cones, and the public Motive contributor fleet.',
+    tagline: 'Explore TESS light curves and look for dips in starlight that could signal a passing planet.',
     href: '/projects/exoplanet-hunting/frontend/',
     guideHref: '/agents/exoplanet-hunting/FRONTEND.md',
     cliHref: '/projects/exoplanet-hunting/frontend/cli/exo_console.py',
