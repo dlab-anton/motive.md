@@ -230,9 +230,9 @@ vec3 evaluateHostStar(vec3 rd, vec3 sunDir) {
       ? uStarColor * vec3(0.75, 0.88, 1.18)
       : uStarColor * vec3(1.15, 0.38, 0.12);
     vec3 baseCol = mix(uStarColor, limbTarget, pow(om, 1.25) * 0.85);
-    vec3 darkLane = baseCol * 0.42;
-    vec3 brightCell = mix(baseCol * 1.38, vec3(1.0, 0.97, 0.90), 0.36 * mu);
-    vec3 surf = mix(darkLane, brightCell, smoothstep(0.24, 0.82, gran)) * ld * 1.55;
+    vec3 darkLane = baseCol * 0.36;
+    vec3 brightCell = mix(baseCol * 1.28, vec3(1.0, 0.96, 0.88), 0.22 * mu);
+    vec3 surf = mix(darkLane, brightCell, smoothstep(0.24, 0.82, gran)) * ld * 1.28;
 
     // Chromospheric rim glow
     vec3 chromCol = uTeff > 6400.0 ? vec3(0.45, 0.78, 1.0) : vec3(1.0, 0.28, 0.08);
@@ -287,15 +287,15 @@ vec4 evaluateSkyClouds(vec3 rd, vec3 sunDir) {
   return vec4(cCol, dens);
 }
 
-// Delicate upper-atmosphere aurora ribbons on flaring/cool M-dwarfs
+// Soft upper-atmosphere aurora curtains on flaring/cool M-dwarfs
 vec3 evaluateAurora(vec3 rd) {
-  if (uAurora < 0.05 || rd.y < 0.10) return vec3(0.0);
-  vec2 p = rd.xz / max(rd.y, 0.15) * 1.35 + vec2(uSeed * 0.11, 0.0);
-  float wave = sin(p.x * 2.1 + fbm2Fast(p * 1.2 + vec2(uTime * 0.05, 0.0)) * 3.2);
-  float curtain = exp(-abs(wave) * 6.0) * smoothstep(0.12, 0.36, rd.y) * smoothstep(0.75, 0.28, rd.y);
-  float rays = 0.55 + 0.45 * noise2(vec2(p.x * 16.0 + uTime * 0.35, rd.y * 4.0));
-  vec3 aurCol = mix(vec3(0.08, 0.85, 0.55), vec3(0.42, 0.28, 0.95), smoothstep(0.20, 0.52, rd.y));
-  return aurCol * curtain * rays * uAurora * 0.26;
+  if (uAurora < 0.05 || rd.y < 0.14) return vec3(0.0);
+  float az = atan(rd.x, rd.z);
+  float band = sin(az * 2.4 + fbm2Fast(vec2(az * 1.5, rd.y * 1.8) + vec2(uTime * 0.03, 0.0)) * 2.2);
+  float curtain = exp(-abs(band) * 2.2) * smoothstep(0.16, 0.40, rd.y) * smoothstep(0.82, 0.36, rd.y);
+  float shimmer = 0.50 + 0.50 * fbm2Fast(vec2(az * 9.0 + uTime * 0.14, rd.y * 1.4));
+  vec3 aurCol = mix(vec3(0.06, 0.82, 0.52), vec3(0.38, 0.24, 0.90), smoothstep(0.22, 0.54, rd.y));
+  return aurCol * curtain * shimmer * uAurora * 0.17;
 }
 
 // Raytraced crescent sibling world in upper-left twilight sky
@@ -467,13 +467,15 @@ void main() {
         vec3 waterCol = mix(deepWater, reflSky, fres * 0.85) + reflStar * fres * 0.42 + uStarColor * (specTight + specBroad) * (0.35 + 0.65 * fres);
         col = mix(waterCol, fogCol, fogF * 0.72);
       } else if (uBiome < 1.5) {
-        // LAVA WORLD: Black basalt crust + incandescent tectonic magma fissures
-        float flow = fbm2(pos.xz * 0.48 + vec2(uTime * 0.04, -uTime * 0.03) + vec2(uSeed * 0.2));
-        float crack = smoothstep(0.46, 0.68, 1.0 - abs(noise2(pos.xz * 0.85 + vec2(flow * 1.8)) * 2.0 - 1.0));
-        vec3 magma = mix(vec3(0.92, 0.16, 0.02), vec3(1.0, 0.82, 0.30), pow(crack, 2.2)) * (1.4 + 2.0 * crack);
-        vec3 crust = vec3(0.032, 0.016, 0.015) + uStarColor * 0.04 * max(0.0, dot(vec3(0.0, 1.0, 0.0), sunDir));
-        vec3 surf = mix(crust, magma, smoothstep(0.30, 0.74, crack));
-        col = mix(surf, fogCol, fogF * 0.76);
+        // LAVA WORLD: Cooling black basalt plates cracked by fiery crimson-orange magma rivers
+        float flow = fbm2(pos.xz * 0.55 + vec2(uTime * 0.035, -uTime * 0.025) + vec2(uSeed * 0.2));
+        float ridge1 = 1.0 - abs(noise2(pos.xz * 1.15 + vec2(flow * 1.9)) * 2.0 - 1.0);
+        float ridge2 = 1.0 - abs(noise2(pos.xz * 2.40 - vec2(flow * 1.2)) * 2.0 - 1.0);
+        float crack = max(smoothstep(0.68, 0.95, ridge1), smoothstep(0.76, 0.97, ridge2) * 0.72);
+        vec3 magma = mix(vec3(0.68, 0.05, 0.004), vec3(1.0, 0.38, 0.04), pow(crack, 1.5)) * (0.85 + 0.95 * crack);
+        vec3 crust = vec3(0.024, 0.012, 0.012) + vec3(0.08, 0.02, 0.01) * flow + uStarColor * 0.03 * max(0.0, dot(vec3(0.0, 1.0, 0.0), sunDir));
+        vec3 surf = mix(crust, magma, smoothstep(0.08, 0.65, crack));
+        col = mix(surf, fogCol, fogF * 0.74);
       } else {
         // ICE WORLD: Glossy wind-scoured sapphire ice sheet with specular star reflection
         vec3 n = normalize(vec3(

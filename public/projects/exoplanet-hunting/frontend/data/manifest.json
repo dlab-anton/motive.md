@@ -1,10 +1,10 @@
 {
   "format": "exo.replay-manifest.v1",
   "title": "Exoplanet.md",
-  "generatedUtc": "2026-12-06T06:00:41.884861+00:00",
+  "generatedUtc": "2026-12-06T06:19:04.201970+00:00",
   "project": "exoplanet-hunting",
-  "totalRuns": 88,
-  "totalTargets": 479,
+  "totalRuns": 90,
+  "totalTargets": 488,
   "runs": [
     {
       "runId": "run_t1_toi270",
@@ -2313,6 +2313,59 @@
         "multi-planet"
       ],
       "sharePath": "r/run_sib12b_e104/"
+    },
+    {
+      "runId": "run_sib12c2_e106",
+      "order": 89,
+      "title": "TASK 89 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB12C2_E106",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v2.py",
+      "utc": "2026-12-06T06:09:07.664711+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=1. Top TIC 16884216 (MARGINAL).",
+      "file": "data/runs/run_sib12c2_e106.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib12c2_e106/"
+    },
+    {
+      "runId": "run_vet_toi2023_e107",
+      "order": 90,
+      "title": "TASK 90 \u00b7 DEEP VET (v2) \u00b7 TIC 16884216 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 16884216",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v4.py",
+      "utc": "2026-12-06T06:13:14.109113+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v4 TIC 16884216 S[24, 50, 51, 77, 78]: P=15.769558+/-0.000081d, dep=236.87+/-27.49ppm (PDC=8.62, SAP=12.31), OE=fail, LOSO=1/5, TPF=inconclusive (1/5), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi2023_e107.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi2023_e107/"
     }
   ],
   "discoverySlugs": {
@@ -2350,6 +2403,11 @@
       "slug": "toi-1793",
       "runId": "run_vet_tic304142124_v2_e22",
       "path": "r/toi-1793/"
+    },
+    "16884216": {
+      "slug": "toi-2023",
+      "runId": "run_vet_toi2023_e107",
+      "path": "r/toi-2023/"
     },
     "59128183": {
       "slug": "toi-2453",

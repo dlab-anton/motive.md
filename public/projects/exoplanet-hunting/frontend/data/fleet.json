@@ -1,6 +1,6 @@
 {
   "format": "exo.fleet.v1",
-  "generatedUtc": "2026-12-06T06:00:41.884861+00:00",
+  "generatedUtc": "2026-12-06T06:19:04.201970+00:00",
   "totalContributors": 7,
   "pilotRunCount": 2,
   "demoFleetCount": 5,
@@ -14,9 +14,9 @@
       "isDemo": false,
       "status": "ACTIVE",
       "region": "Local Workstation \u00b7 Verified MAST",
-      "runsCompleted": 88,
-      "targetsScanned": 479,
-      "sectorsAnalyzed": 1172,
+      "runsCompleted": 90,
+      "targetsScanned": 488,
+      "sectorsAnalyzed": 1218,
       "uniqueSectors": [
         1,
         2,
@@ -38,7 +38,9 @@
         18,
         19,
         20,
+        22,
         23,
+        24,
         25,
         26,
         27,
@@ -65,6 +67,7 @@
         48,
         49,
         50,
+        51,
         52,
         53,
         54,
@@ -127,9 +130,9 @@
       "counts": {
         "CANDIDATE": 10,
         "PROMISING": 21,
-        "MARGINAL": 19,
-        "FALSE_POSITIVE": 94,
-        "NULL": 311,
+        "MARGINAL": 20,
+        "FALSE_POSITIVE": 96,
+        "NULL": 317,
         "INCONCLUSIVE": 9,
         "ERROR": 15
       },
@@ -221,12 +224,14 @@
         "run_vet_toi4540_e101",
         "run_sib12a_e102",
         "run_vet_toi5084_e103",
-        "run_sib12b_e104"
+        "run_sib12b_e104",
+        "run_sib12c2_e106",
+        "run_vet_toi2023_e107"
       ],
       "replayRunId": "run_t1_toi270",
-      "latestRunId": "run_sib12b_e104",
-      "latestTarget": "TOI-1452.01 (TIC 420112589)",
-      "lastActiveUtc": "2026-12-06T05:35:29.878634+00:00",
+      "latestRunId": "run_vet_toi2023_e107",
+      "latestTarget": "TOI-2023.01 (TIC 16884216)",
+      "lastActiveUtc": "2026-12-06T06:13:14.109113+00:00",
       "skyCoords": [
         {
           "ticId": "259377017",
@@ -1900,6 +1905,69 @@
           "decDeg": 73.195426,
           "status": "FALSE_POSITIVE",
           "runId": "run_sib12b_e104"
+        },
+        {
+          "ticId": "19028197",
+          "raDeg": 119.774332,
+          "decDeg": 15.391456,
+          "status": "NULL",
+          "runId": "run_sib12c2_e106"
+        },
+        {
+          "ticId": "219041246",
+          "raDeg": 208.457963,
+          "decDeg": 52.602846,
+          "status": "NULL",
+          "runId": "run_sib12c2_e106"
+        },
+        {
+          "ticId": "16884216",
+          "raDeg": 232.863124,
+          "decDeg": 33.902033,
+          "status": "MARGINAL",
+          "runId": "run_sib12c2_e106"
+        },
+        {
+          "ticId": "443582629",
+          "raDeg": 167.727918,
+          "decDeg": -3.24261,
+          "status": "NULL",
+          "runId": "run_sib12c2_e106"
+        },
+        {
+          "ticId": "293954617",
+          "raDeg": 300.614264,
+          "decDeg": 53.376815,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib12c2_e106"
+        },
+        {
+          "ticId": "353475866",
+          "raDeg": 90.308465,
+          "decDeg": 34.773167,
+          "status": "NULL",
+          "runId": "run_sib12c2_e106"
+        },
+        {
+          "ticId": "357501308",
+          "raDeg": 229.838138,
+          "decDeg": 29.206174,
+          "status": "NULL",
+          "runId": "run_sib12c2_e106"
+        },
+        {
+          "ticId": "235683377",
+          "raDeg": 287.290805,
+          "decDeg": 74.172284,
+          "status": "NULL",
+          "runId": "run_sib12c2_e106"
+        },
+        {
+          "ticId": "16884216",
+          "raDeg": 232.863124,
+          "decDeg": 33.902033,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_vet_toi2023_e107"
         }
       ],
       "provenanceHashes": [
@@ -2342,9 +2410,19 @@
           "runId": "run_sib12b_e104",
           "pipelineVersion": "tess_sibling_scan_v1.py",
           "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
+        },
+        {
+          "runId": "run_sib12c2_e106",
+          "pipelineVersion": "tess_sibling_scan_v2.py",
+          "codeSha256": "a0f9a06817a34e0c1aea13cf4774a2dc10f8b597b6814338f653fdce1b883037"
+        },
+        {
+          "runId": "run_vet_toi2023_e107",
+          "pipelineVersion": "tess_deep_vet_v4.py",
+          "codeSha256": "15b93c6db6200c8498b3e9f5e334a0addb6d60f190577bf2403b1e526260b8cf"
         }
       ],
-      "highlight": "88 real TESS runs (479 targets, 1172 SPOC FITS): TOI-270 3/3 control, TOI-1158 EB veto, v1->v3 evolution, TIC 62020444 S105 TPF + S27 holdout."
+      "highlight": "90 real TESS runs (488 targets, 1218 SPOC FITS): TOI-270 3/3 control, TOI-1158 EB veto, v1->v3 evolution, TIC 62020444 S105 TPF + S27 holdout."
     },
     {
       "id": "bright-thrush",
@@ -2449,7 +2527,7 @@
       "replayRunId": "run_batch6a_e10",
       "latestRunId": "run_batch6a_e10",
       "latestTarget": "TIC 10863087 (M3V \u00b7 S97 Double-Length)",
-      "lastActiveUtc": "2026-12-06T06:00:41.884861+00:00",
+      "lastActiveUtc": "2026-12-06T06:19:04.201970+00:00",
       "skyCoords": [
         {
           "ticId": "155897369",
@@ -2546,7 +2624,7 @@
       "replayRunId": "run_dv62020444_e8",
       "latestRunId": "run_dv62020444_e8",
       "latestTarget": "TIC 62020444 (6-Sector TPF Deep Vet)",
-      "lastActiveUtc": "2026-12-06T06:00:41.884861+00:00",
+      "lastActiveUtc": "2026-12-06T06:19:04.201970+00:00",
       "skyCoords": [
         {
           "ticId": "62020444",
@@ -2598,7 +2676,7 @@
       "replayRunId": "run_batch7_e11",
       "latestRunId": "run_batch7_e11",
       "latestTarget": "TIC 60111044 (K3V \u00b7 1.02 R\u2295 Marginal)",
-      "lastActiveUtc": "2026-12-06T06:00:41.884861+00:00",
+      "lastActiveUtc": "2026-12-06T06:19:04.201970+00:00",
       "skyCoords": [
         {
           "ticId": "60111044",
@@ -2693,7 +2771,7 @@
       "replayRunId": "run_batch5a_e9",
       "latestRunId": "run_batch5a_e9",
       "latestTarget": "TIC 150359500 (42-Sector CVZ Rotator)",
-      "lastActiveUtc": "2026-12-06T06:00:41.884861+00:00",
+      "lastActiveUtc": "2026-12-06T06:19:04.201970+00:00",
       "skyCoords": [
         {
           "ticId": "231917352",
@@ -2791,7 +2869,7 @@
       "replayRunId": "run_t2c_fp1158_e4",
       "latestRunId": "run_t2c_fp1158_e4",
       "latestTarget": "TOI-1158.01 (12.81\u03c3 Odd/Even EB Control)",
-      "lastActiveUtc": "2026-12-06T06:00:41.884861+00:00",
+      "lastActiveUtc": "2026-12-06T06:19:04.201970+00:00",
       "skyCoords": [
         {
           "ticId": "379931600",

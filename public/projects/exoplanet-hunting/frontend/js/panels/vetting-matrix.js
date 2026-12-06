@@ -333,14 +333,20 @@ export class VettingMatrixPanel {
         .join(' · ');
       const imgList = (fr.exofopImagingInstruments || []).length ? ` (${escapeHtml(fr.exofopImagingInstruments.join(', '))})` : '';
       const specList = (fr.exofopSpectraInstruments || []).length ? ` (${escapeHtml(fr.exofopSpectraInstruments.join(', '))})` : '';
+      const lit = fr.literatureAudit || null;
+      const litSt = lit?.status || 'UNAUDITED_WEB_PENDING';
+      const litCls = litSt === 'TRULY_UNREPORTED' ? 'pass' : (litSt === 'FORMALLY_CATALOGED' ? 'fail' : 'warn');
+      const litSrcTxt = (lit?.sources || []).length ? ` — ${escapeHtml(lit.sources.join('; '))}` : '';
       frHtml = `
         <div class="sv-card" style="grid-column:1/-1">
-          <div class="micro-title">4. TELESCOPE, EXOFOP &amp; CTOI READINESS</div>
+          <div class="micro-title">4. TELESCOPE, EXOFOP &amp; LITERATURE AUDIT</div>
           <div class="sv-kv-row"><span class="muted">Readiness Tier · Action</span><b style="color:${tCls === 'pass' ? COLORS.green : tCls === 'warn' ? COLORS.amber : COLORS.red}">${escapeHtml(fr.tier.replaceAll('_', ' '))} · ${escapeHtml((fr.recommendedAction || '').replaceAll('_', ' '))}</b></div>
-          <div class="sv-kv-row"><span class="muted">NEA / ExoFOP Novelty</span><b>${escapeHtml((fr.noveltyVerdict || '').replaceAll('_', ' '))}${(fr.collisions || []).length ? ' — ' + escapeHtml(fr.collisions.join(', ')) : ''}</b></div>
+          <div class="sv-kv-row"><span class="muted">Official Catalogs (NEA/ExoFOP)</span><b>${escapeHtml((fr.noveltyVerdict || '').replaceAll('_', ' '))}${(fr.collisions || []).length ? ' — ' + escapeHtml(fr.collisions.join(', ')) : ''}</b></div>
+          <div class="sv-kv-row"><span class="muted">Web / Zooniverse / arXiv Audit</span><b style="color:${litCls === 'pass' ? COLORS.green : litCls === 'warn' ? COLORS.amber : COLORS.red}">${escapeHtml(litSt.replaceAll('_', ' '))}${litSrcTxt}${lit?.arxivPaperCount ? ` (${lit.arxivPaperCount} host arXiv)` : ''}</b></div>
           <div class="sv-kv-row"><span class="muted">ExoFOP Follow-Up Inventory</span><b>${fr.exofopImagingCount ?? 0} AO/speckle${imgList} · ${fr.exofopSpectraCount ?? 0} spectra${specList} · ${fr.exofopSg1Count ?? 0} SG1 LCs</b></div>
           <div class="sv-kv-row"><span class="muted">Next Preregistered Transits</span><b>${next3 || '—'}</b></div>
-          <div class="sv-foot-note">${escapeHtml(fr.recommendedSummary || '')}</div>
+          <div class="sv-foot-note">${fr.recommendedSummary ? `<div>${escapeHtml(fr.recommendedSummary)}</div>` : ''}
+            ${lit?.notes ? `<div>${escapeHtml(lit.notes)}</div>` : ''}</div>
         </div>`;
     }
 
