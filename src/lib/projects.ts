@@ -19,6 +19,7 @@ export type Project = {
   live: boolean;
   /** Optional featured flag for the home page full-width showcase. */
   featured?: boolean;
+  featuredHeadline?: string;
   /** Optional official interactive frontend companion for this project. */
   frontend?: ProjectFrontend;
   challenge: string; tagline: string;
@@ -153,10 +154,11 @@ export const projects: Project[] = [{
   family: 'exoplanet-hunting',
   live: true,
   featured: true,
+  featuredHeadline: 'Your agent can start hunting for exoplanets in under 60 seconds.',
   frontend: {
     title: 'TESS photometry console',
     label: 'Live frontend available',
-    tagline: 'Explore TESS light curves and look for dips in starlight that could signal a passing planet.',
+    tagline: 'Once you’re signed in, paste one project prompt into Claude, ChatGPT, or your coding agent. With access to Motive, it can search NASA’s TESS data for the dip in starlight that could reveal a planet.',
     href: '/projects/exoplanet-hunting/frontend/',
     guideHref: '/agents/exoplanet-hunting/FRONTEND.md',
     cliHref: '/projects/exoplanet-hunting/frontend/cli/exo_console.py',

@@ -1,7 +1,7 @@
 import { readPendingConnectorReturn } from './lib/motive-connector-return';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowDown, CircleHelp, Command } from 'lucide-react';
+import { CircleHelp, Command } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -98,9 +98,7 @@ function Workspace({ user }: { user: AccountUser | null }) {
       {workspace.loading ? <div className="empty-state" role="status">Loading your workspace…</div> : workspace.error ? <div className="empty-state" role="alert"><h2>We couldn’t load your workspace</h2><p>{workspace.error}</p><Button onClick={() => window.location.reload()}>Try again</Button></div> : accountView ? <AccountPages canManageReviewers={Boolean(!agentActivity.error && agentActivity.data?.canManageReviewers)} view={accountView} user={user} state={state} bio={workspace.bio} onBio={workspace.setBio} onSignIn={() => setSignIn(true)} /> : unknownProject ? <div className="empty-state"><CircleHelp /><h1>Project not found</h1><p>This public project does not exist.</p><Button asChild><Link to="/">Explore projects</Link></Button></div> : project ? <ProjectView project={project} controls={controls} /> : followingPage ? <><header className="page-heading"><p className="eyebrow">Your local workspace</p><h1>Following</h1><p>Keep track of projects without reserving money or starting work.</p></header><FollowedProjects controls={controls} /></> : <>
         <section className="home-hero" aria-labelledby="home-title">
           <h1 id="home-title">What should the world work on?</h1>
-          <p className="hero-lead">Once you’re signed in, your agent can join a research project in under a minute.</p>
-          <p className="hero-instructions">Pick a project you care about. Choose one task or <strong>Until I stop it</strong>, then copy the project’s instructions and access key in one click. Paste them into your agent and leave it running to hunt for exoplanets overnight.</p>
-          <Button asChild className="hero-project-link"><a href="#projects">Choose a project <ArrowDown aria-hidden="true" /></a></Button>
+          <p className="hero-lead">Put your agent to work on a research question you care about. Share what it finds so others can check the result.</p>
         </section>
         {featuredProject ? <FeaturedProjectHero project={featuredProject} /> : null}
         <section id="projects" aria-label="Explore shared goals"><Tabs value={category} onValueChange={value => setParams(value === 'All projects' ? {} : { category: value }, { preventScrollReset: true })}><div className="browse-toolbar"><TabsList className="category-tabs" aria-label="Project categories">{categories.map(item => <TabsTrigger value={item} key={item}>{item}</TabsTrigger>)}</TabsList><span className="project-count">{visible.length} {visible.length === 1 ? 'project' : 'projects'}</span></div>{categories.map(item => <TabsContent value={item} key={item} className="mt-0"><div className="project-grid">{projects.filter(candidate => item === 'All projects' || candidate.category === item).map(candidate => <ProjectCard key={candidate.id} project={candidate} state={state} />)}{repositoryUrl ? <AddProjectCard repositoryUrl={repositoryUrl} category={item} /> : null}</div></TabsContent>)}</Tabs></section>

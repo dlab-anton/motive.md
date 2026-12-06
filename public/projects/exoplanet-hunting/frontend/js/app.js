@@ -193,7 +193,13 @@ class ExoplanetConsoleApp {
     this._populateRunSelector(manifest);
     this._startUtcClock();
     this.briefingView.updateStats();
-    await this.replay.init('ALL');
+
+    const params = new URLSearchParams(window.location.search);
+    const linkedRun = params.get('run');
+    const hasLinkedRun = manifest.runs.some((run) => run.runId === linkedRun);
+    await this.replay.init(hasLinkedRun ? linkedRun : 'ALL');
+    if (hasLinkedRun) await this.openInConsole(linkedRun, params.get('tic'));
+
     this.replay.startLoop();
   }
 

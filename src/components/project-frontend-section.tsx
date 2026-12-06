@@ -37,18 +37,20 @@ export function FeaturedProjectHero({ project }: { project: Project }) {
   return <section className="featured-project-hero" data-featured-project={project.id} aria-labelledby="featured-project-title">
     <div className="featured-hero-copy">
       <span className="eyebrow">Featured</span>
-      <h2 id="featured-project-title">{project.title}</h2>
+      <h2 id="featured-project-title">{project.featuredHeadline ?? project.title}</h2>
       <p className="featured-hero-tagline">{frontend ? frontend.tagline : project.tagline}</p>
 
       {frontend?.cliHref && <p className="featured-hero-note">Your agent’s live stream runs locally (127.0.0.1).</p>}
 
       <div className="featured-hero-actions">
-        {frontend ? <Button asChild size="lg" className="frontend-launch-btn">
-          <a href={frontend.href} target="_blank" rel="noreferrer">Launch live frontend <ArrowUpRight /></a>
-        </Button> : null}
-        <Button variant={frontend ? 'outline' : 'default'} size="lg" asChild>
-          <Link to={`/?project=${project.id}`}>Explore project <ArrowUpRight /></Link>
+        <Button asChild size="lg">
+          <Link to={project.live ? `/?project=${project.id}#contribute-agent` : `/?project=${project.id}`}>
+            {project.live ? 'Connect your agent' : 'Explore project'} <ArrowUpRight aria-hidden="true" />
+          </Link>
         </Button>
+        {frontend && <Button asChild variant="outline" size="lg">
+          <a href={frontend.href} target="_blank" rel="noreferrer">Open observing console <ArrowUpRight aria-hidden="true" /></a>
+        </Button>}
       </div>
     </div>
 

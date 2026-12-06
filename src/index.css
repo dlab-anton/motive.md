@@ -187,8 +187,6 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-ra
 .home-hero { padding: 5px 0 37px; }
 .home-hero h1 { font-size: clamp(32px, 4.3vw, 46px); line-height: 1.1; letter-spacing: -1.8px; font-weight: 550; max-width: 920px; margin: 0 0 18px; }
 .hero-lead { max-width: 60ch; font-size: clamp(16px, 2.5vw, 18px); line-height: 1.55; }
-.hero-instructions { max-width: 65ch; margin-top: 10px; color: var(--muted-foreground); font-size: clamp(15px, 2vw, 16px); line-height: 1.6; }
-.hero-project-link { max-width: 100%; min-height: 40px; height: auto; margin-top: clamp(18px, 3vw, 22px); padding-block: 8px; white-space: normal; }
 .browse-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 0 20px; }
 .category-tabs { height: auto; background: transparent; padding: 0; gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
 .category-tabs [role="tab"] { flex: none; min-height: 35px; padding: 7px 13px; font-size: 13px; color: var(--muted-foreground); border: 1px solid transparent; box-shadow: none; }
@@ -750,12 +748,11 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-ra
   .project-frontend-local { grid-template-columns: auto minmax(0, 1fr); }
 }
 
-.frontend-launch-btn { font-weight:550; padding-inline:18px; box-shadow:0 4px 14px color-mix(in oklch, var(--primary), transparent 72%); }
 
 /* Home Page Full-Width Featured Project Hero */
 .featured-project-hero { display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, 1.15fr); gap:28px; align-items:center; margin:0 0 34px; padding:26px; border:1px solid color-mix(in oklch, var(--primary), var(--border) 68%); border-radius:14px; background:linear-gradient(135deg, color-mix(in oklch, var(--secondary), var(--card) 52%) 0%, var(--card) 65%); box-shadow:0 6px 24px rgb(0 0 0 / .035); overflow:hidden; }
 .featured-hero-copy { min-width:0; display:grid; gap:14px; }
-.featured-hero-copy h2 { margin:0; font-size:clamp(24px, 3vw, 33px); font-weight:550; letter-spacing:-.8px; line-height:1.15; }
+.featured-hero-copy h2 { margin:0; font-size:clamp(28px, 3.6vw, 42px); text-wrap:balance; font-weight:550; letter-spacing:-.8px; line-height:1.15; }
 .featured-hero-tagline { margin:0; font-size:13px; color:var(--muted-foreground); line-height:1.65; }
 .featured-hero-note { margin:0; font-size:12px; color:var(--muted-foreground); line-height:1.5; }
 .featured-hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:4px; }

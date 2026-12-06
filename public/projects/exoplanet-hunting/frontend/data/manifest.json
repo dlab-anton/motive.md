@@ -24,7 +24,8 @@
         "control",
         "multi-planet",
         "super-earth"
-      ]
+      ],
+      "sharePath": "r/run_t1_toi270/"
     },
     {
       "runId": "run_t2c_fp1158_e4",
@@ -44,7 +45,8 @@
         "control",
         "eclipsing-binary",
         "false-positive"
-      ]
+      ],
+      "sharePath": "r/run_t2c_fp1158_e4/"
     },
     {
       "runId": "run_batch1a_e5",
@@ -66,7 +68,8 @@
         "cohort",
         "orbit-ramps",
         "v1-lesson"
-      ]
+      ],
+      "sharePath": "r/run_batch1a_e5/"
     },
     {
       "runId": "run_batch3a_e6",
@@ -88,7 +91,8 @@
         "cohort",
         "fast-rotator",
         "v2-lesson"
-      ]
+      ],
+      "sharePath": "r/run_batch3a_e6/"
     },
     {
       "runId": "run_batch3b_e7",
@@ -109,7 +113,8 @@
         "cohort",
         "v3-clean",
         "sub-earth"
-      ]
+      ],
+      "sharePath": "r/run_batch3b_e7/"
     },
     {
       "runId": "run_dv62020444_e8",
@@ -129,7 +134,8 @@
         "deep-vet",
         "tpf-diff",
         "holdout-fail"
-      ]
+      ],
+      "sharePath": "r/run_dv62020444_e8/"
     },
     {
       "runId": "run_batch5a_e9",
@@ -150,7 +156,8 @@
         "cohort",
         "s95-109",
         "v3-vetoes"
-      ]
+      ],
+      "sharePath": "r/run_batch5a_e9/"
     },
     {
       "runId": "run_batch6a_e10",
@@ -172,7 +179,8 @@
         "cohort",
         "veto-leak",
         "double-sector"
-      ]
+      ],
+      "sharePath": "r/run_batch6a_e10/"
     },
     {
       "runId": "run_batch7_e11",
@@ -194,7 +202,8 @@
         "cohort",
         "k-dwarf",
         "earth-size"
-      ]
+      ],
+      "sharePath": "r/run_batch7_e11/"
     },
     {
       "runId": "run_batch8a_e12",
@@ -216,7 +225,8 @@
         "cohort",
         "k-dwarf",
         "timeout-edge"
-      ]
+      ],
+      "sharePath": "r/run_batch8a_e12/"
     },
     {
       "runId": "run_sib1a2_e14",
@@ -239,7 +249,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib1a2_e14/"
     },
     {
       "runId": "run_sib1b_e15",
@@ -261,7 +272,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib1b_e15/"
     },
     {
       "runId": "run_sib1c_e16",
@@ -283,7 +295,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib1c_e16/"
     },
     {
       "runId": "run_sib2a_e17",
@@ -305,7 +318,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib2a_e17/"
     },
     {
       "runId": "run_vet_tic117799904_v2_e18",
@@ -326,7 +340,8 @@
         "tpf-diff",
         "loso-holdout",
         "candidate"
-      ]
+      ],
+      "sharePath": "r/run_vet_tic117799904_v2_e18/"
     },
     {
       "runId": "run_sib2b_e19",
@@ -347,7 +362,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib2b_e19/"
     },
     {
       "runId": "run_sib2c_e20",
@@ -369,7 +385,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib2c_e20/"
     },
     {
       "runId": "run_sib3a_e21",
@@ -393,7 +410,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib3a_e21/"
     },
     {
       "runId": "run_vet_tic304142124_v2_e22",
@@ -413,7 +431,8 @@
         "deep-vet",
         "tpf-diff",
         "loso-holdout"
-      ]
+      ],
+      "sharePath": "r/run_vet_tic304142124_v2_e22/"
     },
     {
       "runId": "run_sib3b_e23",
@@ -436,7 +455,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib3b_e23/"
     },
     {
       "runId": "run_sib4a_e24",
@@ -459,7 +479,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib4a_e24/"
     },
     {
       "runId": "run_vet_tic420529106_p21d94_e25",
@@ -480,7 +501,8 @@
         "tpf-diff",
         "loso-holdout",
         "candidate"
-      ]
+      ],
+      "sharePath": "r/run_vet_tic420529106_p21d94_e25/"
     },
     {
       "runId": "run_holdout_tic420529106_ffi_e26",
@@ -500,7 +522,8 @@
         "holdout",
         "ffi",
         "7yr-baseline"
-      ]
+      ],
+      "sharePath": "r/run_holdout_tic420529106_ffi_e26/"
     },
     {
       "runId": "run_sib4b_e27",
@@ -520,7 +543,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib4b_e27/"
     },
     {
       "runId": "run_sib3c_e28",
@@ -542,7 +566,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib3c_e28/"
     },
     {
       "runId": "run_sib5a_e29",
@@ -565,7 +590,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib5a_e29/"
     },
     {
       "runId": "run_vet_tic359271092_v2_e30",
@@ -586,7 +612,8 @@
         "tpf-diff",
         "loso-holdout",
         "candidate"
-      ]
+      ],
+      "sharePath": "r/run_vet_tic359271092_v2_e30/"
     },
     {
       "runId": "run_sib5b_e31",
@@ -608,7 +635,8 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib5b_e31/"
     },
     {
       "runId": "run_vet_tic240968774_v3_e32",
@@ -629,7 +657,8 @@
         "tpf-diff",
         "loso-holdout",
         "candidate"
-      ]
+      ],
+      "sharePath": "r/run_vet_tic240968774_v3_e32/"
     },
     {
       "runId": "run_sib5c_e33",
@@ -650,7 +679,60 @@
         "sibling",
         "known-masked",
         "multi-planet"
-      ]
+      ],
+      "sharePath": "r/run_sib5c_e33/"
     }
-  ]
+  ],
+  "discoverySlugs": {
+    "10863087": {
+      "slug": "tic-10863087",
+      "runId": "run_batch6a_e10",
+      "path": "r/tic-10863087/"
+    },
+    "181015118": {
+      "slug": "tic-181015118",
+      "runId": "run_batch3a_e6",
+      "path": "r/tic-181015118/"
+    },
+    "62020444": {
+      "slug": "tic-62020444",
+      "runId": "run_dv62020444_e8",
+      "path": "r/tic-62020444/"
+    },
+    "379931600": {
+      "slug": "toi-1158",
+      "runId": "run_t2c_fp1158_e4",
+      "path": "r/toi-1158/"
+    },
+    "240968774": {
+      "slug": "toi-1467",
+      "runId": "run_vet_tic240968774_v3_e32",
+      "path": "r/toi-1467/"
+    },
+    "304142124": {
+      "slug": "toi-1793",
+      "runId": "run_vet_tic304142124_v2_e22",
+      "path": "r/toi-1793/"
+    },
+    "117799904": {
+      "slug": "toi-2457",
+      "runId": "run_vet_tic117799904_v2_e18",
+      "path": "r/toi-2457/"
+    },
+    "259377017": {
+      "slug": "toi-270",
+      "runId": "run_t1_toi270",
+      "path": "r/toi-270/"
+    },
+    "420529106": {
+      "slug": "toi-6558",
+      "runId": "run_holdout_tic420529106_ffi_e26",
+      "path": "r/toi-6558/"
+    },
+    "359271092": {
+      "slug": "toi-741",
+      "runId": "run_vet_tic359271092_v2_e30",
+      "path": "r/toi-741/"
+    }
+  }
 }
