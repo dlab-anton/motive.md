@@ -1,10 +1,10 @@
 {
   "format": "exo.replay-manifest.v1",
   "title": "Exoplanet.md",
-  "generatedUtc": "2026-12-05T15:06:47.498173+00:00",
+  "generatedUtc": "2026-12-06T06:00:41.884861+00:00",
   "project": "exoplanet-hunting",
-  "totalRuns": 30,
-  "totalTargets": 176,
+  "totalRuns": 88,
+  "totalTargets": 479,
   "runs": [
     {
       "runId": "run_t1_toi270",
@@ -16,7 +16,12 @@
       "utc": "2026-12-05T05:24:37.143270+00:00",
       "targetCount": 1,
       "counts": {
-        "CANDIDATE": 1
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
       },
       "highlight": "3/3 confirmed planets recovered (5.66d, 11.38d, 3.36d 848ppm super-Earth)",
       "file": "data/runs/run_t1_toi270.json",
@@ -37,7 +42,12 @@
       "utc": "2026-12-05T08:08:18.815059+00:00",
       "targetCount": 1,
       "counts": {
-        "FALSE_POSITIVE": 1
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "2.93d EB auto-rejected at 12.81\u03c3 odd/even mismatch (4363 vs 4911 ppm); S55/S78 DV skipped",
       "file": "data/runs/run_t2c_fp1158_e4.json",
@@ -58,9 +68,12 @@
       "utc": "2026-12-05T08:17:36.159719+00:00",
       "targetCount": 8,
       "counts": {
-        "FALSE_POSITIVE": 5,
+        "PROMISING": 0,
         "MARGINAL": 2,
-        "NULL": 1
+        "FALSE_POSITIVE": 5,
+        "NULL": 1,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Exposed 13.7d PDC orbit-edge ramps (TIC 372795449 SAP=0.02, TIC 77612635 cen=285\u03c3) -> v2 upgrade",
       "file": "data/runs/run_batch1a_e5.json",
@@ -81,9 +94,12 @@
       "utc": "2026-12-05T08:30:07.542816+00:00",
       "targetCount": 8,
       "counts": {
-        "NULL": 5,
+        "PROMISING": 1,
+        "MARGINAL": 0,
         "FALSE_POSITIVE": 2,
-        "PROMISING": 1
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Zero orbit ramps; TIC 181015118 (0.93d rotator, -35.1\u03c3 crest) fooled v2 -> drove v3 pre-whitening",
       "file": "data/runs/run_batch3a_e6.json",
@@ -104,8 +120,12 @@
       "utc": "2026-12-05T08:43:48.324897+00:00",
       "targetCount": 8,
       "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 0,
         "NULL": 7,
-        "MARGINAL": 1
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "v3 yields 0 FPs, 7 clean NULLs, and TIC 62020444 (5.91 pc M4.5V) 318ppm (~0.41 R\u2295) marginal",
       "file": "data/runs/run_batch3b_e7.json",
@@ -126,6 +146,11 @@
       "utc": "2026-12-05T08:47:20.117458+00:00",
       "targetCount": 1,
       "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
         "INCONCLUSIVE": 1
       },
       "highlight": "Fit-blind S27 holdout FAILS (-0.79\u03c3, -34.6 ppm) + S105 11\u00d711 TPF diff -> honest INCONCLUSIVE",
@@ -147,8 +172,12 @@
       "utc": "2026-12-05T08:58:34.253869+00:00",
       "targetCount": 8,
       "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 4,
         "NULL": 4,
-        "FALSE_POSITIVE": 4
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "4 NULL + 4 FP: rotP pre-white (TIC 150359500 42-sec CVZ), FLAT (22.3\u03c3), anti-SEC (-4.38\u03c3)",
       "file": "data/runs/run_batch5a_e9.json",
@@ -169,9 +198,12 @@
       "utc": "2026-12-05T09:08:37.875412+00:00",
       "targetCount": 8,
       "counts": {
-        "NULL": 3,
+        "PROMISING": 1,
+        "MARGINAL": 0,
         "FALSE_POSITIVE": 4,
-        "PROMISING": 1
+        "NULL": 3,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "TIC 10863087 PROMISING (0.93d, 1733ppm) exposes sub-threshold leak (SEC 13.5\u03c3, FLAT 24\u03c3, 2.5\u00d7 T14)",
       "file": "data/runs/run_batch6a_e10.json",
@@ -192,9 +224,12 @@
       "utc": "2026-12-05T09:16:59.532415+00:00",
       "targetCount": 7,
       "counts": {
+        "PROMISING": 0,
         "MARGINAL": 1,
+        "FALSE_POSITIVE": 3,
         "NULL": 3,
-        "FALSE_POSITIVE": 3
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "TIC 60111044 MARGINAL (9.05d, 205ppm ~1.02 R\u2295); TIC 234299476 caught by SAP=0.02; TIC 178288068 SDE gate",
       "file": "data/runs/run_batch7_e11.json",
@@ -215,9 +250,12 @@
       "utc": "2026-12-05T09:36:59.089013+00:00",
       "targetCount": 8,
       "counts": {
-        "NULL": 6,
+        "PROMISING": 0,
+        "MARGINAL": 0,
         "FALSE_POSITIVE": 1,
-        "ERROR": 1
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
       },
       "highlight": "6 NULL + TIC 129712515 FP + real 600s MAST timeout resilience on TIC 183563706",
       "file": "data/runs/run_batch8a_e12.json",
@@ -238,10 +276,12 @@
       "utc": "2026-12-05T10:19:04.421375+00:00",
       "targetCount": 8,
       "counts": {
-        "NULL": 4,
+        "PROMISING": 0,
         "MARGINAL": 1,
-        "ERROR": 2,
-        "FALSE_POSITIVE": 1
+        "FALSE_POSITIVE": 1,
+        "NULL": 4,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 2
       },
       "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=1. Top TIC 262689575 (MARGINAL).",
       "file": "data/runs/run_sib1a2_e14.json",
@@ -262,9 +302,12 @@
       "utc": "2026-12-05T10:31:05.059226+00:00",
       "targetCount": 8,
       "counts": {
-        "NULL": 5,
+        "PROMISING": 0,
+        "MARGINAL": 1,
         "FALSE_POSITIVE": 2,
-        "MARGINAL": 1
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=2. Top TIC 362249359 (MARGINAL).",
       "file": "data/runs/run_sib1b_e15.json",
@@ -285,9 +328,12 @@
       "utc": "2026-12-05T10:42:11.025681+00:00",
       "targetCount": 8,
       "counts": {
-        "NULL": 6,
+        "PROMISING": 0,
+        "MARGINAL": 0,
         "FALSE_POSITIVE": 1,
-        "ERROR": 1
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
       },
       "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 381897917 (FALSE_POSITIVE).",
       "file": "data/runs/run_sib1c_e16.json",
@@ -308,9 +354,12 @@
       "utc": "2026-12-05T10:52:12.488952+00:00",
       "targetCount": 8,
       "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
         "NULL": 6,
-        "ERROR": 1,
-        "PROMISING": 1
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
       },
       "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=0. Top TIC 117799904 (PROMISING).",
       "file": "data/runs/run_sib2a_e17.json",
@@ -331,7 +380,12 @@
       "utc": "2026-12-05T11:04:39.172033+00:00",
       "targetCount": 1,
       "counts": {
-        "CANDIDATE": 1
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Deep vet TIC 117799904 S[32, 98, 106, 109]: P=3.291097+/-0.000006d, dep=480.9+/-42.45ppm (PDCSAP SNR=11.33, SAP SNR=10.3), OE=pass, sec=pass, TPF=pass (4/4), nov=True -> candidate.",
       "file": "data/runs/run_vet_tic117799904_v2_e18.json",
@@ -353,8 +407,12 @@
       "utc": "2026-12-05T11:17:55.537408+00:00",
       "targetCount": 8,
       "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 0,
         "NULL": 7,
-        "MARGINAL": 1
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=0. Top TIC 179985715 (MARGINAL).",
       "file": "data/runs/run_sib2b_e19.json",
@@ -375,9 +433,12 @@
       "utc": "2026-12-05T11:33:45.569248+00:00",
       "targetCount": 8,
       "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
         "NULL": 6,
-        "ERROR": 1,
-        "FALSE_POSITIVE": 1
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
       },
       "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 439456714 (FALSE_POSITIVE).",
       "file": "data/runs/run_sib2c_e20.json",
@@ -398,11 +459,12 @@
       "utc": "2026-12-05T12:26:41.648359+00:00",
       "targetCount": 8,
       "counts": {
-        "KNOWN_ALIAS": 1,
-        "FALSE_POSITIVE": 3,
         "PROMISING": 1,
-        "NULL": 2,
-        "ERROR": 1
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 3,
+        "NULL": 3,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
       },
       "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=3. Top TIC 304142124 (PROMISING).",
       "file": "data/runs/run_sib3a_e21.json",
@@ -423,6 +485,11 @@
       "utc": "2026-12-05T12:35:42.095224+00:00",
       "targetCount": 1,
       "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
         "INCONCLUSIVE": 1
       },
       "highlight": "Deep vet TIC 304142124 S[10, 37, 63, 64, 90, 99]: P=0.529167+/-0.000001d, dep=37.69+/-2.91ppm (PDCSAP SNR=12.96, SAP SNR=13.35), OE=pass, sec=pass, TPF=pass (3/6), nov=False -> inconclusive.",
@@ -444,10 +511,12 @@
       "utc": "2026-12-05T12:58:27.585755+00:00",
       "targetCount": 8,
       "counts": {
-        "NULL": 2,
-        "FALSE_POSITIVE": 3,
+        "PROMISING": 0,
         "MARGINAL": 1,
-        "ERROR": 2
+        "FALSE_POSITIVE": 3,
+        "NULL": 2,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 2
       },
       "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=3. Top TIC 167719618 (MARGINAL).",
       "file": "data/runs/run_sib3b_e23.json",
@@ -468,10 +537,12 @@
       "utc": "2026-12-05T13:10:59.649229+00:00",
       "targetCount": 8,
       "counts": {
-        "NULL": 5,
         "PROMISING": 1,
-        "ERROR": 1,
-        "FALSE_POSITIVE": 1
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
       },
       "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=1. Top TIC 420529106 (PROMISING).",
       "file": "data/runs/run_sib4a_e24.json",
@@ -492,7 +563,12 @@
       "utc": "2026-12-05T13:14:29.492186+00:00",
       "targetCount": 1,
       "counts": {
-        "CANDIDATE": 1
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Deep vet TIC 420529106 S[99, 101, 102]: P=21.953336+/-0.001229d, dep=865.43+/-67.02ppm (PDCSAP SNR=12.91, SAP SNR=13.28), OE=pass, sec=pass, TPF=pass (2/3), nov=True -> candidate.",
       "file": "data/runs/run_vet_tic420529106_p21d94_e25.json",
@@ -514,6 +590,11 @@
       "utc": "2026-12-05T13:27:47.916285+00:00",
       "targetCount": 1,
       "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
         "INCONCLUSIVE": 1
       },
       "highlight": "Fit-blind holdout TIC 420529106 S[11, 38, 65]: TESS-SPOC SNR=6.86 (dep=745.32ppm, P=21.9581d), QLP SNR=2.38; 7-yr P=21.958360+/-0.000312d, dep=839.86+/-58.56ppm (PDC SNR=14.34, SAP SNR=13.28) -> inconclusive.",
@@ -535,7 +616,12 @@
       "utc": "2026-12-05T13:44:47.854288+00:00",
       "targetCount": 8,
       "counts": {
-        "NULL": 8
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 8,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=0. Top TIC 166145361 (NULL).",
       "file": "data/runs/run_sib4b_e27.json",
@@ -556,9 +642,12 @@
       "utc": "2026-12-05T13:59:20.600834+00:00",
       "targetCount": 8,
       "counts": {
+        "PROMISING": 0,
         "MARGINAL": 2,
+        "FALSE_POSITIVE": 2,
         "NULL": 4,
-        "FALSE_POSITIVE": 2
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Sibling scan (8 hosts): PROM=0, MARG=2, FP=2. Top TIC 64071894 (MARGINAL).",
       "file": "data/runs/run_sib3c_e28.json",
@@ -580,9 +669,11 @@
       "targetCount": 8,
       "counts": {
         "PROMISING": 1,
-        "NULL": 4,
+        "MARGINAL": 0,
         "FALSE_POSITIVE": 2,
-        "ERROR": 1
+        "NULL": 4,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
       },
       "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=2. Top TIC 359271092 (PROMISING).",
       "file": "data/runs/run_sib5a_e29.json",
@@ -603,7 +694,12 @@
       "utc": "2026-12-05T14:16:52.697029+00:00",
       "targetCount": 1,
       "counts": {
-        "FALSE_POSITIVE": 1
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Deep vet TIC 359271092 S[10, 36, 37, 62, 64, 89]: P=14.195129+/-0.000143d, dep=284.73+/-25.33ppm (PDCSAP SNR=11.24, SAP SNR=12.36), OE=pass, sec=pass, TPF=pass (3/6), nov=True -> candidate.",
       "file": "data/runs/run_vet_tic359271092_v2_e30.json",
@@ -625,9 +721,12 @@
       "utc": "2026-12-05T14:33:11.236803+00:00",
       "targetCount": 8,
       "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
         "FALSE_POSITIVE": 1,
         "NULL": 6,
-        "PROMISING": 1
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=1. Top TIC 240968774 (PROMISING).",
       "file": "data/runs/run_sib5b_e31.json",
@@ -648,7 +747,12 @@
       "utc": "2026-12-05T14:39:17.858794+00:00",
       "targetCount": 1,
       "counts": {
-        "CANDIDATE": 1
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Vet v3 TIC 240968774 S[17, 18, 58, 85]: P=3.154135+/-0.000003d, dep=567.97+/-53.95ppm (PDC=10.53, SAP=9.31), OE=pass, LOSO=4/4, TPF=pass (3/4), nov=True -> candidate.",
       "file": "data/runs/run_vet_tic240968774_v3_e32.json",
@@ -670,8 +774,12 @@
       "utc": "2026-12-05T14:54:08.140389+00:00",
       "targetCount": 8,
       "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
         "NULL": 7,
-        "FALSE_POSITIVE": 1
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
       },
       "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 443823169 (FALSE_POSITIVE).",
       "file": "data/runs/run_sib5c_e33.json",
@@ -681,6 +789,1530 @@
         "multi-planet"
       ],
       "sharePath": "r/run_sib5c_e33/"
+    },
+    {
+      "runId": "run_sib5d_e34",
+      "order": 31,
+      "title": "TASK 31 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB5D_E34",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T15:09:37.961964+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 336128819 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib5d_e34.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib5d_e34/"
+    },
+    {
+      "runId": "run_sib6a_e35",
+      "order": 32,
+      "title": "TASK 32 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB6A_E35",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T15:26:50.499003+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 2,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=2. Top TIC 201248411 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib6a_e35.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib6a_e35/"
+    },
+    {
+      "runId": "run_sib6b_e36",
+      "order": 33,
+      "title": "TASK 33 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB6B_E36",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T15:43:22.276750+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 2,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=2, MARG=0, FP=0. Top TIC 178284730 (PROMISING).",
+      "file": "data/runs/run_sib6b_e36.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib6b_e36/"
+    },
+    {
+      "runId": "run_vet_toi6699_e38",
+      "order": 34,
+      "title": "TASK 34 \u00b7 DEEP VET (v3) \u00b7 TIC 341405597 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 341405597",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T16:05:03.940686+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 341405597 S[13, 94, 101, 102, 103, 104]: P=6.461521+/-0.000061d, dep=463.89+/-35.23ppm (PDC=13.17, SAP=7.94), OE=fail, LOSO=3/6, TPF=pass (5/6), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi6699_e38.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi6699_e38/"
+    },
+    {
+      "runId": "run_vet_toi418_e40",
+      "order": 35,
+      "title": "TASK 35 \u00b7 DEEP VET (v3) \u00b7 TIC 178284730 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 178284730",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T16:16:19.444754+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 178284730 S[5, 31, 106, 107, 108, 109]: P=21.344264+/-0.000093d, dep=2226.39+/-90.21ppm (PDC=24.68, SAP=-1.63), OE=fail, LOSO=0/6, TPF=pass (3/6), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi418_e40.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi418_e40/"
+    },
+    {
+      "runId": "run_sib6c_e42",
+      "order": 36,
+      "title": "TASK 36 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB6C_E42",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T16:37:21.166395+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=1. Top TIC 28116365 (MARGINAL).",
+      "file": "data/runs/run_sib6c_e42.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib6c_e42/"
+    },
+    {
+      "runId": "run_vet_toi4297_e44",
+      "order": 37,
+      "title": "TASK 37 \u00b7 DEEP VET (v3) \u00b7 TIC 28116365 (INCONCLUSIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 28116365",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T16:45:17.565155+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Vet v3 TIC 28116365 S[3, 30, 107, 108]: P=13.856608+/-0.000021d, dep=None+/-Noneppm (PDC=0.0, SAP=0.0), OE=inconclusive, LOSO=0/4, TPF=inconclusive (0/4), nov=True -> inconclusive.",
+      "file": "data/runs/run_vet_toi4297_e44.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout"
+      ],
+      "sharePath": "r/run_vet_toi4297_e44/"
+    },
+    {
+      "runId": "run_sib6d_e46",
+      "order": 38,
+      "title": "TASK 38 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB6D_E46",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T17:01:19.439109+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 7,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 316769613 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib6d_e46.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib6d_e46/"
+    },
+    {
+      "runId": "run_sib7a_e48",
+      "order": 39,
+      "title": "TASK 39 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB7A_E48",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T17:21:17.382644+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=1. Top TIC 77175217 (PROMISING).",
+      "file": "data/runs/run_sib7a_e48.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib7a_e48/"
+    },
+    {
+      "runId": "run_vet_toi4328_e50",
+      "order": 40,
+      "title": "TASK 40 \u00b7 DEEP VET (v3) \u00b7 TIC 77175217 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 77175217",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T17:35:42.748830+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 77175217 S[31, 32, 98, 106, 107, 108]: P=14.557928+/-0.002152d, dep=140.86+/-21.76ppm (PDC=6.47, SAP=5.68), OE=fail, LOSO=0/6, TPF=pass (4/6), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi4328_e50.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi4328_e50/"
+    },
+    {
+      "runId": "run_sib7b_e52",
+      "order": 41,
+      "title": "TASK 41 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB7B_E52",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T17:58:25.392253+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=1. Top TIC 4070275 (MARGINAL).",
+      "file": "data/runs/run_sib7b_e52.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib7b_e52/"
+    },
+    {
+      "runId": "run_sib7c_e54",
+      "order": 42,
+      "title": "TASK 42 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB7C_E54",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T18:23:00.533482+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 0,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=1, FP=0. Top TIC 38584799 (PROMISING).",
+      "file": "data/runs/run_sib7c_e54.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib7c_e54/"
+    },
+    {
+      "runId": "run_vet_toi6633_e57",
+      "order": 43,
+      "title": "TASK 43 \u00b7 DEEP VET (v3) \u00b7 TIC 38584799 (INCONCLUSIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 38584799",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T19:39:25.590879+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Vet v3 TIC 38584799 S[90, 93, 94, 95, 97, 98]: P=17.129664+/-0.000893d, dep=1284.69+/-117.33ppm (PDC=10.95, SAP=11.41), OE=pass, LOSO=1/6, TPF=pass (4/6), nov=False -> inconclusive.",
+      "file": "data/runs/run_vet_toi6633_e57.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout"
+      ],
+      "sharePath": "r/run_vet_toi6633_e57/"
+    },
+    {
+      "runId": "run_sib7d_e58",
+      "order": 44,
+      "title": "TASK 44 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB7D_E58",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T19:58:35.914633+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 3,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=3. Top TIC 220479565 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib7d_e58.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib7d_e58/"
+    },
+    {
+      "runId": "run_sib8a_e59",
+      "order": 45,
+      "title": "TASK 45 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB8A_E59",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T20:15:51.911199+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 7,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 107018378 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib8a_e59.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib8a_e59/"
+    },
+    {
+      "runId": "run_sib8b_e60",
+      "order": 46,
+      "title": "TASK 46 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB8B_E60",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T20:29:51.232248+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 3,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=3. Top TIC 425561347 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib8b_e60.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib8b_e60/"
+    },
+    {
+      "runId": "run_sib8c_e61",
+      "order": 47,
+      "title": "TASK 47 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB8C_E61",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T20:44:20.914710+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 3,
+        "FALSE_POSITIVE": 1,
+        "NULL": 4,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=3, FP=1. Top TIC 237920046 (MARGINAL).",
+      "file": "data/runs/run_sib8c_e61.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib8c_e61/"
+    },
+    {
+      "runId": "run_vet_toi2453_e62",
+      "order": 48,
+      "title": "TASK 48 \u00b7 DEEP VET (v3) \u00b7 TIC 59128183 (CANDIDATE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 59128183",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T20:50:40.578119+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 59128183 S[5, 32, 71, 98]: P=12.174316+/-0.000010d, dep=2193.34+/-269.84ppm (PDC=8.13, SAP=7.93), OE=pass, LOSO=3/4, TPF=pass (4/4), nov=True -> candidate.",
+      "file": "data/runs/run_vet_toi2453_e62.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "candidate"
+      ],
+      "sharePath": "r/run_vet_toi2453_e62/"
+    },
+    {
+      "runId": "run_holdout_toi2453_ffi_e63",
+      "order": 49,
+      "title": "TASK 49 \u00b7 7-YR FFI HOLDOUT \u00b7 TIC 59128183",
+      "subtitle": "Fit-blind archival FFI holdout S[43, 44] vs S[5, 32, 71, 98] \u00b7 TIC 59128183",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_ffi_holdout_v1.py",
+      "utc": "2026-12-05T20:55:43.788828+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Fit-blind holdout TIC 59128183 S[43, 44]: TESS-SPOC SNR=3.24 (dep=1350.11ppm, P=12.174127d), QLP SNR=0.86; 7-yr P=12.174347+/-0.000017d, dep=1929.33+/-229.57ppm (PDC SNR=8.4, SAP SNR=8.2) -> inconclusive.",
+      "file": "data/runs/run_holdout_toi2453_ffi_e63.json",
+      "tags": [
+        "holdout",
+        "ffi",
+        "7yr-baseline"
+      ],
+      "sharePath": "r/run_holdout_toi2453_ffi_e63/"
+    },
+    {
+      "runId": "run_vet_toi5526_e64",
+      "order": 50,
+      "title": "TASK 50 \u00b7 DEEP VET (v3) \u00b7 TIC 335540507 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 335540507",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T21:01:40.806731+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 335540507 S[36, 46, 63, 90, 91]: P=21.053819+/-0.000079d, dep=800.02+/-90.73ppm (PDC=8.82, SAP=12.2), OE=fail, LOSO=1/5, TPF=pass (4/5), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi5526_e64.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi5526_e64/"
+    },
+    {
+      "runId": "run_sib8d_e65",
+      "order": 51,
+      "title": "TASK 51 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB8D_E65",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T21:15:43.931193+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 7,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=0. Top TIC 434260570 (PROMISING).",
+      "file": "data/runs/run_sib8d_e65.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib8d_e65/"
+    },
+    {
+      "runId": "run_vet_toi2455_e66",
+      "order": 52,
+      "title": "TASK 52 \u00b7 DEEP VET (v3) \u00b7 TIC 434260570 (CANDIDATE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 434260570",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T21:22:49.429798+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 434260570 S[32, 43, 44, 70, 71, 98]: P=1.310828+/-0.000004d, dep=17555.77+/-104.16ppm (PDC=168.55, SAP=168.76), OE=pass, LOSO=6/6, TPF=pass (6/6), nov=True -> candidate.",
+      "file": "data/runs/run_vet_toi2455_e66.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "candidate"
+      ],
+      "sharePath": "r/run_vet_toi2455_e66/"
+    },
+    {
+      "runId": "run_sib8e_e67",
+      "order": 53,
+      "title": "TASK 53 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB8E_E67",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T21:34:59.033064+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 7,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 348538431 (KNOWN_ALIAS).",
+      "file": "data/runs/run_sib8e_e67.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib8e_e67/"
+    },
+    {
+      "runId": "run_sib8f_e68",
+      "order": 54,
+      "title": "TASK 54 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB8F_E68",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T21:49:09.126728+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 2,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=2. Top TIC 460950389 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib8f_e68.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib8f_e68/"
+    },
+    {
+      "runId": "run_sib9a_e69",
+      "order": 55,
+      "title": "TASK 55 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB9A_E69",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T22:04:10.261064+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 2,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=2. Top TIC 1129033 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib9a_e69.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib9a_e69/"
+    },
+    {
+      "runId": "run_sib9b_e70",
+      "order": 56,
+      "title": "TASK 56 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB9B_E70",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T22:18:35.477426+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 405700729 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib9b_e70.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib9b_e70/"
+    },
+    {
+      "runId": "run_sib9c_e71",
+      "order": 57,
+      "title": "TASK 57 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB9C_E71",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T22:33:56.875926+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 8,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=0. Top TIC 332564140 (NULL).",
+      "file": "data/runs/run_sib9c_e71.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib9c_e71/"
+    },
+    {
+      "runId": "run_sib9d_e72",
+      "order": 58,
+      "title": "TASK 58 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB9D_E72",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T22:48:40.620642+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=1. Top TIC 306990399 (PROMISING).",
+      "file": "data/runs/run_sib9d_e72.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib9d_e72/"
+    },
+    {
+      "runId": "run_vet_toi5034_e73",
+      "order": 59,
+      "title": "TASK 59 \u00b7 DEEP VET (v3) \u00b7 TIC 306990399 (CANDIDATE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 306990399",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T22:54:47.744331+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 306990399 S[66, 93, 100, 101, 102, 103]: P=13.375254+/-0.000048d, dep=1590.34+/-107.53ppm (PDC=14.79, SAP=17.58), OE=pass, LOSO=5/6, TPF=pass (6/6), nov=True -> candidate.",
+      "file": "data/runs/run_vet_toi5034_e73.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "candidate"
+      ],
+      "sharePath": "r/run_vet_toi5034_e73/"
+    },
+    {
+      "runId": "run_holdout_toi5034_ffi_e74",
+      "order": 60,
+      "title": "TASK 60 \u00b7 7-YR FFI HOLDOUT \u00b7 TIC 306990399",
+      "subtitle": "Fit-blind archival FFI holdout S[12, 13, 39] vs S[66, 93, 100, 101, 102, 103] \u00b7 TIC 306990399",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_ffi_holdout_v1.py",
+      "utc": "2026-12-05T22:59:45.348963+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Fit-blind holdout TIC 306990399 S[12, 13, 39]: TESS-SPOC SNR=12.77 (dep=2225.5ppm, P=13.375443d), QLP SNR=10.22; 7-yr P=13.375223+/-0.000018d, dep=1593.41+/-100.39ppm (PDC SNR=15.87, SAP SNR=18.72) -> candidate.",
+      "file": "data/runs/run_holdout_toi5034_ffi_e74.json",
+      "tags": [
+        "holdout",
+        "ffi",
+        "7yr-baseline"
+      ],
+      "sharePath": "r/run_holdout_toi5034_ffi_e74/"
+    },
+    {
+      "runId": "run_sib9e_e75",
+      "order": 61,
+      "title": "TASK 61 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB9E_E75",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T23:12:55.353310+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 2,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=2. Top TIC 294394558 (PROMISING).",
+      "file": "data/runs/run_sib9e_e75.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib9e_e75/"
+    },
+    {
+      "runId": "run_vet_toi6484_e76",
+      "order": 62,
+      "title": "TASK 62 \u00b7 DEEP VET (v3) \u00b7 TIC 294394558 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 294394558",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T23:17:01.441560+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 294394558 S[87, 88, 89]: P=10.900899+/-0.000548d, dep=1752.1+/-123.5ppm (PDC=14.19, SAP=13.84), OE=pass, LOSO=3/3, TPF=fail (0/3), nov=False -> false-positive.",
+      "file": "data/runs/run_vet_toi6484_e76.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi6484_e76/"
+    },
+    {
+      "runId": "run_sib9f_e77",
+      "order": 63,
+      "title": "TASK 63 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB9F_E77",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T23:31:12.494423+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=0. Top TIC 374908396 (PROMISING).",
+      "file": "data/runs/run_sib9f_e77.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib9f_e77/"
+    },
+    {
+      "runId": "run_vet_toi6621_e78",
+      "order": 64,
+      "title": "TASK 64 \u00b7 DEEP VET (v3) \u00b7 TIC 374908396 (CANDIDATE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 374908396",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-05T23:38:05.091172+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 374908396 S[87, 88, 89, 90, 93, 97]: P=1.986052+/-0.000012d, dep=1104.42+/-79.61ppm (PDC=13.87, SAP=13.06), OE=pass, LOSO=6/6, TPF=pass (5/6), nov=True -> candidate.",
+      "file": "data/runs/run_vet_toi6621_e78.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "candidate"
+      ],
+      "sharePath": "r/run_vet_toi6621_e78/"
+    },
+    {
+      "runId": "run_sib10a_e80",
+      "order": 65,
+      "title": "TASK 65 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB10A_E80",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-05T23:59:54.682411+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 4,
+        "NULL": 3,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=4. Top TIC 310009611 (PROMISING).",
+      "file": "data/runs/run_sib10a_e80.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib10a_e80/"
+    },
+    {
+      "runId": "run_vet_toi740_e81",
+      "order": 66,
+      "title": "TASK 66 \u00b7 DEEP VET (v3) \u00b7 TIC 310009611 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 310009611",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T00:07:13.417553+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 310009611 S[9, 10, 36, 63, 90, 99]: P=4.765100+/-0.000018d, dep=616.55+/-19.03ppm (PDC=32.4, SAP=25.4), OE=pass, LOSO=4/6, TPF=pass (6/6), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi740_e81.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi740_e81/"
+    },
+    {
+      "runId": "run_sib10b_e82",
+      "order": 67,
+      "title": "TASK 67 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB10B_E82",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T00:25:51.119680+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 7,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 460205581 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib10b_e82.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib10b_e82/"
+    },
+    {
+      "runId": "run_sib10c_e83",
+      "order": 68,
+      "title": "TASK 68 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB10C_E83",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T01:00:01.146402+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 1,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=1, FP=1. Top TIC 317134140 (PROMISING).",
+      "file": "data/runs/run_sib10c_e83.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib10c_e83/"
+    },
+    {
+      "runId": "run_vet_toi2514_e84",
+      "order": 69,
+      "title": "TASK 69 \u00b7 DEEP VET (v3) \u00b7 TIC 317134140 (CANDIDATE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 317134140",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T01:10:27.611587+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 1,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 317134140 S[6, 87, 98, 107, 108, 109]: P=0.571865+/-0.000001d, dep=186.82+/-14.81ppm (PDC=12.62, SAP=12.9), OE=pass, LOSO=6/6, TPF=pass (5/6), nov=True -> candidate.",
+      "file": "data/runs/run_vet_toi2514_e84.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "candidate"
+      ],
+      "sharePath": "r/run_vet_toi2514_e84/"
+    },
+    {
+      "runId": "run_vet_toi905_e85",
+      "order": 70,
+      "title": "TASK 70 \u00b7 DEEP VET (v3) \u00b7 TIC 261867566 (INCONCLUSIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 261867566",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T01:19:33.491617+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Vet v3 TIC 261867566 S[66, 93, 99, 100, 101, 102]: P=1.537493+/-0.000002d, dep=190.09+/-27.79ppm (PDC=6.84, SAP=6.43), OE=pass, LOSO=3/6, TPF=inconclusive (4/6), nov=True -> inconclusive.",
+      "file": "data/runs/run_vet_toi905_e85.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout"
+      ],
+      "sharePath": "r/run_vet_toi905_e85/"
+    },
+    {
+      "runId": "run_sib10d_e86",
+      "order": 71,
+      "title": "TASK 71 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB10D_E86",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T01:35:59.959560+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 2,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=2. Top TIC 194795551 (PROMISING).",
+      "file": "data/runs/run_sib10d_e86.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib10d_e86/"
+    },
+    {
+      "runId": "run_vet_toi3331_e87",
+      "order": 72,
+      "title": "TASK 72 \u00b7 DEEP VET (v3) \u00b7 TIC 194795551 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 194795551",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T01:42:41.045838+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 194795551 S[66, 91, 92, 93, 104]: P=0.907840+/-0.000003d, dep=3430.94+/-52.38ppm (PDC=65.5, SAP=61.99), OE=pass, LOSO=5/5, TPF=fail (0/5), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi3331_e87.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi3331_e87/"
+    },
+    {
+      "runId": "run_sib10e_e88",
+      "order": 73,
+      "title": "TASK 73 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB10E_E88",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T02:07:58.254417+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 7,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 306363166 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib10e_e88.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib10e_e88/"
+    },
+    {
+      "runId": "run_sib10f_e89",
+      "order": 74,
+      "title": "TASK 74 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB10F_E89",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T02:27:41.139660+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 8,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=0. Top TIC 178289267 (NULL).",
+      "file": "data/runs/run_sib10f_e89.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib10f_e89/"
+    },
+    {
+      "runId": "run_sib11a_e90",
+      "order": 75,
+      "title": "TASK 75 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB11A_E90",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T02:44:23.122288+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 2,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=2. Top TIC 266980320 (MARGINAL).",
+      "file": "data/runs/run_sib11a_e90.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib11a_e90/"
+    },
+    {
+      "runId": "run_vet_hd219666_e91",
+      "order": 76,
+      "title": "TASK 76 \u00b7 DEEP VET (v3) \u00b7 TIC 266980320 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 266980320",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T02:53:45.478426+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 266980320 S[68, 95, 102, 103, 104, 105]: P=8.611214+/-0.000043d, dep=142.42+/-17.99ppm (PDC=7.92, SAP=7.5), OE=fail, LOSO=4/6, TPF=pass (5/6), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_hd219666_e91.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_hd219666_e91/"
+    },
+    {
+      "runId": "run_sib11b_e92",
+      "order": 77,
+      "title": "TASK 77 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB11B_E92",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T03:07:47.984032+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 8,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=0. Top TIC 45996325 (KNOWN_ALIAS).",
+      "file": "data/runs/run_sib11b_e92.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib11b_e92/"
+    },
+    {
+      "runId": "run_sib11c_e93",
+      "order": 78,
+      "title": "TASK 78 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB11C_E93",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T03:26:33.677900+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=1. Top TIC 410358456 (PROMISING).",
+      "file": "data/runs/run_sib11c_e93.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib11c_e93/"
+    },
+    {
+      "runId": "run_vet_toi3268_e94",
+      "order": 79,
+      "title": "TASK 79 \u00b7 DEEP VET (v3) \u00b7 TIC 410358456 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 410358456",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T03:33:02.525653+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 410358456 S[65, 66, 67, 93, 94]: P=3.641048+/-0.000007d, dep=875.78+/-84.17ppm (PDC=10.41, SAP=10.28), OE=pass, LOSO=4/5, TPF=fail (2/5), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi3268_e94.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi3268_e94/"
+    },
+    {
+      "runId": "run_sib11d_e95",
+      "order": 80,
+      "title": "TASK 80 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB11D_E95",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T03:47:36.918863+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 1,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=1, FP=1. Top TIC 163029327 (MARGINAL).",
+      "file": "data/runs/run_sib11d_e95.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib11d_e95/"
+    },
+    {
+      "runId": "run_vet_toi7721_e96",
+      "order": 81,
+      "title": "TASK 81 \u00b7 DEEP VET (v3) \u00b7 TIC 163029327 (INCONCLUSIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 163029327",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T03:52:31.231763+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Vet v3 TIC 163029327 S[99, 100, 101]: P=0.946840+/-0.000028d, dep=613.59+/-82.56ppm (PDC=7.43, SAP=6.96), OE=pass, LOSO=3/3, TPF=inconclusive (2/3), nov=True -> inconclusive.",
+      "file": "data/runs/run_vet_toi7721_e96.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout"
+      ],
+      "sharePath": "r/run_vet_toi7721_e96/"
+    },
+    {
+      "runId": "run_sib11e_e98",
+      "order": 82,
+      "title": "TASK 82 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB11E_E98",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T04:15:55.664170+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 7,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=1. Top TIC 329691586 (FALSE_POSITIVE).",
+      "file": "data/runs/run_sib11e_e98.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib11e_e98/"
+    },
+    {
+      "runId": "run_vet_toi5011_e99",
+      "order": 83,
+      "title": "TASK 83 \u00b7 DEEP VET (v3) \u00b7 TIC 418298773 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 418298773",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T04:20:17.616258+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 418298773 S[65, 66, 93]: P=5.176223+/-0.000040d, dep=2034.52+/-265.57ppm (PDC=7.66, SAP=8.76), OE=pass, LOSO=2/3, TPF=fail (0/3), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi5011_e99.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi5011_e99/"
+    },
+    {
+      "runId": "run_sib11f_e100",
+      "order": 84,
+      "title": "TASK 84 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB11F_E100",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T04:35:25.169246+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 2,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=2. Top TIC 388816604 (PROMISING).",
+      "file": "data/runs/run_sib11f_e100.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib11f_e100/"
+    },
+    {
+      "runId": "run_vet_toi4540_e101",
+      "order": 85,
+      "title": "TASK 85 \u00b7 DEEP VET (v3) \u00b7 TIC 388816604 (FALSE-POSITIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 388816604",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T04:41:15.009221+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Vet v3 TIC 388816604 S[30, 42, 43, 70, 97]: P=20.346014+/-0.000076d, dep=3008.79+/-376.83ppm (PDC=7.98, SAP=7.76), OE=pass, LOSO=0/5, TPF=fail (1/5), nov=True -> false-positive.",
+      "file": "data/runs/run_vet_toi4540_e101.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout",
+        "falsification"
+      ],
+      "sharePath": "r/run_vet_toi4540_e101/"
+    },
+    {
+      "runId": "run_sib12a_e102",
+      "order": 86,
+      "title": "TASK 86 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB12A_E102",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T05:06:56.374751+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 1,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 1,
+        "NULL": 6,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=1, MARG=0, FP=1. Top TIC 438260486 (PROMISING).",
+      "file": "data/runs/run_sib12a_e102.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib12a_e102/"
+    },
+    {
+      "runId": "run_vet_toi5084_e103",
+      "order": 87,
+      "title": "TASK 87 \u00b7 DEEP VET (v3) \u00b7 TIC 438260486 (INCONCLUSIVE)",
+      "subtitle": "Multi-sector SPOC + LOSO holdouts + 11\u00d711 TPF difference imaging \u00b7 TIC 438260486",
+      "taskKind": "false-positive-review",
+      "pipelineVersion": "tess_deep_vet_v3.py",
+      "utc": "2026-12-06T05:14:40.857332+00:00",
+      "targetCount": 1,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 0,
+        "NULL": 0,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 1
+      },
+      "highlight": "Vet v3 TIC 438260486 S[42, 43, 44, 70, 71]: P=12.982090+/-0.000072d, dep=200.83+/-17.6ppm (PDC=11.41, SAP=23.14), OE=pass, LOSO=1/5, TPF=pass (4/5), nov=True -> inconclusive.",
+      "file": "data/runs/run_vet_toi5084_e103.json",
+      "tags": [
+        "deep-vet",
+        "tpf-diff",
+        "loso-holdout"
+      ],
+      "sharePath": "r/run_vet_toi5084_e103/"
+    },
+    {
+      "runId": "run_sib12b_e104",
+      "order": 88,
+      "title": "TASK 88 \u00b7 SIBLING PLANET SCAN \u00b7 RUN_SIB12B_E104",
+      "subtitle": "8 confirmed/candidate TOI hosts \u00b7 Known-planet masked 2-pass BLS",
+      "taskKind": "transit-search",
+      "pipelineVersion": "tess_sibling_scan_v1.py",
+      "utc": "2026-12-06T05:35:29.878634+00:00",
+      "targetCount": 8,
+      "counts": {
+        "PROMISING": 0,
+        "MARGINAL": 0,
+        "FALSE_POSITIVE": 3,
+        "NULL": 5,
+        "CANDIDATE": 0,
+        "INCONCLUSIVE": 0
+      },
+      "highlight": "Sibling scan (8 hosts): PROM=0, MARG=0, FP=3. Top TIC 336961891 (NULL).",
+      "file": "data/runs/run_sib12b_e104.json",
+      "tags": [
+        "sibling",
+        "known-masked",
+        "multi-planet"
+      ],
+      "sharePath": "r/run_sib12b_e104/"
     }
   ],
   "discoverySlugs": {
@@ -704,6 +2336,11 @@
       "runId": "run_t2c_fp1158_e4",
       "path": "r/toi-1158/"
     },
+    "266980320": {
+      "slug": "toi-118",
+      "runId": "run_vet_hd219666_e91",
+      "path": "r/toi-118/"
+    },
     "240968774": {
       "slug": "toi-1467",
       "runId": "run_vet_tic240968774_v3_e32",
@@ -714,25 +2351,125 @@
       "runId": "run_vet_tic304142124_v2_e22",
       "path": "r/toi-1793/"
     },
+    "59128183": {
+      "slug": "toi-2453",
+      "runId": "run_holdout_toi2453_ffi_e63",
+      "path": "r/toi-2453/"
+    },
+    "434260570": {
+      "slug": "toi-2455",
+      "runId": "run_vet_toi2455_e66",
+      "path": "r/toi-2455/"
+    },
     "117799904": {
       "slug": "toi-2457",
       "runId": "run_vet_tic117799904_v2_e18",
       "path": "r/toi-2457/"
+    },
+    "317134140": {
+      "slug": "toi-2514",
+      "runId": "run_vet_toi2514_e84",
+      "path": "r/toi-2514/"
     },
     "259377017": {
       "slug": "toi-270",
       "runId": "run_t1_toi270",
       "path": "r/toi-270/"
     },
+    "410358456": {
+      "slug": "toi-3268",
+      "runId": "run_vet_toi3268_e94",
+      "path": "r/toi-3268/"
+    },
+    "194795551": {
+      "slug": "toi-3331",
+      "runId": "run_vet_toi3331_e87",
+      "path": "r/toi-3331/"
+    },
+    "178284730": {
+      "slug": "toi-418",
+      "runId": "run_vet_toi418_e40",
+      "path": "r/toi-418/"
+    },
+    "28116365": {
+      "slug": "toi-4297",
+      "runId": "run_vet_toi4297_e44",
+      "path": "r/toi-4297/"
+    },
+    "77175217": {
+      "slug": "toi-4328",
+      "runId": "run_vet_toi4328_e50",
+      "path": "r/toi-4328/"
+    },
+    "388816604": {
+      "slug": "toi-4540",
+      "runId": "run_vet_toi4540_e101",
+      "path": "r/toi-4540/"
+    },
+    "418298773": {
+      "slug": "toi-5011",
+      "runId": "run_vet_toi5011_e99",
+      "path": "r/toi-5011/"
+    },
+    "306990399": {
+      "slug": "toi-5034",
+      "runId": "run_holdout_toi5034_ffi_e74",
+      "path": "r/toi-5034/"
+    },
+    "438260486": {
+      "slug": "toi-5084",
+      "runId": "run_vet_toi5084_e103",
+      "path": "r/toi-5084/"
+    },
+    "335540507": {
+      "slug": "toi-5526",
+      "runId": "run_vet_toi5526_e64",
+      "path": "r/toi-5526/"
+    },
+    "294394558": {
+      "slug": "toi-6484",
+      "runId": "run_vet_toi6484_e76",
+      "path": "r/toi-6484/"
+    },
     "420529106": {
       "slug": "toi-6558",
       "runId": "run_holdout_tic420529106_ffi_e26",
       "path": "r/toi-6558/"
     },
+    "374908396": {
+      "slug": "toi-6621",
+      "runId": "run_vet_toi6621_e78",
+      "path": "r/toi-6621/"
+    },
+    "38584799": {
+      "slug": "toi-6633",
+      "runId": "run_vet_toi6633_e57",
+      "path": "r/toi-6633/"
+    },
+    "341405597": {
+      "slug": "toi-6699",
+      "runId": "run_vet_toi6699_e38",
+      "path": "r/toi-6699/"
+    },
+    "310009611": {
+      "slug": "toi-740",
+      "runId": "run_vet_toi740_e81",
+      "path": "r/toi-740/"
+    },
     "359271092": {
       "slug": "toi-741",
       "runId": "run_vet_tic359271092_v2_e30",
       "path": "r/toi-741/"
+    },
+    "163029327": {
+      "slug": "toi-7721",
+      "runId": "run_vet_toi7721_e96",
+      "path": "r/toi-7721/"
+    },
+    "261867566": {
+      "slug": "toi-905",
+      "runId": "run_vet_toi905_e85",
+      "path": "r/toi-905/"
     }
   }
 }

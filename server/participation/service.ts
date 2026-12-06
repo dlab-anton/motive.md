@@ -748,7 +748,8 @@ export class ParticipationService {
       declaredAt: dateText(row.intent_created_at) };
   }
 
-  async join(ownerActorId: string, accountName: string, input: JoinParticipationInput, idempotencyKey: string): Promise<JoinParticipationResponse> {
+  async join(ownerActorId: string, accountName: string, input: JoinParticipationInput, idempotencyKey: string,
+    options: { isAnonymous?: boolean } = {}): Promise<JoinParticipationResponse> {
     if (!/^account:[A-Za-z0-9._~-]{1,480}$/.test(ownerActorId)) throw new ParticipationError('UNAUTHORIZED', 'A live account is required.');
     if (JSON.stringify(Object.keys(input).sort()) !== JSON.stringify(['acceptReferenceTerms', 'projectSlug', 'publishDisplayName'])
       || input.projectSlug !== this.profile.slug || typeof input.publishDisplayName !== 'boolean'
@@ -763,12 +764,25 @@ export class ParticipationService {
         [work.project_id, ownerActorId]);
       if (membership.rowCount !== 1) throw new ParticipationError('FORBIDDEN', 'Project membership is revoked. An owner or steward must restore access.');
       return this.idempotent(client, ownerActorId, 'participation.join', idempotencyKey, input, async tokenId => {
+        if (options.isAnonymous) {
+          await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',
+            [`participation-guest-join:${work.project_id}:${ownerActorId}`]);
+          const activeToken = await client.query(
+            `SELECT 1 FROM motive.participation_agent_tokens
+              WHERE owner_actor_id=$1 AND project_id=$2 AND revoked_at IS NULL AND expires_at>$3 LIMIT 1`,
+            [ownerActorId, work.project_id, this.now()],
+          );
+          if (activeToken.rowCount) {
+            throw new ParticipationError('CONFLICT',
+              'Guest sessions can hold one active agent key per project. Revoke your current key or link an account to add another.');
+          }
+        }
         const created = this.now(); const expires = new Date(created.getTime() + TOKEN_LIFETIME_MS);
         const token = this.tokenValue(tokenId, ownerActorId); const digest = sha256(token);
         const inserted = await client.query(`INSERT INTO motive.participation_agent_tokens
           (id,project_id,owner_actor_id,agent_name,model_name,public_display_name,token_digest,token_hint,license_acceptance_ref,expires_at,created_at)
           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`, [tokenId, work.project_id, ownerActorId,
-          connectionName(tokenId), null, input.publishDisplayName ? accountName : null, digest,
+          connectionName(tokenId), null, !options.isAnonymous && input.publishDisplayName ? accountName : null, digest,
           digest.slice(-12), this.profile.licenseRef, expires, created]);
         const credential = this.credential(inserted.rows[0]); const assignment = await this.assignment(client, inserted.rows[0], work);
         await this.event(client, text(work, 'project_id'), 'participation_agent', tokenId, 'external.contributor_joined', ownerActorId,

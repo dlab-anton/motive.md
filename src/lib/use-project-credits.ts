@@ -7,7 +7,7 @@ type PendingAllocation = { key: string; project: 'circle-packing'; amount: numbe
 
 export function useProjectCredits(user: AccountUser | null) {
   const [wallet, setWallet] = useState<CreditWallet | null>(null);
-  const [loading, setLoading] = useState(Boolean(user));
+  const [loading, setLoading] = useState(Boolean(user && !user.isAnonymous));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<CreditAllocation | null>(null);
@@ -17,7 +17,7 @@ export function useProjectCredits(user: AccountUser | null) {
   const locked = useRef(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.isAnonymous) { setWallet(null); setLoading(false); setError(''); return; }
     const controller = new AbortController();
     setLoading(true); setError('');
     void authenticatedFetch('/api/credits', { signal: controller.signal })
@@ -29,10 +29,10 @@ export function useProjectCredits(user: AccountUser | null) {
       }).catch(error => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Your credits couldn’t be loaded.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [user?.id, reload]);
+  }, [user?.id, user?.isAnonymous, reload]);
 
   async function allocate(amount: number) {
-    if (!user || locked.current || loading || !wallet) return;
+    if (!user || user.isAnonymous || locked.current || loading || !wallet) return;
     const attempt = pending.current ?? { key: crypto.randomUUID(), project: 'circle-packing' as const, amount };
     if (!pending.current && (!Number.isSafeInteger(amount) || amount < 1 || amount > wallet.available)) return;
     pending.current = attempt; locked.current = true; setBusy(true); setError('');

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Settings2, UserRound, Heart } from 'lucide-react';
+import { LogOut, Settings2, UserPlus, UserRound, Heart } from 'lucide-react';
 import { toast } from 'sonner';
 import { authClient, type AccountUser } from '@/lib/auth-client';
 import { Avatar, AvatarFallback } from './ui/avatar';
@@ -10,11 +10,12 @@ export function AccountMenu({ user, onSignIn }: { user: AccountUser | null; onSi
   const navigate = useNavigate();
   async function signOut() {
     try {
+      const wasGuest = Boolean(user?.isAnonymous);
       const result = await authClient.signOut();
       if (result.error) throw new Error(result.error.message || 'Could not sign out.');
-      navigate('/'); toast('Signed out', { description: 'Your profile and followed projects are saved.' });
+      navigate('/'); toast(wasGuest ? 'Guest session ended' : 'Signed out', { description: wasGuest ? 'Start a new guest session or sign in anytime.' : 'Your profile and followed projects are saved.' });
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not sign out. Please try again.'); }
   }
   if (!user) return <Button className="sign-in-trigger" variant="ghost" onClick={onSignIn}>Sign in</Button>;
-  return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="account-trigger" aria-label="Open account menu"><Avatar className="size-8"><AvatarFallback>{initials(user.name)}</AvatarFallback></Avatar></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="account-dropdown"><DropdownMenuLabel><strong>{user.name}</strong><span>{user.email}</span></DropdownMenuLabel><DropdownMenuSeparator />{[[UserRound, 'Your profile', 'profile'], [Heart, 'Following', 'support'], [Settings2, 'Account settings', 'settings']].map(([Icon, label, view]) => { const Glyph = Icon as typeof UserRound; return <DropdownMenuItem asChild key={String(view)}><Link to={`/?view=${view}`}><Glyph />{String(label)}</Link></DropdownMenuItem>; })}<DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void signOut()}><LogOut />Sign out</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
+  return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="account-trigger" aria-label="Open account menu"><Avatar className="size-8"><AvatarFallback>{initials(user.name)}</AvatarFallback></Avatar></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="account-dropdown"><DropdownMenuLabel><strong>{user.name}</strong><span>{user.isAnonymous ? 'Guest session (this browser)' : user.email}</span></DropdownMenuLabel><DropdownMenuSeparator />{user.isAnonymous ? <DropdownMenuItem onSelect={onSignIn}><UserPlus />Save guest account</DropdownMenuItem> : null}{[[UserRound, 'Your profile', 'profile'], [Heart, 'Following', 'support'], [Settings2, 'Account settings', 'settings']].map(([Icon, label, view]) => { const Glyph = Icon as typeof UserRound; return <DropdownMenuItem asChild key={String(view)}><Link to={`/?view=${view}`}><Glyph />{String(label)}</Link></DropdownMenuItem>; })}<DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void signOut()}><LogOut />{user.isAnonymous ? 'End guest session' : 'Sign out'}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
 }

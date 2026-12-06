@@ -123,14 +123,34 @@ describe('Supabase account authority', () => {
         .mockReturnValueOnce(adminClient), now: () => Date.parse('2026-09-07T02:00:00.000Z') },
     );
     await expect(authority.authenticate(`Bearer ${'a'.repeat(32)}`)).resolves.toMatchObject({
-      provider: 'supabase', subjectId, actorId: `account:${subjectId}`, name: 'Ada', emailVerified: true,
+      provider: 'supabase', subjectId, actorId: `account:${subjectId}`, name: 'Ada', emailVerified: true, isAnonymous: false,
     });
     await expect(authority.authenticate('Bearer short')).resolves.toBeNull();
   });
 
+  it('accepts an active anonymous guest without trusting anonymous profile metadata', async () => {
+    const guest = user({ email: undefined, email_confirmed_at: undefined, confirmed_at: undefined, is_anonymous: true });
+    const factory = vi.fn()
+      .mockReturnValueOnce(fakeClient({ getUser: async () => ({ data: { user: guest }, error: null }) }))
+      .mockReturnValueOnce(fakeClient({ getUserById: async () => ({ data: { user: guest }, error: null }) }));
+    const authority = createSupabaseAccountAuthority(
+      { url: 'https://project.supabase.co', publishableKey: publicKey, secretKey },
+      { clientFactory: factory, now: () => Date.parse('2026-09-07T02:00:00.000Z') },
+    );
+    const principal = await authority.authenticate(`Bearer ${'g'.repeat(32)}`);
+    expect(principal).toMatchObject({
+      provider: 'supabase', subjectId, actorId: `account:${subjectId}`, name: 'Guest', email: '', emailVerified: false,
+      isAnonymous: true,
+    });
+    await expect(authority.isActive(subjectId)).resolves.toBe(true);
+    await expect(authority.verifyPassword(principal!, 'any-password')).resolves.toBe(false);
+    expect(factory).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     { email_confirmed_at: undefined, confirmed_at: '2026-09-07T01:00:00.000Z' },
-    { is_anonymous: true },
+    { is_anonymous: true, deleted_at: '2026-09-07T01:30:00.000Z' },
+    { is_anonymous: true, banned_until: '2026-09-08T00:00:00.000Z' },
     { deleted_at: '2026-09-07T01:30:00.000Z' },
     { banned_until: '2026-09-08T00:00:00.000Z' },
     { banned_until: 'not-a-date' },

@@ -908,6 +908,10 @@ body {
   display: block;
 }
 
+.plot-hud-canvas {
+  pointer-events: none;
+}
+
 .sky-canvas-wrap,
 .lc-plot-wrap,
 .rotpw-canvas-wrap,
@@ -1973,6 +1977,26 @@ body {
   color: var(--sig-cyan);
 }
 
+.ctrl-share {
+  border-color: rgba(0, 229, 255, 0.45);
+  color: var(--sig-cyan);
+  white-space: nowrap;
+}
+
+.ctrl-share.is-copied,
+.mini-btn.is-copied {
+  border-color: var(--sig-green) !important;
+  color: var(--sig-green) !important;
+  background: rgba(0, 255, 157, 0.1) !important;
+}
+
+.cat-share-btn {
+  margin-left: 6px;
+  padding: 1px 5px;
+  font-size: 9px;
+  vertical-align: middle;
+}
+
 .ctrl-btn.ctrl-play {
   border-color: var(--sig-green);
   color: var(--sig-green);
@@ -2458,9 +2482,10 @@ body {
   color: var(--ink-secondary);
 }
 
-/* Panel E: Transit Gallery & Holdout Detail */
+/* Panel E: Transit Gallery, Holdout Detail & Statistical Validation */
 .vet-gallery-pane,
-.vet-holdout-pane {
+.vet-holdout-pane,
+.vet-statval-pane {
   flex: 1;
   min-height: 82px;
   overflow-y: auto;
@@ -2538,6 +2563,94 @@ body {
 .hd-box.hd-fail {
   border-color: var(--sig-red);
   background: rgba(255, 51, 85, 0.07);
+}
+
+/* Panel E: Statistical Validation (Mandel-Agol + TRICERATOPS) */
+.sv-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  margin-bottom: 4px;
+  border: 1px solid var(--border-grid);
+  background: var(--bg-panel);
+  font-size: 8.5px;
+}
+.sv-banner.sv-pass { border-color: var(--sig-green); background: rgba(0, 255, 157, 0.07); }
+.sv-banner.sv-warn { border-color: var(--sig-amber); background: rgba(245, 158, 11, 0.07); }
+.sv-banner.sv-fail { border-color: var(--sig-red); background: rgba(255, 51, 85, 0.08); }
+
+.sv-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+@media (max-width: 720px) {
+  .sv-grid { grid-template-columns: 1fr; }
+}
+
+.sv-card {
+  padding: 6px 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-grid);
+  font-size: 9px;
+  line-height: 1.45;
+}
+.sv-kv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px dashed rgba(45, 62, 85, 0.45);
+  padding: 1px 0;
+}
+.sv-kv-row:last-child { border-bottom: none; }
+.sv-gate-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.sv-chip {
+  padding: 1px 5px;
+  font-size: 8px;
+  font-family: var(--font-mono);
+  border: 1px solid var(--border-grid);
+  background: var(--bg-obsidian);
+}
+.sv-chip.pass { border-color: var(--sig-green); color: var(--sig-green); }
+.sv-chip.warn { border-color: var(--sig-amber); color: var(--sig-amber); }
+.sv-chip.fail { border-color: var(--sig-red); color: var(--sig-red); }
+
+.sv-scen-list {
+  margin-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sv-bar-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 48px;
+  align-items: center;
+  gap: 5px;
+  font-size: 8px;
+  font-family: var(--font-mono);
+}
+.sv-bar-track {
+  height: 6px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  overflow: hidden;
+}
+.sv-bar-fill { height: 100%; }
+.sv-bar-fill.tp { background: var(--sig-green); }
+.sv-bar-fill.fp { background: var(--sig-amber); }
+.sv-bar-fill.nfp { background: var(--sig-red); }
+.sv-foot-note {
+  margin-top: 4px;
+  font-size: 7.8px;
+  color: var(--ink-muted);
+  line-height: 1.35;
 }
 
 /* Panel F: Gaia DR3 Interactive Detail Bar */
@@ -3499,8 +3612,18 @@ body {
 }
 
 .hzd-canvas-wrap {
-  height: 185px;
+  height: 205px;
   position: relative;
+}
+
+.hzd-skyview-wrap {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.hzd-skyview-wrap:active {
+  cursor: grabbing;
 }
 
 .hzd-story-box {

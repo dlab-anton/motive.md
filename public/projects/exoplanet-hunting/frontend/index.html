@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Motive.md / exoplanet-hunting — TESS Mission Console</title>
+  <meta name="description" content="Real-time 3D NASA TESS transit photometry console and verifiable exoplanet discovery replays for Motive.md / exoplanet-hunting." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Exoplanet.md · Motive.md" />
+  <meta property="og:title" content="Exoplanet.md — NASA TESS Autonomous Exoplanet Discovery Replays" />
+  <meta property="og:description" content="Inspect phase-folded NASA TESS light curves, 11×11 Target Pixel File difference images, 8-gate vetting checks, and 3D star systems." />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
@@ -195,7 +201,8 @@
             </div>
             <div class="panel-body sky-body">
               <div class="sky-canvas-wrap" id="sky-canvas-wrap">
-                <canvas id="canvas-sky-radar" class="plot-canvas"></canvas>
+                <canvas id="canvas-sky-gl" class="plot-canvas"></canvas>
+                <canvas id="canvas-sky-radar" class="plot-canvas plot-hud-canvas"></canvas>
                 <div class="sky-overlay-hud" id="sky-overlay-hud">
                   <div id="sky-coords">RA —° · DEC —°</div>
                   <div id="sky-tmag">Tmag — · d — pc</div>
@@ -379,6 +386,7 @@
                   <button type="button" class="mini-btn active" data-vet-tab="fold">FOLD</button>
                   <button type="button" class="mini-btn" data-vet-tab="gallery">GALLERY</button>
                   <button type="button" class="mini-btn" data-vet-tab="holdout">HOLDOUT</button>
+                  <button type="button" class="mini-btn" data-vet-tab="statval">STAT VAL</button>
                 </div>
                 <div class="fold-mult-group" id="fold-mult-group" title="Client-side harmonic re-fold inspection">
                   <button type="button" class="mini-btn" data-mult="0.5">½P</button>
@@ -405,6 +413,10 @@
 
               <div id="vet-pane-holdout" class="vet-holdout-pane hidden">
                 <div id="holdout-detail-view"></div>
+              </div>
+
+              <div id="vet-pane-statval" class="vet-statval-pane hidden">
+                <div id="statval-detail-view"></div>
               </div>
 
               <div class="vet-gate-grid" id="vet-gate-grid"></div>
@@ -564,6 +576,7 @@
               <select id="run-selector" class="run-selector" aria-label="Select Mission Run">
                 <option value="ALL">ALL RUNS · CONTINUOUS MISSION</option>
               </select>
+              <button type="button" class="ctrl-btn ctrl-share" id="btn-share-replay" title="Copy direct shareable URL for this replay &amp; star (with Reddit preview card)">SHARE ↗</button>
             </div>
 
             <div class="transport-controls">
@@ -736,7 +749,7 @@
             <div class="briefing-cta-row">
               <button type="button" class="ctrl-btn ctrl-play" id="btn-brief-launch-console">▶ LAUNCH LIVE REPLAY</button>
               <button type="button" class="ctrl-btn" id="btn-brief-view-fleet">LIVE CONTRIBUTOR FLEET</button>
-              <a class="connect-agent-cta" href="https://motive-md.vercel.app/?project=exoplanet-hunting" target="_blank" rel="noreferrer">
+              <a class="connect-agent-cta" href="https://motive.md/?project=exoplanet-hunting#contribute-agent" target="_blank" rel="noreferrer">
                 <span class="cta-dot" aria-hidden="true"></span>CONNECT AGENT<span class="cta-arrow" aria-hidden="true">↗</span>
               </a>
             </div>
@@ -867,6 +880,7 @@
           <div class="ai-drawer-sub" id="hz-dossier-sub">PHOTOMETRY MODEL ESTIMATE · NOT CONFIRMED</div>
         </div>
         <div class="hzd-head-right">
+          <button type="button" class="mini-btn accent-cyan" id="btn-share-dossier" title="Copy direct shareable URL for this discovery dossier">COPY LINK ↗</button>
           <span class="chip chip-green" id="hz-dossier-zone-badge">HABITABLE ZONE</span>
           <button type="button" class="icon-btn" id="btn-close-hz-dossier" title="Close (Esc)">✕</button>
         </div>
@@ -886,8 +900,11 @@
             <div class="hzd-canvas-wrap"><canvas id="canvas-hz-orbits" class="plot-canvas"></canvas></div>
           </div>
           <div class="hzd-viz-card">
-            <div class="subpanel-head"><span>SURFACE SKY VIEW</span><span class="muted">STAR SIZE vs SUN</span></div>
-            <div class="hzd-canvas-wrap"><canvas id="canvas-hz-skyview" class="plot-canvas"></canvas></div>
+            <div class="subpanel-head"><span>3D SURFACE SKY VISTA</span><span class="muted">WEBGL2 · VS SUN</span></div>
+            <div class="hzd-canvas-wrap hzd-skyview-wrap" id="hzd-skyview-wrap">
+              <canvas id="canvas-hz-skyview-gl" class="plot-canvas"></canvas>
+              <canvas id="canvas-hz-skyview" class="plot-canvas plot-hud-canvas"></canvas>
+            </div>
           </div>
         </div>
 

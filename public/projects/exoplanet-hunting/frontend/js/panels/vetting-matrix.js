@@ -33,8 +33,10 @@ export class VettingMatrixPanel {
     this.paneFold = document.getElementById('vet-pane-fold');
     this.paneGallery = document.getElementById('vet-pane-gallery');
     this.paneHoldout = document.getElementById('vet-pane-holdout');
+    this.paneStatVal = document.getElementById('vet-pane-statval');
     this.galleryGridEl = document.getElementById('transit-gallery-grid');
     this.holdoutDetailEl = document.getElementById('holdout-detail-view');
+    this.statValDetailEl = document.getElementById('statval-detail-view');
 
     this.activeTab = 'fold';
     this.foldMult = 1;
@@ -43,6 +45,7 @@ export class VettingMatrixPanel {
     this._lastMatrixKey = '';
     this._lastGalleryKey = '';
     this._lastHoldoutDetailKey = '';
+    this._lastStatValKey = '';
 
     this._bindEvents();
   }
@@ -65,9 +68,11 @@ export class VettingMatrixPanel {
           this.paneFold?.classList.toggle('hidden', this.activeTab !== 'fold');
           this.paneGallery?.classList.toggle('hidden', this.activeTab !== 'gallery');
           this.paneHoldout?.classList.toggle('hidden', this.activeTab !== 'holdout');
+          this.paneStatVal?.classList.toggle('hidden', this.activeTab !== 'statval');
           this.foldMultGroup?.classList.toggle('hidden', this.activeTab !== 'fold');
           this._lastGalleryKey = '';
           this._lastHoldoutDetailKey = '';
+          this._lastStatValKey = '';
         });
       });
     }
@@ -100,8 +105,10 @@ export class VettingMatrixPanel {
       this._renderTransitGallery(target, pass);
     } else if (this.activeTab === 'holdout') {
       this._renderHoldoutDetail(target, pass);
+    } else if (this.activeTab === 'statval') {
+      this._renderStatValDetail(target, pass);
     } else {
-      this._renderPhaseFold(pass, stageIdx);
+      this._renderPhaseFold(target, pass, stageIdx);
       this._renderSecondaryInset(pass, stageIdx);
     }
 
@@ -256,7 +263,145 @@ export class VettingMatrixPanel {
       </div>`;
   }
 
-  _renderPhaseFold(pass, stageIdx) {
+  _renderStatValDetail(target, pass) {
+    if (!this.statValDetailEl) return;
+    const key = `${target?.ticId}|${pass?.pass ?? 0}|${target?.statValidation?.verdict || ''}`;
+    if (key === this._lastStatValKey) return;
+    this._lastStatValKey = key;
+
+    const sv = target?.statValidation;
+    if (!sv || !sv.mandelAgol || !sv.triceratops) {
+      this.statValDetailEl.innerHTML = `
+        <div class="holdout-empty">
+          <div class="pixel-font" style="color:${COLORS.muted};margin-bottom:4px">STATISTICAL VALIDATION NOT YET RUN</div>
+          <div class="muted">Target ${escapeHtml(target?.label || '—')} has not been processed through <b>tess_stat_validate_v1.py</b> (Mandel–Agol MCMC + TRICERATOPS). Select <b>TOI-6558</b>, <b>TOI-2457</b>, <b>TOI-1467</b>, <b>TOI-270</b>, or <b>TOI-1158.01</b> to inspect full physical transit fits &amp; Bayesian FPP/NFPP posteriors.</div>
+        </div>`;
+      return;
+    }
+
+    const ma = sv.mandelAgol;
+    const tri = sv.triceratops;
+    const dr4 = target?.gaiaDr4 || sv.gaiaDr4 || null;
+    const fr = target?.followupReadiness || sv.followupReadiness || null;
+    const ver = String(sv.verdict || 'CANDIDATE_UNVALIDATED');
+    const bCls = sv.statValidated ? 'sv-pass' : (ver === 'LIKELY_FALSE_POSITIVE' ? 'sv-fail' : 'sv-warn');
+    const verColor = sv.statValidated ? COLORS.green : (ver === 'LIKELY_FALSE_POSITIVE' ? COLORS.red : COLORS.amber);
+    const fmtProb = (v) => (v === null || v === undefined ? '—' : (v < 0.0001 && v > 0 ? v.toExponential(2) : v.toFixed(5)));
+
+    let dr4Html = '';
+    if (dr4 && dr4.status === 'ok') {
+      const nss = dr4.nss || {};
+      const nOrb = (nss.twoBodyOrbits || []).length;
+      const nAcc = (nss.accelerations || []).length;
+      const nPair = (nss.resolvedPairs || []).length;
+      const ebs = dr4.eclipsingBinaries60 || [];
+      const exos = dr4.exoplanetCandidates60 || [];
+      const trs = dr4.planetaryTransits60 || [];
+      const rot = dr4.rotation || null;
+      const ebDesc = ebs.length
+        ? ebs.slice(0, 2).map((e) => `${e.isTarget ? 'TARGET' : e.sepArcsec + '"'} P=${fmtNum(e.periodDays, 3)}d${e.periodMatch ? ' [MATCH ' + e.periodMatch + ']' : ''}`).join(' · ')
+        : 'None detected (<60")';
+      const exoDesc = exos.length || trs.length
+        ? `${exos.length} DR4 exo cand · ${trs.length} DR4 transit (${escapeHtml(dr4.noveltyStatus || '')})`
+        : `None — ${escapeHtml(dr4.noveltyStatus || 'NOVEL_IN_DR4')}`;
+      const nssDesc = (nOrb || nAcc || nPair)
+        ? `Orbits=${nOrb}${nOrb ? ' (' + escapeHtml(nss.twoBodyOrbits[0].solutionType || '') + ', P=' + fmtNum(nss.twoBodyOrbits[0].periodDays, 2) + 'd)' : ''} · Acc=${nAcc} · Pair=${nPair}`
+        : 'Clean (0 NSS orbits / accel / resolved pairs)';
+      dr4Html = `
+        <div class="sv-card" style="grid-column:1/-1">
+          <div class="micro-title">3. GAIA DR4 ASTROMETRY, NSS BINARY &amp; TRANSIT SCREEN (ESA DEC 2026)</div>
+          <div class="sv-kv-row"><span class="muted">DR4 Source · G · Dist</span><b>${escapeHtml(dr4.sourceId || '—')} · G=${fmtNum(dr4.gmag, 2)} · ${dr4.distPc != null ? fmtNum(dr4.distPc, 1) + ' pc' : '—'} (${dr4.nearbySourceCount60 ?? 0} neighbors &lt;60")</b></div>
+          <div class="sv-kv-row"><span class="muted">RUWE · IPD Multi-Peak · SB2</span><b>RUWE=${fmtNum(dr4.ruwe, 3)} · IPD_mp=${fmtNum(dr4.ipdFracMultiPeak, 1)}% · SB2=${dr4.fractionDoubleLined != null ? fmtNum(dr4.fractionDoubleLined, 3) : '0.000'}</b></div>
+          <div class="sv-kv-row"><span class="muted">NSS Binary Catalog</span><b>${nssDesc}</b></div>
+          <div class="sv-kv-row"><span class="muted">DR4 Eclipsing Binaries (&lt;60")</span><b style="color:${dr4.gates?.eclipsingBinary === 'fail' ? COLORS.red : COLORS.ink}">${escapeHtml(ebDesc)}</b></div>
+          <div class="sv-kv-row"><span class="muted">DR4 Exoplanet / Transit Catalog</span><b>${exoDesc}</b></div>
+          ${rot ? `<div class="sv-kv-row"><span class="muted">DR4 Rotation Modulation</span><b>P_rot=${fmtNum(rot.periodDays, 3)} ± ${fmtNum(rot.periodErrDays, 3)} d${rot.periodMatch ? ' [HARMONIC ' + escapeHtml(rot.periodMatch) + ']' : ''}</b></div>` : ''}
+          <div class="sv-gate-row">
+            <span class="sv-chip ${escapeHtml(dr4.gates?.binary || 'warn')}">DR4 BINARY ${(dr4.gates?.binary || '').toUpperCase()}</span>
+            <span class="sv-chip ${escapeHtml(dr4.gates?.eclipsingBinary || 'warn')}">DR4 EB&lt;60" ${(dr4.gates?.eclipsingBinary || '').toUpperCase()}</span>
+            <span class="sv-chip ${escapeHtml(dr4.gates?.rotation || 'pass')}">DR4 ROT ${(dr4.gates?.rotation || 'PASS').toUpperCase()}</span>
+            <span class="sv-chip ${dr4.noveltyStatus === 'NOVEL_IN_DR4' ? 'pass' : 'warn'}">${escapeHtml((dr4.noveltyStatus || 'NOVEL_IN_DR4').replaceAll('_', ' '))}</span>
+          </div>
+        </div>`;
+    }
+
+    let frHtml = '';
+    if (fr && fr.tier) {
+      const tCls = fr.tier === 'TIER_1_TELESCOPE_READY' ? 'pass' : (fr.tier === 'TIER_2_CANDIDATE_FOLLOWUP' ? 'warn' : 'fail');
+      const next3 = (fr.nextTransits || []).slice(0, 3)
+        .map((tr) => `${escapeHtml(tr.utc)} (±${fmtNum(tr.sigmaMin, 0)}m)`)
+        .join(' · ');
+      const imgList = (fr.exofopImagingInstruments || []).length ? ` (${escapeHtml(fr.exofopImagingInstruments.join(', '))})` : '';
+      const specList = (fr.exofopSpectraInstruments || []).length ? ` (${escapeHtml(fr.exofopSpectraInstruments.join(', '))})` : '';
+      frHtml = `
+        <div class="sv-card" style="grid-column:1/-1">
+          <div class="micro-title">4. TELESCOPE, EXOFOP &amp; CTOI READINESS</div>
+          <div class="sv-kv-row"><span class="muted">Readiness Tier · Action</span><b style="color:${tCls === 'pass' ? COLORS.green : tCls === 'warn' ? COLORS.amber : COLORS.red}">${escapeHtml(fr.tier.replaceAll('_', ' '))} · ${escapeHtml((fr.recommendedAction || '').replaceAll('_', ' '))}</b></div>
+          <div class="sv-kv-row"><span class="muted">NEA / ExoFOP Novelty</span><b>${escapeHtml((fr.noveltyVerdict || '').replaceAll('_', ' '))}${(fr.collisions || []).length ? ' — ' + escapeHtml(fr.collisions.join(', ')) : ''}</b></div>
+          <div class="sv-kv-row"><span class="muted">ExoFOP Follow-Up Inventory</span><b>${fr.exofopImagingCount ?? 0} AO/speckle${imgList} · ${fr.exofopSpectraCount ?? 0} spectra${specList} · ${fr.exofopSg1Count ?? 0} SG1 LCs</b></div>
+          <div class="sv-kv-row"><span class="muted">Next Preregistered Transits</span><b>${next3 || '—'}</b></div>
+          <div class="sv-foot-note">${escapeHtml(fr.recommendedSummary || '')}</div>
+        </div>`;
+    }
+
+    const scens = Object.entries(tri.scenarios || {}).slice(0, 7);
+    const scenHtml = scens.map(([name, prob]) => {
+      const pct = clamp((safeNum(prob, 0) || 0) * 100, 0, 100);
+      const isTp = ['TP', 'PTP', 'DTP'].includes(name);
+      const isNfp = name.startsWith('N');
+      const cls = isTp ? 'tp' : (isNfp ? 'nfp' : 'fp');
+      return `
+        <div class="sv-bar-row">
+          <span style="color:${isTp ? COLORS.green : isNfp ? COLORS.red : COLORS.amber}">${escapeHtml(name)}</span>
+          <div class="sv-bar-track"><div class="sv-bar-fill ${cls}" style="width:${Math.max(pct, pct > 0 ? 1.5 : 0).toFixed(1)}%"></div></div>
+          <span style="text-align:right">${pct >= 0.01 ? pct.toFixed(2) + '%' : (pct > 0 ? '<0.01%' : '0.00%')}</span>
+        </div>`;
+    }).join('');
+
+    this.statValDetailEl.innerHTML = `
+      <div class="sv-banner ${bCls}">
+        <div>
+          <span class="pixel-font" style="color:${verColor}">${escapeHtml(ver.replaceAll('_', ' '))}</span>
+          <span class="muted"> · P=${fmtNum(sv.periodDays, 5)}d · S[${(sv.sectors || []).join(',')}]</span>
+        </div>
+        <span class="muted">${tri.multiPlanet ? 'MULTI-PLANET PRIOR (20×/50×)' : 'SINGLE-PLANET PRIOR'}</span>
+      </div>
+      <div class="sv-grid">
+        <div class="sv-card">
+          <div class="micro-title">1. LIMB-DARKENED MANDEL–AGOL MCMC</div>
+          <div class="sv-kv-row"><span class="muted">R_p / R_*</span><b>${fmtNum(ma.rpOverRs, 5)} (+${fmtNum(ma.rpOverRsErrHi, 4)} / -${fmtNum(ma.rpOverRsErrLo, 4)})</b></div>
+          <div class="sv-kv-row"><span class="muted">Planet Radius</span><b>${fmtNum(ma.rpRearth, 2)} ± ${fmtNum(ma.rpRearthErr, 2)} R⊕</b></div>
+          <div class="sv-kv-row"><span class="muted">Impact Param b</span><b>${fmtNum(ma.impactParamB, 3)} (+${fmtNum(ma.bErrHi, 2)} / -${fmtNum(ma.bErrLo, 2)})</b></div>
+          <div class="sv-kv-row"><span class="muted">P(U-shape b&lt;1-k)</span><b>${fmtNum((ma.uShapeProb ?? 0) * 100, 1)}% · T23/T14=${fmtNum(ma.t23OverT14, 2)}</b></div>
+          <div class="sv-kv-row"><span class="muted">ρ_*,transit vs ρ_*</span><b>${fmtNum(ma.rhoTransitGcm3, 2)} vs ${fmtNum(ma.rhoStarGcm3, 2)} g/cm³ (z=${fmtNum(ma.zRho, 2)}σ)</b></div>
+          <div class="sv-kv-row"><span class="muted">a/R_* · LD (u1,u2)</span><b>${fmtNum(ma.aOverRs, 2)} · (${fmtNum(ma.u1, 2)}, ${fmtNum(ma.u2, 2)})</b></div>
+          <div class="sv-kv-row"><span class="muted">ΔBIC (flat / V-shape)</span><b>+${fmtNum(ma.deltaBicFlat, 1)} / ${ma.deltaBicVshape != null ? fmtNum(ma.deltaBicVshape, 1) : '—'}</b></div>
+          <div class="sv-gate-row">
+            <span class="sv-chip ${escapeHtml(ma.gates?.density || 'warn')}">DENSITY ${(ma.gates?.density || '').toUpperCase()}</span>
+            <span class="sv-chip ${escapeHtml(ma.gates?.shape || 'warn')}">U-SHAPE ${(ma.gates?.shape || '').toUpperCase()}</span>
+            <span class="sv-chip ${escapeHtml(ma.gates?.bic || 'warn')}">ΔBIC ${(ma.gates?.bic || '').toUpperCase()}</span>
+          </div>
+        </div>
+        <div class="sv-card">
+          <div class="micro-title">2. TRICERATOPS BAYESIAN FPP &amp; NFPP (${tri.nTrials || 10}× MC)</div>
+          <div class="sv-kv-row"><span class="muted">FPP (raw, unboosted)</span><b>${fmtProb(tri.fppRawMean)} ± ${fmtProb(tri.fppRawStd)}</b></div>
+          ${tri.multiPlanet ? `<div class="sv-kv-row"><span class="muted">FPP_multi (20× / 50×)</span><b style="color:${(tri.fppMulti20 ?? 1) < 0.015 ? COLORS.green : COLORS.amber}">${fmtProb(tri.fppMulti20)} / ${fmtProb(tri.fppMulti50)}</b></div>` : ''}
+          <div class="sv-kv-row"><span class="muted">NFPP (nearby, unboosted)</span><b style="color:${(tri.nfppMean ?? 1) < 0.001 ? COLORS.green : COLORS.red}">${fmtProb(tri.nfppMean)} ± ${fmtProb(tri.nfppStd)}</b></div>
+          <div class="sv-kv-row"><span class="muted">SPOC Apertures · TRILEGAL</span><b>S[${(tri.apertureSectors || []).join(',')}] · ${tri.trilegalUsed ? 'v1.6' : 'FALLBACK'}</b></div>
+          <div class="sv-kv-row"><span class="muted">AO / Speckle Contrast</span><b>${escapeHtml(tri.contrastCurve || 'None (conservative prior)')}</b></div>
+          <div class="sv-gate-row">
+            <span class="sv-chip ${escapeHtml(tri.gates?.nfpp || 'warn')}">NFPP&lt;0.001 ${(tri.gates?.nfpp || '').toUpperCase()}</span>
+            <span class="sv-chip ${escapeHtml(tri.gates?.fppEffective || 'warn')}">FPP&lt;0.015 ${(tri.gates?.fppEffective || '').toUpperCase()}</span>
+          </div>
+          <div class="sv-scen-list">${scenHtml}</div>
+          <div class="sv-foot-note">Statistical validation (FPP&lt;0.015, NFPP&lt;0.001) is not dynamical RV mass confirmation; multiplicity boost applies only to target FPP, never NFPP.</div>
+        </div>
+        ${dr4Html}
+        ${frHtml}
+      </div>`;
+  }
+
+  _renderPhaseFold(target, pass, stageIdx) {
     const res = setupHiDPICanvas(this.mainCanvas);
     if (!res) return;
     const { ctx, w, h } = res;
@@ -445,6 +590,41 @@ export class VettingMatrixPanel {
       ctx.stroke();
     }
 
+    // Smooth Limb-Darkened Mandel-Agol MCMC Fit Overlay
+    const sv = target?.statValidation;
+    const maCurve = sv?.mandelAgol?.curve;
+    const svPer = safeNum(sv?.periodDays, null);
+    const maMatchesPass = Boolean(
+      maCurve && Array.isArray(maCurve.phase) && Array.isArray(maCurve.modelPpm)
+      && maCurve.phase.length >= 10 && this.foldMult === 1
+      && (svPer === null || !pDays || Math.abs(svPer - pDays) / Math.max(svPer, pDays) < 0.03)
+    );
+    if (maMatchesPass) {
+      const traceMA = () => {
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < maCurve.phase.length; i++) {
+          const ph = safeNum(maCurve.phase[i], null);
+          const ym = safeNum(maCurve.modelPpm[i], null);
+          if (ph === null || ym === null || ph < minPh || ph > maxPh) continue;
+          const x = mapX(ph);
+          const y = mapY(ym);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        }
+      };
+      ctx.save();
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.36)';
+      ctx.lineWidth = 3.8;
+      traceMA();
+      ctx.stroke();
+      ctx.strokeStyle = '#C4B5FD';
+      ctx.lineWidth = 1.6;
+      traceMA();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Interactive Hover Crosshair (φ, Δt hr, ppm)
     if (this._foldHoverPos && this._foldHoverPos.x >= padL && this._foldHoverPos.x <= w - padR && this._foldHoverPos.y >= padT && this._foldHoverPos.y <= padT + plotH) {
       const hPh = minPh + ((this._foldHoverPos.x - padL) / plotW) * (maxPh - minPh);
@@ -491,7 +671,7 @@ export class VettingMatrixPanel {
       ctx.restore();
     }
 
-    // Top-right crisp "● ODD  ● EVEN" legend + optional refold note
+    // Top-right crisp "● ODD  ● EVEN" legend + optional Mandel-Agol / refold note
     ctx.font = '7.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'right';
     ctx.fillStyle = COLORS.amber;
@@ -502,6 +682,11 @@ export class VettingMatrixPanel {
       ctx.textAlign = 'left';
       ctx.fillStyle = COLORS.amber;
       ctx.fillText(`REFOLD ${this.foldMult}×P`, padL + 3, padT + 8);
+    } else if (maMatchesPass) {
+      const ma = sv.mandelAgol;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#C4B5FD';
+      ctx.fillText(`━ MANDEL-AGOL b=${fmtNum(ma.impactParamB, 2)} ρ=${fmtNum(ma.rhoTransitGcm3, 2)}`, padL + 3, padT + 8);
     }
 
     // Y-axis ppm ticks & short tick marks
@@ -824,31 +1009,66 @@ export class VettingMatrixPanel {
   _renderHoldoutCard(target, stageIdx) {
     if (!this.holdoutCardEl) return;
     const ho = target?.deepVet?.holdout;
-    if (!ho || stageIdx < STAGE_INDEX.VET_8GATE) {
+    const sv = target?.statValidation;
+    if ((!ho && !sv) || stageIdx < STAGE_INDEX.VET_8GATE) {
       this.holdoutCardEl.classList.add('hidden');
       return;
     }
-    const status = String(ho.status || 'fail').toLowerCase();
-    const isPass = status === 'pass';
-    const sec = ho.holdoutSector ?? ho.sector ?? '?';
-    const snr = safeNum(ho.holdoutSnr ?? ho.snr, null);
-    const dep = safeNum(ho.holdoutDepPpm ?? ho.depPpm ?? ho.depthPpm, null);
-    const err = safeNum(ho.holdoutErrPpm ?? ho.errPpm ?? ho.depthErrPpm, null);
-    const trainP = safeNum(ho.trainP, null);
-    const trainLabel = Array.isArray(ho.trainSectors)
-      ? ho.trainSectors.map((s) => `S${s}`).join(',')
-      : (trainP !== null ? `P=${trainP.toFixed(4)}d` : 'LOCKED TRAIN');
 
-    this.holdoutCardEl.className = `holdout-card ${isPass ? 'holdout-pass' : 'holdout-fail'}`;
-    this.holdoutCardEl.innerHTML = `
-      <div>
-        <strong style="color:${isPass ? COLORS.green : COLORS.red}">🔒 FIT-BLIND HOLDOUT (S${escapeHtml(sec)})</strong>
-        <span class="muted"> · LOCK [${escapeHtml(trainLabel)}] → PREDICT S${escapeHtml(sec)}</span>
-      </div>
-      <div>
-        <span>DEP ${dep !== null ? fmtNum(dep, 1) : '—'}${err !== null ? '±' + fmtNum(err, 1) : ''} ppm · SNR <b>${fmtNum(snr, 2)}σ</b></span>
-        <span class="ledger-status-tag ${isPass ? 'status-PROMISING' : 'status-FALSE_POSITIVE'}" style="margin-left:5px">${isPass ? 'PASS' : 'FAIL'}</span>
-      </div>`;
+    if (ho) {
+      const status = String(ho.status || 'fail').toLowerCase();
+      const isPass = status === 'pass';
+      const sec = ho.holdoutSector ?? ho.sector ?? '?';
+      const snr = safeNum(ho.holdoutSnr ?? ho.snr, null);
+      const dep = safeNum(ho.holdoutDepPpm ?? ho.depPpm ?? ho.depthPpm, null);
+      const err = safeNum(ho.holdoutErrPpm ?? ho.errPpm ?? ho.depthErrPpm, null);
+      const trainP = safeNum(ho.trainP, null);
+      const trainLabel = Array.isArray(ho.trainSectors)
+        ? ho.trainSectors.map((s) => `S${s}`).join(',')
+        : (trainP !== null ? `P=${trainP.toFixed(4)}d` : 'LOCKED TRAIN');
+
+      const dr4 = target?.gaiaDr4 || sv?.gaiaDr4 || null;
+      const dr4Inline = dr4?.status === 'ok' ? ` · DR4:${String(dr4.gates?.overall || '').toUpperCase()}` : '';
+      const svInline = sv?.triceratops
+        ? ` · <span style="color:#C4B5FD;cursor:pointer" data-jump-statval="1">STAT VAL: FPP=${fmtNum(sv.triceratops.fppMulti20 ?? sv.triceratops.fppRawMean, 4)} NFPP=${fmtNum(sv.triceratops.nfppMean, 5)}${dr4Inline}</span>`
+        : '';
+
+      this.holdoutCardEl.className = `holdout-card ${isPass ? 'holdout-pass' : 'holdout-fail'}`;
+      this.holdoutCardEl.innerHTML = `
+        <div>
+          <strong style="color:${isPass ? COLORS.green : COLORS.red}">🔒 FIT-BLIND HOLDOUT (S${escapeHtml(sec)})</strong>
+          <span class="muted"> · LOCK [${escapeHtml(trainLabel)}] → PREDICT S${escapeHtml(sec)}</span>${svInline}
+        </div>
+        <div>
+          <span>DEP ${dep !== null ? fmtNum(dep, 1) : '—'}${err !== null ? '±' + fmtNum(err, 1) : ''} ppm · SNR <b>${fmtNum(snr, 2)}σ</b></span>
+          <span class="ledger-status-tag ${isPass ? 'status-PROMISING' : 'status-FALSE_POSITIVE'}" style="margin-left:5px">${isPass ? 'PASS' : 'FAIL'}</span>
+        </div>`;
+    } else if (sv?.mandelAgol && sv?.triceratops) {
+      const ma = sv.mandelAgol;
+      const tri = sv.triceratops;
+      const dr4 = target?.gaiaDr4 || sv.gaiaDr4 || null;
+      const isPass = Boolean(sv.statValidated);
+      const isFail = sv.verdict === 'LIKELY_FALSE_POSITIVE';
+      const fppDisp = tri.fppMulti20 != null ? `FPP₂₀ₓ ${tri.fppMulti20.toFixed(4)} (raw ${tri.fppRawMean.toFixed(4)})` : `FPP ${tri.fppRawMean.toFixed(4)}`;
+      const dr4Tag = dr4?.status === 'ok' ? ` · DR4 RUWE=${fmtNum(dr4.ruwe, 2)} (${String(dr4.gates?.overall || '').toUpperCase()})` : '';
+      this.holdoutCardEl.className = `holdout-card ${isPass ? 'holdout-pass' : isFail ? 'holdout-fail' : ''}`;
+      this.holdoutCardEl.innerHTML = `
+        <div style="cursor:pointer" data-jump-statval="1" title="Click to open full Mandel-Agol, TRICERATOPS & Gaia DR4 tab">
+          <strong style="color:${isPass ? COLORS.green : isFail ? COLORS.red : COLORS.amber}">◈ STAT VAL (MA + TRICERATOPS + DR4)</strong>
+          <span class="muted"> · b=${fmtNum(ma.impactParamB, 2)} · ρ=${fmtNum(ma.rhoTransitGcm3, 2)} (z=${fmtNum(ma.zRho, 1)}σ)${escapeHtml(dr4Tag)}</span>
+        </div>
+        <div style="cursor:pointer" data-jump-statval="1">
+          <span>${escapeHtml(fppDisp)} · NFPP <b>${fmtNum(tri.nfppMean, 5)}</b></span>
+          <span class="ledger-status-tag ${isPass ? 'status-PROMISING' : isFail ? 'status-FALSE_POSITIVE' : 'status-MARGINAL'}" style="margin-left:5px">${escapeHtml(String(sv.verdict || '').replaceAll('_', ' '))}</span>
+        </div>`;
+    }
+
+    this.holdoutCardEl.querySelectorAll('[data-jump-statval]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const btn = this.subTabsEl?.querySelector('button[data-vet-tab="statval"]');
+        if (btn) btn.click();
+      });
+    });
   }
 }
 

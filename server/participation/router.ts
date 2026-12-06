@@ -34,7 +34,7 @@ type RouterOptions = {
   researchAdmission?: HypothesisSubmissionAdmissionService;
   findingAssessment?: FindingAssessmentService;
 };
-type AccountLocals = { actorId?: unknown; accountName?: unknown };
+type AccountLocals = { actorId?: unknown; accountName?: unknown; isAnonymous?: unknown };
 type AgentLocals = { participationAgent?: ParticipationAgentContext };
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const CANONICAL_UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -65,12 +65,12 @@ function noReviewerQuery(req: Request) {
     throw new ParticipationError('VALIDATION', 'Reviewer management does not accept query parameters.');
   }
 }
-function account(res: Response): { actorId: string; accountName: string } {
+function account(res: Response): { actorId: string; accountName: string; isAnonymous: boolean } {
   const locals = res.locals as AccountLocals;
   if (typeof locals.actorId !== 'string' || !locals.actorId.startsWith('account:') || typeof locals.accountName !== 'string' || !locals.accountName.trim()) {
     throw new ParticipationError('UNAUTHORIZED', 'A live account session is required.');
   }
-  return { actorId: locals.actorId, accountName: locals.accountName.trim().slice(0, 120) };
+  return { actorId: locals.actorId, accountName: locals.accountName.trim().slice(0, 120), isAnonymous: locals.isAnonymous === true };
 }
 function agent(res: Response): ParticipationAgentContext {
   const context = (res.locals as AgentLocals).participationAgent;
@@ -394,7 +394,8 @@ export function createParticipationRouters(options: RouterOptions) {
     }
     const input: JoinParticipationInput = { projectSlug: slug, publishDisplayName: body.publishDisplayName,
       acceptReferenceTerms: true };
-    res.status(201).json(await options.service.join(identity.actorId, identity.accountName, input, idempotency(req)));
+    res.status(201).json(await options.service.join(identity.actorId, identity.accountName, input, idempotency(req),
+      { isAnonymous: identity.isAnonymous }));
   });
   accountRouter.get('/me', async (_req, res) => res.json(await options.service.getMe(account(res).actorId)));
   accountRouter.get('/tokens/:tokenId/work-queue', async (req, res) => {

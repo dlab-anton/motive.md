@@ -38,6 +38,27 @@ pgDescribe('external participation lifecycle on isolated PostgreSQL', () => {
     assignmentId = (await service.ensureCircleWorkOrder()).id;
   }, 30_000);
 
+  it('serializes guest joins and frees the private key slot after revocation or expiry', async () => {
+    const owner = `account:${randomUUID()}`;
+    const input = { projectSlug: 'circle-packing', publishDisplayName: true, acceptReferenceTerms: true } as const;
+    let now = new Date();
+    const guestService = createParticipationService(pool, { tokenSecret, issuerActorId: issuer, now: () => now });
+    const join = (key: string) => guestService.join(owner, 'Private guest', input, key, { isAnonymous: true });
+    const keys = [randomUUID(), randomUUID()];
+    const attempts = await Promise.allSettled(keys.map(join));
+    expect(attempts.filter(attempt => attempt.status === 'fulfilled')).toHaveLength(1);
+    expect(attempts.find(attempt => attempt.status === 'rejected')).toMatchObject({ reason: { code: 'CONFLICT' } });
+    const i = attempts.findIndex(attempt => attempt.status === 'fulfilled');
+    const first = await join(keys[i]);
+    expect(attempts[i]).toMatchObject({ value: { credential: { id: first.credential.id, publicDisplayName: null } } });
+    await guestService.revokeToken(owner, first.credential.id, randomUUID());
+    const next = await join(randomUUID());
+    expect(next.credential.id).not.toBe(first.credential.id);
+    now = new Date(new Date(next.credential.expiresAt).getTime() + 1000);
+    const renewed = await join(randomUUID());
+    expect(renewed.credential.id).not.toBe(next.credential.id);
+  });
+
   afterAll(async () => {
     await pool?.end();
     if (admin) {

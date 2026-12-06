@@ -8,7 +8,8 @@
 // ============================================================================
 
 import { computeStarTelemetry } from './astro-calc.js';
-import { COLORS, clamp, escapeHtml, fmtNum, getBestPass, safeNum, setupHiDPICanvas, starColorFromTeff } from './constants.js';
+import { COLORS, clamp, copyToClipboard, escapeHtml, fmtNum, getBestPass, safeNum, setupHiDPICanvas, starColorFromTeff } from './constants.js';
+import { WebGLSkyViewRenderer } from './webgl-skyview3d.js';
 
 export function computePlanetHabitability(target, selectedPassIdx = null) {
   const star = target?.star || {};
@@ -128,11 +129,13 @@ export function computePlanetHabitability(target, selectedPassIdx = null) {
 }
 
 export class HzDossierModal {
-  constructor(getContext) {
+  constructor(getContext, buildShareUrl = null) {
     this.getContext = getContext;
+    this.buildShareUrl = buildShareUrl;
     this.modalEl = document.getElementById('modal-hz-dossier');
     this.backdropEl = document.getElementById('hz-dossier-backdrop');
     this.btnClose = document.getElementById('btn-close-hz-dossier');
+    this.btnShare = document.getElementById('btn-share-dossier');
 
     this.titleEl = document.getElementById('hz-dossier-title');
     this.subEl = document.getElementById('hz-dossier-sub');
@@ -147,6 +150,9 @@ export class HzDossierModal {
     this.scaleCanvas = document.getElementById('canvas-hz-scale');
     this.orbitsCanvas = document.getElementById('canvas-hz-orbits');
     this.skyviewCanvas = document.getElementById('canvas-hz-skyview');
+    this.skyviewGlCanvas = document.getElementById('canvas-hz-skyview-gl');
+    this.skyviewWrap = document.getElementById('hzd-skyview-wrap');
+    this.skyview3d = null;
 
     this._open = false;
     this._overrideCtx = null;
@@ -157,6 +163,23 @@ export class HzDossierModal {
   _bindEvents() {
     this.btnClose?.addEventListener('click', () => this.close());
     this.backdropEl?.addEventListener('click', () => this.close());
+    this.btnShare?.addEventListener('click', async () => {
+      const baseCtx = this.getContext ? this.getContext() : {};
+      const run = this._overrideCtx?.run || baseCtx?.run;
+      const target = this._overrideCtx?.target || baseCtx?.target;
+      const url = this.buildShareUrl
+        ? this.buildShareUrl({ runId: run?.runId, ticId: target?.ticId, dossier: true })
+        : window.location.href;
+      const ok = await copyToClipboard(url);
+      if (ok && this.btnShare) {
+        this.btnShare.textContent = 'COPIED ✓';
+        this.btnShare.classList.add('is-copied');
+        setTimeout(() => {
+          this.btnShare.textContent = 'COPY LINK ↗';
+          this.btnShare.classList.remove('is-copied');
+        }, 1600);
+      }
+    });
     window.addEventListener('resize', () => {
       if (this._open) this.render();
     });
@@ -179,6 +202,7 @@ export class HzDossierModal {
     this._open = false;
     this._overrideCtx = null;
     this._activePassIdx = null;
+    this.skyview3d?.stop();
     this.modalEl?.classList.add('hidden');
   }
 
@@ -216,7 +240,14 @@ export class HzDossierModal {
     this._renderRoadmap(info);
     this._drawScaleComparison(info);
     this._drawOrbitComparison(info);
-    this._drawSurfaceSkyView(info);
+    if (this.skyviewGlCanvas && !this.skyview3d) {
+      this.skyview3d = new WebGLSkyViewRenderer(this.skyviewGlCanvas, this.skyviewCanvas, this.skyviewWrap);
+    }
+    if (this.skyview3d?.ready) {
+      this.skyview3d.setScene(info);
+    } else {
+      this._drawSurfaceSkyView(info);
+    }
   }
 
   _renderEventBanner() {
@@ -365,12 +396,26 @@ export class HzDossierModal {
     const screenPass = ['CANDIDATE', 'PROMISING'].includes(st);
     const deepDone = Boolean(target.deepVet?.tpf || target.deepVet?.holdout);
     const holdoutPass = String(target.deepVet?.holdout?.status || '').toLowerCase() === 'pass';
+    const sv = target.statValidation || null;
+    const svDone = Boolean(sv && sv.statValidated);
+    const ma = sv?.mandelAgol || null;
+    const tri = sv?.triceratops || null;
+    const dr4 = target.gaiaDr4 || sv?.gaiaDr4 || null;
+    const fr = target.followupReadiness || sv?.followupReadiness || null;
+    const dr4Txt = dr4 && dr4.status === 'ok'
+      ? ` · Gaia DR4 ${String(dr4.gates?.overall || '').toUpperCase()} (RUWE=${fmtNum(dr4.ruwe, 2)}, ${dr4.noveltyStatus || 'NOVEL'})`
+      : '';
+    const frTxt = fr && fr.tier ? ` · ${fr.tier.replaceAll('_', ' ')} (${(fr.recommendedAction || '').replaceAll('_', ' ')})` : '';
+    const svNote = sv
+      ? `${sv.verdict} · b=${fmtNum(ma?.impactParamB, 2)} (P_U=${fmtNum((ma?.uShapeProb ?? 0) * 100, 0)}%), ρ_tr=${fmtNum(ma?.rhoTransitGcm3, 2)} g/cm³ (z=${fmtNum(ma?.zRho, 1)}σ) · FPP_raw=${fmtNum(tri?.fppRawMean, 4)}${tri?.fppMulti20 != null ? `, FPP_20×=${fmtNum(tri.fppMulti20, 4)}` : ''}, NFPP=${fmtNum(tri?.nfppMean, 5)}${dr4Txt}${frTxt}`
+      : 'Needs limb-darkened Mandel–Agol MCMC fit + TRICERATOPS FPP (<0.015) & NFPP (<0.001) + Gaia DR4 NSS screen';
 
     const steps = [
       { done: screenPass, label: '01. TESS 8-Gate Screening', note: screenPass ? `Passed (${st})` : `Current status: ${st}` },
       { done: holdoutPass, label: '02. Fit-Blind Holdout & 11×11 TPF', note: deepDone ? (holdoutPass ? 'Holdout & pixel centroid verified' : 'Deep-vet reviewed / holdout pending or failed') : 'Needs multi-sector blind holdout + TPF diff' },
-      { done: false, label: '03. Radial Velocity Mass (Ground)', note: 'Required to separate rocky planet from puffy sub-Neptune or low-mass binary' },
-      { done: false, label: '04. JWST Transmission Spectroscopy', note: 'Required to detect atmosphere, H₂O / CO₂ / CH₄, and true surface habitability' },
+      { done: svDone, label: '03. Statistical Validation (Mandel–Agol + TRICERATOPS + Gaia DR4)', note: svNote },
+      { done: false, label: '04. Radial Velocity Mass (Ground)', note: 'Required for dynamical mass confirmation (separates rocky planet from sub-Neptune or binary)' },
+      { done: false, label: '05. JWST Transmission Spectroscopy', note: 'Required to detect atmosphere, H₂O / CO₂ / CH₄, and true surface habitability' },
     ];
 
     this.roadmapEl.innerHTML = steps.map((s) => `

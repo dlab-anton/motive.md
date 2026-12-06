@@ -34,6 +34,18 @@
     <p>P=3.2911d, depth=481 ppm, SNR=11.3σ, R_p≈1.51 R⊕. Multi-sector SPOC + LOSO holdouts + 11×11 TPF difference imaging · TIC 117799904 Interactive TESS light curve, TPF &amp; 3D replay (photometry only, unconfirmed).</p>
     <a id="replay-link" href="/projects/exoplanet-hunting/frontend/?run=run_vet_tic117799904_v2_e18&amp;tic=117799904">OPEN INTERACTIVE TESS REPLAY CONSOLE ↗</a>
   </main>
-  <script>window.location.replace(document.getElementById('replay-link').href);</script>
+  <script>
+    const page = new URL(window.location.href);
+    if (!page.pathname.endsWith('/') && !page.pathname.endsWith('/index.html')) {
+      page.pathname += '/';
+    }
+    const destination = new URL('../../', page);
+    const replayLink = new URL(document.getElementById('replay-link').href);
+    destination.search = replayLink.search;
+    for (const name of ['tic', 'view', 'mode', 'stage', 'play', 'speed', 'dossier', 'atmos']) {
+      if (page.searchParams.has(name)) destination.searchParams.set(name, page.searchParams.get(name));
+    }
+    window.location.replace(destination);
+  </script>
 </body>
 </html>

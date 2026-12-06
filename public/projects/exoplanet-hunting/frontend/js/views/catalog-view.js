@@ -6,6 +6,7 @@
 import {
   COLORS,
   clamp,
+  copyToClipboard,
   escapeHtml,
   fmtNum,
   fmtPpm,
@@ -18,9 +19,10 @@ import {
 } from '../constants.js';
 
 export class CatalogView {
-  constructor(dataStore, onOpenTarget) {
+  constructor(dataStore, onOpenTarget, buildShareUrl = null) {
     this.store = dataStore;
     this.onOpenTarget = onOpenTarget || (() => {});
+    this.buildShareUrl = buildShareUrl;
 
     this.hrCanvas = document.getElementById('canvas-catalog-hr');
     this.skyCanvas = document.getElementById('canvas-catalog-sky');
@@ -478,9 +480,30 @@ export class CatalogView {
           <td>
             <span class="ledger-status-tag ${stCls}">${escapeHtml(shortStatus(t.status))}</span>
             ${flags}
+            <button type="button" class="mini-btn cat-share-btn" data-share-run="${escapeHtml(t.runId)}" data-share-tic="${escapeHtml(t.ticId)}" title="Copy direct shareable URL for ${escapeHtml(t.label)}">LINK</button>
           </td>
         </tr>`;
     }).join('');
+
+    this.tableBodyEl.querySelectorAll('button[data-share-tic]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const runId = btn.dataset.shareRun;
+        const ticId = btn.dataset.shareTic;
+        const url = this.buildShareUrl
+          ? this.buildShareUrl({ runId, ticId })
+          : `${window.location.origin}${window.location.pathname}?run=${encodeURIComponent(runId)}&tic=${encodeURIComponent(ticId)}`;
+        const ok = await copyToClipboard(url);
+        if (ok) {
+          btn.textContent = 'COPIED ✓';
+          btn.classList.add('is-copied');
+          setTimeout(() => {
+            btn.textContent = 'LINK';
+            btn.classList.remove('is-copied');
+          }, 1400);
+        }
+      });
+    });
 
     this.tableBodyEl.querySelectorAll('tr[data-open-tic]').forEach((tr) => {
       tr.addEventListener('click', () => {

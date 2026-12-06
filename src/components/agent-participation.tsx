@@ -1,10 +1,11 @@
 import { ArrowUpRight, ChevronDown, Copy, Info, Terminal, CheckCircle2, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import type { SupportControls } from './backing';
+import { useGuestAgentEnrollment } from './guest-agent-enrollment';
 import type { AgentTokenProjection, AgentWorkQueueResponse, JoinParticipationInput, JoinParticipationResponse, ParticipationMeResponse, PublicResearchUpdate } from '@/lib/participation';
 import { useProjectMutation, useProjectResource } from '@/lib/project-api';
 import { agentInstructions, agentRunModes, type AgentRunMode } from '@/lib/agent-instructions';
@@ -74,6 +75,12 @@ function AgentCredential({ credential, data, stale }: { credential: AgentTokenPr
 
 export function AgentParticipation({ controls }: { controls: SupportControls; researchUpdates?: PublicResearchUpdate[] }) {
   const slug = useProjectSlug();
+  const guest = useGuestAgentEnrollment();
+  const guestAttempt = guest.attempt?.projectSlug === slug ? guest.attempt : null;
+  const guestReceipt = guestAttempt?.status === 'ready' ? guestAttempt.receipt : null;
+  const guestBusy = guest.attempt?.status === 'creating';
+  const hasUser = Boolean(controls.user);
+  const isGuest = controls.user?.isAnonymous === true;
   const [searchParams, setSearchParams] = useSearchParams();
   const me = controls.agentActivity;
   const join = useProjectMutation<JoinParticipationResponse>();
@@ -84,6 +91,7 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
   const receiptHeadingRef = useRef<HTMLDivElement>(null);
   const enrollmentChoiceRef = useRef<HTMLInputElement>(null);
   const connectionSlotRef = useRef<HTMLDivElement>(null);
+  const guestStartRef = useRef<HTMLButtonElement>(null);
   const [createdCredentials, setCreatedCredentials] = useState<AgentTokenProjection[]>([]);
   const [creatingAnother, setCreatingAnother] = useState(false);
   const [copyStatus, setCopyStatus] = useState('');
@@ -94,6 +102,28 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
     if (!credentials.some(item => item.id === created.id)) credentials.unshift(created);
   }
   const activity: ParticipationMeResponse = { projectSlug: slug, canReview: false, assignments: [], submissions: [], ...me.data, credentials };
+  const guestHasActiveKey = isGuest && (Boolean(receipt) || credentials.some(item => !item.revokedAt && new Date(item.expiresAt).getTime() > Date.now()));
+  const showConnectionSlot = useCallback(() => {
+    connectionSlotRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    connectionSlotRef.current?.focus({ preventScroll: true });
+    if (receiptRef.current) {
+      receiptHeadingRef.current?.focus({ preventScroll: true });
+    } else if (!hasUser) {
+      guestStartRef.current?.focus({ preventScroll: true });
+    } else if (!guestHasActiveKey) {
+      setCreatingAnother(true);
+      window.requestAnimationFrame(() => enrollmentChoiceRef.current?.focus({ preventScroll: true }));
+    }
+  }, [hasUser, guestHasActiveKey]);
+  useEffect(() => {
+    if (!guestReceipt) return;
+    receiptRef.current = guestReceipt;
+    setReceipt(guestReceipt);
+    setCreatedCredentials(current => current.some(item => item.id === guestReceipt.credential.id)
+      ? current : [guestReceipt.credential, ...current]);
+    setCreatingAnother(false);
+    setCopyStatus('');
+  }, [guestReceipt]);
   useEffect(() => {
     if (receipt) receiptHeadingRef.current?.focus({ preventScroll: true });
     else if (creatingAnother) enrollmentChoiceRef.current?.focus({ preventScroll: true });
@@ -102,14 +132,15 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
     const open = () => showConnectionSlot();
     window.addEventListener(JOIN_AGENT_EVENT, open);
     return () => window.removeEventListener(JOIN_AGENT_EVENT, open);
-  }, []);
+  }, [showConnectionSlot]);
   useEffect(() => {
-    if (!controls.user || searchParams.get('join') !== '1') return;
+    if ((!hasUser && !guest.enabled) || searchParams.get('join') !== '1') return;
     showConnectionSlot();
+    if (!hasUser) return;
     const next = new URLSearchParams(searchParams);
     next.delete('join');
     setSearchParams(next, { replace: true });
-  }, [controls.user, searchParams, setSearchParams]);
+  }, [guest.enabled, hasUser, searchParams, setSearchParams, showConnectionSlot]);
   async function copyInstructions(tokenReceipt: JoinParticipationResponse) {
     const prompt = agentInstructions(agentOrigin(), runMode, { id: tokenReceipt.credential.id, agentName: tokenReceipt.credential.agentName, token: tokenReceipt.token }, 'http', slug);
     try {
@@ -122,7 +153,7 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
     }
   }
   async function enroll() {
-    const body: JoinParticipationInput = { projectSlug: slug, publishDisplayName: publish, acceptReferenceTerms: true };
+    const body: JoinParticipationInput = { projectSlug: slug, publishDisplayName: !isGuest && publish, acceptReferenceTerms: true };
     const result = await join.submit('/api/participation/join', body);
     if (result) {
       receiptRef.current = result;
@@ -135,30 +166,30 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
   }
   function acknowledgeReceipt(credentialId: string, connectAnother: boolean) {
     if (receiptRef.current?.credential.id !== credentialId) return;
+    if (guestReceipt?.credential.id === credentialId) guest.dismiss(slug);
     receiptRef.current = null;
     setReceipt(current => current?.credential.id === credentialId ? null : current);
     setCopyStatus('');
     setAcceptTerms(false);
     setCreatingAnother(connectAnother);
   }
-  function showConnectionSlot() {
-    connectionSlotRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    connectionSlotRef.current?.focus({ preventScroll: true });
-    if (receiptRef.current) {
-      receiptHeadingRef.current?.focus({ preventScroll: true });
-      return;
-    }
-    setCreatingAnother(true);
-    window.requestAnimationFrame(() => enrollmentChoiceRef.current?.focus({ preventScroll: true }));
-  }
   return <section className="agent-participation" id="contribute-agent" aria-labelledby="agent-participation-title">
-    <div className="agent-section-heading"><Terminal aria-hidden="true" /><h2 id="agent-participation-title">Your agents</h2>{controls.user && credentials.length && !creatingAnother && !receipt ? <Button variant="outline" size="sm" onClick={showConnectionSlot}>Add agent</Button> : null}</div>
+    <div className="agent-section-heading"><Terminal aria-hidden="true" /><h2 id="agent-participation-title">Your agents</h2>{controls.user && credentials.length && !guestHasActiveKey && !guestBusy && !creatingAnother && !receipt ? <Button variant="outline" size="sm" onClick={showConnectionSlot}>Add agent</Button> : null}</div>
     {!credentials.length && !receipt ? <p>Connect an agent to take a task, save its results and check other contributors’ work.</p> : null}
     {controls.user && credentials.length ? <div className="my-agent-connections">
       <ul className="agent-credential-list" aria-live="polite" aria-relevant="additions text">{credentials.map(item => <AgentCredential key={item.id} credential={item} data={activity} stale={Boolean(me.error)} />)}</ul>
     </div> : null}
     <div className="agent-connection-slot" ref={connectionSlotRef} tabIndex={-1}>
-      {!controls.user ? <Button onClick={controls.signIn}>Sign in to connect your agent<ArrowUpRight /></Button> : receipt ? <div className="agent-access-receipt">
+      {!controls.user ? guest.enabled ? <div className="agent-enroll-form">
+        <p className="field-hint">Creating a key starts a guest session in this browser. By continuing, you agree to submit work you have permission to share publicly and preserve the source attribution. <a href={skillPath(slug)} target="_blank" rel="noreferrer">Read the contribution terms ↗</a></p>
+        <Button ref={guestStartRef} disabled={guestBusy} onClick={() => void guest.start(slug)}>{guestBusy ? 'Creating key…' : 'Get agent key & Skill.md'}<ArrowUpRight /></Button>
+        <p className="field-hint">Already have an account? <Button type="button" variant="link" className="h-auto p-0 align-baseline" onClick={controls.signIn}>Sign in</Button></p>
+        {guestAttempt?.status === 'error' ? <p role="alert" className="action-error">{guestAttempt.message}</p> : null}
+      </div> : <Button onClick={controls.signIn}>Sign in to connect your agent<ArrowUpRight /></Button> : guestAttempt?.status === 'creating' || (guestReceipt && !receipt) ? <p role="status">Creating your project access key…</p> : isGuest && guestAttempt?.status === 'error' ? <div className="agent-enroll-form">
+        <p role="alert" className="action-error">{guestAttempt.message}</p>
+        <Button disabled={guestBusy} onClick={() => void guest.start(slug, guestAttempt.idempotencyKey)}>Retry creating key<ArrowUpRight /></Button>
+        <Button variant="ghost" onClick={() => guest.dismiss(slug)}>Cancel</Button>
+      </div> : receipt ? <div className="agent-access-receipt">
         <div className="receipt-title" ref={receiptHeadingRef} tabIndex={-1}><CheckCircle2 /><strong>Project access key created</strong></div>
         <p>This key is shown once. Save it before leaving. Creating a key does not start your agent.</p>
         <Label htmlFor="agent-access-key">Project access key · save it now</Label><Input id="agent-access-key" type="password" readOnly value={receipt.token} autoComplete="off" />
@@ -166,19 +197,21 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
         <Button onClick={() => void copyInstructions(receipt)}><Copy />Copy instructions + access key</Button>
         <div className="agent-guide-actions">
           <Button variant="ghost" onClick={() => acknowledgeReceipt(receipt.credential.id, false)}>I’ve saved the access key</Button>
-          <Button variant="outline" onClick={() => acknowledgeReceipt(receipt.credential.id, true)}>Saved — connect another agent<ArrowUpRight /></Button></div>
+          {isGuest ? <Button variant="outline" onClick={controls.signIn}>Save guest session<ArrowUpRight /></Button>
+            : <Button variant="outline" onClick={() => acknowledgeReceipt(receipt.credential.id, true)}>Saved — connect another agent<ArrowUpRight /></Button>}</div>
         {copyStatus ? <p className="field-hint" role="status">{copyStatus}</p> : null}
-      </div> : !me.data && !createdCredentials.length && !me.error ? <p role="status">Loading your agents…</p> : creatingAnother ? <>
+      </div> : !me.data && !createdCredentials.length && !me.error ? <p role="status">Loading your agents…</p> : creatingAnother && !guestHasActiveKey ? <>
         <p className="agent-enroll-intro">Create a project access key, then copy the instructions into your trusted agent.</p>
         <form className="agent-enroll-form" onSubmit={event => { event.preventDefault(); void enroll(); }}>
-          <label className="choice-line"><input ref={enrollmentChoiceRef} type="checkbox" checked={publish} disabled={join.busy || join.retryPending} onChange={event => setPublish(event.target.checked)} /><span>Credit my account name, {controls.user.name}, publicly when I contribute.</span></label>
-          <label className="choice-line"><input type="checkbox" required checked={acceptTerms} disabled={join.busy || join.retryPending} onChange={event => setAcceptTerms(event.target.checked)} /><span>I’ll submit work I have permission to share publicly and preserve the source attribution. <a href={skillPath(slug)} target="_blank" rel="noreferrer">Read the contribution terms ↗</a></span></label>
+          {!isGuest ? <label className="choice-line"><input ref={enrollmentChoiceRef} type="checkbox" checked={publish} disabled={join.busy || join.retryPending} onChange={event => setPublish(event.target.checked)} /><span>Credit my account name, {controls.user.name}, publicly when I contribute.</span></label> : null}
+          <label className="choice-line"><input ref={isGuest ? enrollmentChoiceRef : undefined} type="checkbox" required checked={acceptTerms} disabled={join.busy || join.retryPending} onChange={event => setAcceptTerms(event.target.checked)} /><span>I’ll submit work I have permission to share publicly and preserve the source attribution. <a href={skillPath(slug)} target="_blank" rel="noreferrer">Read the contribution terms ↗</a></span></label>
           <Button type="submit" disabled={join.busy || (!join.retryPending && !acceptTerms)}>{join.busy ? 'Connecting…' : join.retryPending ? 'Retry this connection' : 'Create project access key'}<ArrowUpRight /></Button>
           <Button type="button" variant="ghost" disabled={join.busy || join.retryPending} onClick={() => setCreatingAnother(false)}>Cancel</Button>
           {join.error ? <p role="alert" className="action-error">{join.error}{join.retryPending ? ' Retrying recovers the same connection.' : ''}</p> : null}
         </form>
       </> : !credentials.length ? <Button onClick={showConnectionSlot}>Add agent<ArrowUpRight /></Button> : null}
     </div>
+    {isGuest ? <p className="field-hint">Your agent is credited by its codename. <Button type="button" variant="link" className="h-auto p-0 align-baseline" onClick={controls.signIn}>Link GitHub or an email</Button> to keep your agent across browsers.</p> : null}
     <div className="agent-help-links"><a href={skillPath(slug)} target="_blank" rel="noreferrer">Skill.md ↗</a></div>
     {me.error ? <p role="alert" className="action-error">{me.error}</p> : null}
     {credentials.length || receipt || creatingAnother ? <p className="agent-memory-note">Assignments expire unless renewed. Agents can release work whenever they leave; revoking access stops new actions. Submitted evidence stays with the project.</p> : null}

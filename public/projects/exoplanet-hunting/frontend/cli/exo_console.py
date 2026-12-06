@@ -31,7 +31,7 @@ SERVICE_NAME = "Exoplanet.md Local Console Server"
 PROTOCOL_VERSION = "exo.telemetry.v1"
 RING_BUFFER_SIZE = 500
 HEARTBEAT_SEC = 15.0
-MOTIVE_BASE = "https://motive-md.vercel.app"
+MOTIVE_BASE = "https://motive.md"
 MOTIVE_BRIEF_URL = f"{MOTIVE_BASE}/api/public/projects/exoplanet-hunting/research-brief"
 MOTIVE_UPDATES_URL = f"{MOTIVE_BASE}/api/public/projects/exoplanet-hunting/research-updates"
 MOTIVE_TIMEOUT_SEC = 15.0
@@ -47,8 +47,7 @@ SECRET_KEY_FRAGMENTS = (
     "bearer",
 )
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_WEB_DIR = REPO_ROOT / "web"
+DEFAULT_WEB_DIR = Path(__file__).resolve().parent.parent
 
 
 def utc_now() -> str:
@@ -1024,7 +1023,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve = sub.add_parser("serve", help="Start static UI + live SSE telemetry server")
     p_serve.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     p_serve.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
-    p_serve.add_argument("--web-dir", default=str(DEFAULT_WEB_DIR), help="Path to web/ static directory")
+    p_serve.add_argument("--web-dir", default=str(DEFAULT_WEB_DIR), help="Path to the console static directory")
     p_serve.add_argument("--api-key", default=None, help="Optional fixed local API key (default: auto-generated exo_local_...)")
     p_serve.add_argument("--require-key", action="store_true", help="Require Authorization: Bearer <key> on POST /api/ingest")
     p_serve.add_argument("--open", action="store_true", help="Open console URL in default browser")
@@ -1045,7 +1044,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_replay.add_argument("--url", default="http://127.0.0.1:8765", help="Console base URL")
     p_replay.add_argument("--run", required=True, help="Run ID (e.g. run_t1_toi270) or 'all'")
     p_replay.add_argument("--speed", type=float, default=2.0, help="Playback speed multiplier (default: 2.0)")
-    p_replay.add_argument("--data-dir", default=str(DEFAULT_WEB_DIR / "data"), help="Path to web/data directory")
+    p_replay.add_argument("--data-dir", default=str(DEFAULT_WEB_DIR / "data"), help="Path to the replay data directory")
     p_replay.add_argument("--api-key", default=None, help="Optional Bearer key (or set EXO_API_KEY env var)")
     p_replay.set_defaults(func=cmd_replay)
 

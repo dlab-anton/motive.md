@@ -27,12 +27,13 @@ function accountActor(subjectId: string): `account:${string}` {
 }
 
 function displayName(user: User): string {
+  if (user.is_anonymous === true) return 'Guest';
   const raw = user.user_metadata?.name;
   return typeof raw === 'string' && raw.trim() && raw.trim().length <= 60 ? raw.trim() : 'Member';
 }
 
 function isUsableUser(user: User, now: number): boolean {
-  if (!user.email || !user.email_confirmed_at || user.deleted_at || user.is_anonymous) return false;
+  if (user.deleted_at || (user.is_anonymous !== true && (!user.email || !user.email_confirmed_at))) return false;
   if (!user.banned_until) return true;
   const bannedUntil = new Date(user.banned_until).getTime();
   return Number.isFinite(bannedUntil) && bannedUntil <= now;
@@ -42,14 +43,16 @@ function principal(user: User, now: number): AccountPrincipal | null {
   if (!isUsableUser(user, now)) return null;
   const createdAt = new Date(user.created_at);
   if (!Number.isFinite(createdAt.getTime())) return null;
+  const isAnonymous = user.is_anonymous === true;
   return {
     provider: 'supabase',
     subjectId: user.id,
     actorId: accountActor(user.id),
     name: displayName(user),
-    email: user.email!,
+    email: isAnonymous ? '' : user.email!,
     createdAt,
-    emailVerified: true,
+    emailVerified: !isAnonymous,
+    isAnonymous,
   };
 }
 
@@ -115,7 +118,7 @@ export function createSupabaseAccountAuthority(
     },
 
     async verifyPassword(account, password) {
-      if (account.provider !== 'supabase' || typeof password !== 'string'
+      if (account.provider !== 'supabase' || account.isAnonymous || !account.email || typeof password !== 'string'
           || password.length < 1 || password.length > 128) return false;
       const verifier = accountClient(config.url, config.publishableKey, factory, timeoutMs);
       try {

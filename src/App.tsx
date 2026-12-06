@@ -18,6 +18,7 @@ import { type SupportAction } from '@/lib/support';
 import { authClient, type AccountUser } from '@/lib/auth-client';
 import { useWorkspace } from '@/lib/use-workspace';
 import { AccountMenu } from '@/components/account-menu';
+import { GuestAgentEnrollment } from '@/components/guest-agent-enrollment';
 import { MyAgents } from '@/components/my-agents';
 import { GitHubMark } from '@/components/github-mark';
 import { useProjectResource } from '@/lib/project-api';
@@ -33,15 +34,17 @@ const MotiveConnectorConsent = lazy(() => import('./components/motive-connector-
 
 export default function App() {
   const location = useLocation();
-  const { data, isPending } = authClient.useSession();
+  const { data, isPending, anonymousEnabled } = authClient.useSession();
   if (isPending) return <div className="shell-loading" role="status">Loading motive.md…</div>;
   if (location.pathname === '/connect/motive') return <Suspense fallback={<div className="shell-loading" role="status">Loading connection…</div>}><MotiveConnectorConsent user={data?.user ?? null} /></Suspense>;
   const connectorReturn = data?.user && location.pathname === '/' && !location.search && !location.hash ? readPendingConnectorReturn() : null;
   if (connectorReturn) return <Navigate to={connectorReturn} replace />;
-  return <Workspace key={data?.user.id ?? 'guest'} user={data?.user ?? null} />;
+  return <GuestAgentEnrollment user={data?.user ?? null} enabled={anonymousEnabled}>
+    <Workspace key={data?.user.id ?? 'guest'} user={data?.user ?? null} anonymousEnabled={anonymousEnabled} />
+  </GuestAgentEnrollment>;
 }
 
-function Workspace({ user }: { user: AccountUser | null }) {
+function Workspace({ user, anonymousEnabled }: { user: AccountUser | null; anonymousEnabled: boolean }) {
   const workspace = useWorkspace(user);
   const agentActivity = useProjectResource<ParticipationMeResponse>(user ? '/api/participation/me' : null);
   const { state } = workspace;
@@ -76,7 +79,7 @@ function Workspace({ user }: { user: AccountUser | null }) {
   };
   const controls: SupportControls = { state, user, busy: workspace.busy, send, signIn: () => setSignIn(true), agentActivity };
   function joinAgent() {
-    if (!user) {
+    if (!user && !anonymousEnabled) {
       const next = hasAgentParticipation ? new URLSearchParams(params)
         : new URLSearchParams({ project: project?.live ? project.id : 'circle-packing' });
       next.set('join', '1');

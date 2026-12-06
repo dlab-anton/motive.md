@@ -13,7 +13,7 @@ import {
   statusCssClass,
 } from '../constants.js';
 
-const MOTIVE_PUBLIC_BASE = 'https://motive-md.vercel.app';
+const MOTIVE_PUBLIC_BASE = 'https://motive.md';
 const MOTIVE_BRIEF_URL = `${MOTIVE_PUBLIC_BASE}/api/public/projects/exoplanet-hunting/research-brief`;
 
 export class FleetView {

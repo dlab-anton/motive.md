@@ -4,6 +4,7 @@
 
 import {
   PIPELINE_STAGES,
+  copyToClipboard,
   escapeHtml,
   fmtNum,
   inferSpectralClass,
@@ -32,6 +33,7 @@ import { CatalogView } from './views/catalog-view.js';
 import { BriefingView } from './views/briefing-view.js';
 
 const VIEW_IDS = ['console', 'fleet', 'catalog', 'briefing'];
+const IS_LOCAL_HOST = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window.location.hostname);
 
 class ExoplanetConsoleApp {
   constructor() {
@@ -114,7 +116,7 @@ class ExoplanetConsoleApp {
     };
 
     this.evidenceModal = new EvidenceModal(getCtx);
-    this.hzDossierModal = new HzDossierModal(getCtx);
+    this.hzDossierModal = new HzDossierModal(getCtx, (opts) => this.buildShareUrl(opts));
     this.atmosLabModal = new AtmosLabModal(getCtx);
     this.contextPopovers = new ContextPopoverEngine();
     this.eventRail = new MissionEventRail({
@@ -126,11 +128,17 @@ class ExoplanetConsoleApp {
 
     // 3 Dedicated Multi-Page Views
     this.fleetView = new FleetView(this.store, (runId, ticId) => this.openInConsole(runId, ticId));
-    this.catalogView = new CatalogView(this.store, (runId, ticId) => this.openInConsole(runId, ticId));
+    this.catalogView = new CatalogView(
+      this.store,
+      (runId, ticId) => this.openInConsole(runId, ticId),
+      (opts) => this.buildShareUrl(opts)
+    );
     this.briefingView = new BriefingView(this.store, {
       onNavigate: (v) => this.setView(v),
       onJumpMission: (runId, ticId) => this.openInConsole(runId, ticId),
     });
+
+    this._suppressUrlSync = false;
 
     this._cacheDom();
     this._buildStageScrubber();
@@ -165,6 +173,7 @@ class ExoplanetConsoleApp {
     this.btnLiveCatchup = document.getElementById('btn-live-catchup');
 
     this.elRunSelector = document.getElementById('run-selector');
+    this.btnShareReplay = document.getElementById('btn-share-replay');
     this.btnRestart = document.getElementById('btn-restart');
     this.btnStepBack = document.getElementById('btn-step-back');
     this.btnPlayPause = document.getElementById('btn-play-pause');
@@ -191,16 +200,238 @@ class ExoplanetConsoleApp {
     }
 
     this._populateRunSelector(manifest);
+    if (IS_LOCAL_HOST) {
+      document.querySelectorAll('a[href^="/?project=exoplanet-hunting"]').forEach((link) => {
+        link.href = new URL(link.getAttribute('href'), 'https://motive.md');
+      });
+    }
     this._startUtcClock();
     this.briefingView.updateStats();
 
-    const params = new URLSearchParams(window.location.search);
-    const linkedRun = params.get('run');
-    const hasLinkedRun = manifest.runs.some((run) => run.runId === linkedRun);
-    await this.replay.init(hasLinkedRun ? linkedRun : 'ALL');
-    if (hasLinkedRun) await this.openInConsole(linkedRun, params.get('tic'));
-
+    const route = this._parseLocationRoute();
+    await this._applyRoute(route, { fromBoot: true });
     this.replay.startLoop();
+
+    window.addEventListener('popstate', () => {
+      const r = this._parseLocationRoute();
+      this._applyRoute(r, { fromPopstate: true });
+    });
+  }
+
+  _parseLocationRoute() {
+    const params = new URLSearchParams(window.location.search || '');
+    const view = (params.get('view') || '').trim().toLowerCase();
+    const mode = (params.get('mode') || '').trim().toUpperCase();
+    const run = (params.get('run') || '').trim();
+    const tic = (params.get('tic') || '').trim();
+    const slug = (params.get('slug') || '').trim().toLowerCase();
+    const stageRaw = params.get('stage');
+    const stage = stageRaw === null || stageRaw.trim() === '' ? null : Number(stageRaw);
+    const playRaw = params.get('play');
+    const speedRaw = params.get('speed');
+    const dossier = params.get('dossier') === '1' || params.get('dossier') === 'true';
+    const atmos = params.get('atmos') === '1' || params.get('atmos') === 'true';
+    return {
+      view: VIEW_IDS.includes(view) ? view : '',
+      mode: mode === 'LIVE' || mode === 'REPLAY' ? mode : '',
+      run,
+      tic,
+      slug,
+      stage: Number.isInteger(stage) ? stage : null,
+      play: playRaw === '1' || playRaw === 'true' ? true : (playRaw === '0' || playRaw === 'false' ? false : null),
+      speed: speedRaw !== null && speedRaw !== '' ? Number(speedRaw) : null,
+      dossier,
+      atmos,
+    };
+  }
+
+  async _resolveBestRunForTic(ticId) {
+    const ticStr = String(ticId || '').trim();
+    if (!ticStr) return null;
+    const slugEntry = this.store.manifest?.discoverySlugs?.[ticStr];
+    if (slugEntry?.runId) return slugEntry.runId;
+    const cat = await this.store.loadCatalogIndex();
+    const matches = (cat?.targets || []).filter((t) => String(t.ticId) === ticStr);
+    if (!matches.length) return null;
+    const rank = (t) => {
+      const rid = String(t.runId || '');
+      const st = String(t.status || '').toUpperCase();
+      return (
+        (rid.includes('holdout') ? 400 : 0) +
+        (rid.includes('vet_') ? 300 : 0) +
+        (st === 'CANDIDATE' ? 200 : st === 'PROMISING' ? 120 : st === 'MARGINAL' ? 60 : 0) +
+        (Number(t.snr) || 0)
+      );
+    };
+    matches.sort((a, b) => rank(b) - rank(a));
+    return matches[0].runId;
+  }
+
+  async _applyRoute(route, { fromBoot = false, fromPopstate = false } = {}) {
+    this._suppressUrlSync = true;
+    try {
+      let runId = route.run;
+      let ticId = route.tic;
+
+      // Optional slug resolution (?slug=toi-6621)
+      if (!runId && route.slug && this.store.manifest?.discoverySlugs) {
+        const entries = Object.entries(this.store.manifest.discoverySlugs);
+        const hit = entries.find(([, v]) => String(v?.slug || '').toLowerCase() === route.slug);
+        if (hit) {
+          ticId = ticId || hit[0];
+          runId = hit[1].runId;
+        }
+      }
+
+      if (!runId && ticId) {
+        runId = (await this._resolveBestRunForTic(ticId)) || '';
+      }
+
+      const runsMeta = this.store.getRunsMeta();
+      const validRun = runId && runId !== 'ALL' && runsMeta.some((r) => r.runId === runId);
+
+      const speed = Number.isFinite(route.speed) && route.speed > 0 ? route.speed : 1;
+      this.replay.setSpeed(speed);
+      this.elSpeedGroup?.querySelectorAll('.speed-btn').forEach((button) => {
+        button.classList.toggle('active', Number(button.dataset.speed) === speed);
+      });
+
+      if (validRun) {
+        await this.replay.init(runId);
+        if (this.elRunSelector) this.elRunSelector.value = runId;
+        const targets = this.replay.currentRun?.targets || [];
+        const isSingle = targets.length <= 1;
+        const hasSpecificTarget = Boolean(ticId) || isSingle;
+        const targetArg = ticId || (targets[0]?.ticId ?? 0);
+
+        if (route.play === true) {
+          const stIdx = Number.isFinite(route.stage) ? route.stage : 0;
+          await this.replay.jumpToTarget(runId, targetArg, stIdx, false);
+          this.replay.setPlaying(true);
+        } else if (hasSpecificTarget || route.play === false || Number.isFinite(route.stage)) {
+          const stIdx = Number.isFinite(route.stage) ? route.stage : PIPELINE_STAGES.length - 1;
+          await this.replay.jumpToTarget(runId, targetArg, stIdx, true);
+        } else {
+          this.replay.setPlaying(true);
+        }
+        this._renderScrubTicks();
+      } else if (fromBoot || runId === 'ALL' || (fromPopstate && !route.view && !route.mode)) {
+        await this.replay.init('ALL');
+        this.replay.setPlaying(route.play !== false);
+        if (this.elRunSelector) this.elRunSelector.value = 'ALL';
+        this._renderScrubTicks();
+      }
+
+      this.setMode(route.mode || 'REPLAY');
+
+      if (route.view) {
+        await this.setView(route.view);
+      } else if (validRun || fromPopstate) {
+        await this.setView('console');
+      }
+
+      if (fromPopstate) {
+        this.hzDossierModal.close();
+        this.atmosLabModal.close();
+      }
+      if (route.dossier && this.replay.currentTarget) {
+        this.hzDossierModal.open();
+      } else if (route.atmos && this.replay.currentTarget) {
+        this.atmosLabModal.open();
+      }
+
+      this._updateDocumentTitle();
+    } finally {
+      this._suppressUrlSync = false;
+    }
+  }
+
+  _getAppBaseUrl() {
+    // Resolves cleanly whether hosted at "/", "/projects/exoplanet-hunting/frontend/", or localhost
+    return new URL('./', window.location.href);
+  }
+
+  buildShareUrl({ runId = null, ticId = null, dossier = false, play = false, usePretty = true } = {}) {
+    const snap = this.getActiveSnapshot();
+    const rid = runId || snap?.run?.runId || (this.replay.selectedScope !== 'ALL' ? this.replay.selectedScope : '');
+    const tid = ticId !== null && ticId !== undefined ? String(ticId) : (snap?.target?.ticId ? String(snap.target.ticId) : '');
+    const base = this._getAppBaseUrl();
+    const isHttp = base.protocol === 'http:' || base.protocol === 'https:';
+
+    if (usePretty && isHttp && rid) {
+      const discMap = this.store.manifest?.discoverySlugs || {};
+      const disc = tid ? discMap[tid] : null;
+      const meta = this.store.getRunsMeta().find((r) => r.runId === rid);
+
+      let chosenPath = '';
+      let attachTic = false;
+
+      if (disc && disc.runId === rid && disc.path) {
+        chosenPath = disc.path;
+      } else if (meta?.sharePath) {
+        chosenPath = meta.sharePath;
+        if (tid && (meta.targetCount || 0) > 1) attachTic = true;
+      }
+
+      if (chosenPath) {
+        const u = new URL(chosenPath, base);
+        if (attachTic) u.searchParams.set('tic', tid);
+        if (play) u.searchParams.set('play', '1');
+        if (dossier) u.searchParams.set('dossier', '1');
+        return u.toString();
+      }
+    }
+
+    const u = new URL(base.toString());
+    if (rid) u.searchParams.set('run', rid);
+    if (tid) u.searchParams.set('tic', tid);
+    if (play) u.searchParams.set('play', '1');
+    if (dossier) u.searchParams.set('dossier', '1');
+    return u.toString();
+  }
+
+  _updateDocumentTitle() {
+    const snap = this.getActiveSnapshot();
+    const target = snap?.target;
+    const run = snap?.run;
+    if (this.activeView === 'console' && target) {
+      const label = target.label || `TIC ${target.ticId}`;
+      document.title = `${label} · ${target.status || 'REPLAY'} — Exoplanet.md`;
+    } else if (this.activeView === 'console' && run) {
+      document.title = `${run.title || run.runId} — Exoplanet.md`;
+    } else if (this.activeView !== 'console') {
+      document.title = `${this.activeView.toUpperCase()} — Exoplanet.md`;
+    } else {
+      document.title = 'Motive.md / exoplanet-hunting — TESS Mission Console';
+    }
+  }
+
+  _syncUrl(push = false) {
+    if (this._suppressUrlSync || typeof window === 'undefined' || !window.history) return;
+    if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+    const u = new URL(window.location.href);
+    u.search = '';
+
+    if (this.activeView !== 'console') {
+      u.searchParams.set('view', this.activeView);
+    } else if (this.mode === 'LIVE') {
+      u.searchParams.set('mode', 'LIVE');
+    } else {
+      const runId = this.replay.currentRun?.runId || '';
+      const ticId = this.replay.currentTarget?.ticId ? String(this.replay.currentTarget.ticId) : '';
+      if (runId) u.searchParams.set('run', runId);
+      if (ticId) u.searchParams.set('tic', ticId);
+    }
+
+    const nextStr = u.pathname + u.search;
+    if (nextStr === window.location.pathname + window.location.search) return;
+    try {
+      if (push) window.history.pushState(null, '', nextStr);
+      else window.history.replaceState(null, '', nextStr);
+    } catch (_) {
+      // Ignore History API restrictions in sandboxed iframes
+    }
+    this._updateDocumentTitle();
   }
 
   _startUtcClock() {
@@ -229,7 +460,7 @@ class ExoplanetConsoleApp {
     });
   }
 
-  async setView(viewName) {
+  async setView(viewName, { syncUrl = true } = {}) {
     if (!VIEW_IDS.includes(viewName)) return;
     this.activeView = viewName;
 
@@ -252,18 +483,24 @@ class ExoplanetConsoleApp {
     } else if (viewName === 'briefing') {
       this.briefingView.updateStats();
     }
+    if (syncUrl) this._syncUrl(true);
   }
 
   async openInConsole(runId, ticId) {
     if (this.mode !== 'REPLAY') this.setMode('REPLAY');
-    await this.setView('console');
+    await this.setView('console', { syncUrl: false });
     const targetArg = ticId ? String(ticId) : 0;
-    await this.replay.jumpToTarget(runId || this.replay.currentRun?.runId, targetArg, PIPELINE_STAGES.length - 1, true);
-    if (this.elRunSelector && runId) {
-      const hasOpt = Array.from(this.elRunSelector.options).some((o) => o.value === runId);
-      if (hasOpt) this.elRunSelector.value = runId;
+    const resolvedRun = runId || this.replay.currentRun?.runId;
+    if (resolvedRun && this.replay.selectedScope !== resolvedRun) {
+      await this.replay.setScope(resolvedRun);
+    }
+    await this.replay.jumpToTarget(resolvedRun, targetArg, PIPELINE_STAGES.length - 1, true);
+    if (this.elRunSelector && resolvedRun) {
+      const hasOpt = Array.from(this.elRunSelector.options).some((o) => o.value === resolvedRun);
+      if (hasOpt) this.elRunSelector.value = resolvedRun;
     }
     this._renderScrubTicks();
+    this._syncUrl(true);
   }
 
   _populateRunSelector(manifest) {
@@ -311,6 +548,20 @@ class ExoplanetConsoleApp {
       if (this.mode !== 'REPLAY') this.setMode('REPLAY');
       await this.replay.setScope(this.elRunSelector.value);
       this._renderScrubTicks();
+      this._syncUrl(true);
+    });
+
+    this.btnShareReplay?.addEventListener('click', async () => {
+      const url = this.buildShareUrl();
+      const ok = await copyToClipboard(url);
+      if (ok && this.btnShareReplay) {
+        this.btnShareReplay.textContent = 'COPIED ✓';
+        this.btnShareReplay.classList.add('is-copied');
+        setTimeout(() => {
+          this.btnShareReplay.textContent = 'SHARE ↗';
+          this.btnShareReplay.classList.remove('is-copied');
+        }, 1600);
+      }
     });
 
     this.btnRestart?.addEventListener('click', () => {
@@ -364,7 +615,7 @@ class ExoplanetConsoleApp {
       this.hzDossierModal.open();
     });
 
-    // Mobile Tabs — force HiDPI canvas resize & immediate redraw when switching hidden panels
+    // Mobile Tabs
     document.querySelectorAll('#mobile-tabs .mob-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         const targetId = btn.dataset.panel;
@@ -454,7 +705,6 @@ class ExoplanetConsoleApp {
   setMode(newMode) {
     if (this.mode === newMode) return;
     this.mode = newMode;
-    const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
     const dataBadge = document.getElementById('data-plane-badge');
     const noticeEl = document.getElementById('global-notice');
     this.btnModeReplay?.classList.toggle('active', newMode === 'REPLAY');
@@ -467,8 +717,8 @@ class ExoplanetConsoleApp {
 
     if (newMode === 'LIVE') {
       this.replay.setPlaying(false);
-      const sseUrl = isLocalHost ? '/api/events' : 'http://127.0.0.1:8765/api/events';
-      if (dataBadge) dataBadge.textContent = isLocalHost ? 'LOCAL STREAM · 127.0.0.1' : 'LOCAL STREAM · CONNECTING';
+      const sseUrl = IS_LOCAL_HOST ? '/api/events' : 'http://127.0.0.1:8765/api/events';
+      if (dataBadge) dataBadge.textContent = IS_LOCAL_HOST ? 'LOCAL STREAM · 127.0.0.1' : 'LOCAL STREAM · CONNECTING';
       if (noticeEl) noticeEl.classList.add('hidden');
       this.liveSse.connect(sseUrl);
     } else {
@@ -478,6 +728,7 @@ class ExoplanetConsoleApp {
       this.elLiveBehindPill?.classList.add('hidden');
       this._renderSnapshot(this.replay.getSnapshot(), 16);
     }
+    this._syncUrl(false);
   }
 
   getActiveSnapshot() {
@@ -530,6 +781,10 @@ class ExoplanetConsoleApp {
   _onReplayStateChange(snap, reason) {
     if (reason === 'init' || reason === 'run' || reason === 'restart') {
       this._renderScrubTicks();
+    }
+    if (reason === 'run' || reason === 'target' || reason === 'jump' || reason === 'scrub' || reason === 'restart') {
+      if (!this.replay.playing) this._syncUrl(false);
+      this._updateDocumentTitle();
     }
     this._syncPlayButton();
   }

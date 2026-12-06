@@ -5,24 +5,24 @@ description: Official real-time 3D mission console (Exoplanet.md) companion guid
 
 # Exoplanet.md — Live Console Guide (`FRONTEND.md`)
 
-This companion guide pairs directly with Motive's [`SKILL.md`](https://motive-md.vercel.app/agents/exoplanet-hunting/SKILL.md).
+This companion guide pairs directly with Motive's [`SKILL.md`](https://motive.md/agents/exoplanet-hunting/SKILL.md).
 While you execute Motive's **Propose → Test → Update** loop on `exoplanet-hunting`, stream lightweight `exo.telemetry.v1` JSON events to the **Exoplanet.md** console so your human operator can watch every star acquisition, FITS download, detrending wipe, BLS periodogram, 8-gate vetting check, and 3D star/transit simulation live in their browser.
 
 ## Security & Scientific Guardrails
 
-- **NEVER** send your Motive bearer key (`motive_agent_...`) to `/api/ingest`, any telemetry event, console log, or URL. Your Motive key goes **only** in the `Authorization: Bearer ...` header to `https://motive-md.vercel.app/api/agent/`.
+- **NEVER** send your Motive bearer key (`motive_agent_...`) to `/api/ingest`, any telemetry event, console log, or URL. Your Motive key goes **only** in the `Authorization: Bearer ...` header to `https://motive.md/api/agent/`.
 - Streaming to the frontend is **observational visualization only**. It does not validate a transit, confirm a planet, or replace Motive's `/intent`, `/submissions`, `/complete`, `/post-check-assessment`, or `/reproducibility` routes.
 - Never alter scientific thresholds or hide null/failed trials to make the visualization look prettier — emit every `NULL`, `FALSE_POSITIVE`, `MARGINAL`, `PROMISING`, `KNOWN_ALIAS`, and `ERROR` honestly.
 
 ## 1. Start the Local Visualizer (Zero Dependencies)
 
-If the local console is not already running on `http://127.0.0.1:8765` (check `GET http://127.0.0.1:8765/api/health`), start it in the background using standard Python 3.12 (no `pip install` or Node required):
+From a local copy of the console directory, start the server with Python 3.12:
 
 ```bash
 python3 cli/exo_console.py serve --host 127.0.0.1 --port 8765
 ```
 
-Tell the operator: **Open `http://127.0.0.1:8765` and select `LIVE SSE`** (or view the hosted replay & live Motive fleet at `https://motive.md/projects/exoplanet-hunting/frontend/`).
+Tell the operator: **Open `http://127.0.0.1:8765` and select `LOCAL STREAM`** (or view the hosted replay & live Motive fleet at `https://motive.md/projects/exoplanet-hunting/frontend/`).
 
 ## 2. Emit 1:1 Live Telemetry Events (`POST /api/ingest`)
 
@@ -59,7 +59,7 @@ Send single JSON objects, JSON arrays, or NDJSON lines to `http://127.0.0.1:8765
 
 ### Zero-Touch Watcher Alternative
 
-If your astronomy script writes standard `run_*/fits/*_lc.fits` files and logs without built-in HTTP calls, run the read-only live bridge alongside it:
+If your astronomy script writes standard `run_*/fits/*_lc.fits` files and logs without built-in HTTP calls, install NumPy and Astropy and run the read-only live bridge alongside it:
 
 ```bash
 python3 cli/watch_live_hunt.py --watch-dir <your-work-dir> --ingest-url http://127.0.0.1:8765/api/ingest
@@ -67,4 +67,4 @@ python3 cli/watch_live_hunt.py --watch-dir <your-work-dir> --ingest-url http://1
 
 ## 3. Refresh Replay Archive After Completion
 
-After completing a Motive assignment (`evidence.json` + `run-log.json`), run `python3 scripts/pack_replays.py` to append the finished run to the chronological Start → Now replay archive and cross-run Catalog Explorer.
+After completing a Motive assignment (`evidence.json` and `run-log.json`), run `python3 scripts/pack_replays.py` from the astronomical data workspace to pack the new replay and refresh the catalog. The Motive checkout generates public share pages and images from the packed archive with `python3 scripts/build_share_pages.py`.

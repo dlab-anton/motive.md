@@ -34,6 +34,18 @@
     <p>P=6.9756d, depth=127 ppm, SNR=6.4σ, R_p≈0.26 R⊕. Sectors 13,27,67,94,104,105 + S105 _tp.fits · Fit-blind S27 holdout + Gaia DR3 cone Interactive TESS light curve, TPF &amp; 3D replay (photometry only, unconfirmed).</p>
     <a id="replay-link" href="/projects/exoplanet-hunting/frontend/?run=run_dv62020444_e8&amp;tic=62020444">OPEN INTERACTIVE TESS REPLAY CONSOLE ↗</a>
   </main>
-  <script>window.location.replace(document.getElementById('replay-link').href);</script>
+  <script>
+    const page = new URL(window.location.href);
+    if (!page.pathname.endsWith('/') && !page.pathname.endsWith('/index.html')) {
+      page.pathname += '/';
+    }
+    const destination = new URL('../../', page);
+    const replayLink = new URL(document.getElementById('replay-link').href);
+    destination.search = replayLink.search;
+    for (const name of ['tic', 'view', 'mode', 'stage', 'play', 'speed', 'dossier', 'atmos']) {
+      if (page.searchParams.has(name)) destination.searchParams.set(name, page.searchParams.get(name));
+    }
+    window.location.replace(destination);
+  </script>
 </body>
 </html>

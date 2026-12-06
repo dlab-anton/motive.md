@@ -9,7 +9,7 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import type { SupportAction } from '../src/lib/support.ts';
-import { parseAllocateCreditsInput } from '../src/lib/credits.ts';
+import { MOTIVE_CREDIT_UNIT, parseAllocateCreditsInput, type CreditWallet } from '../src/lib/credits.ts';
 import { openApplicationDatabase } from './app-database.ts';
 import { isTrustedAppOrigin, loadApplicationConfig } from './app-config.ts';
 import { loadApplicationGatewayProfiles } from './app-profiles.ts';
@@ -282,6 +282,7 @@ app.post('/api/account/delete', async (req, res, next) => {
   try {
     const principal = await accountService.authenticate(req.get('authorization'), false);
     if (!principal) { res.status(401).json({ error: 'Sign in to delete your account.' }); return; }
+    if (principal.isAnonymous) { res.status(403).json({ error: 'Guest sessions do not have a password. Sign out to end your guest session.' }); return; }
     await accountService.deleteAccount(principal, req.body.password);
     res.sendStatus(204);
   } catch (error) { next(error); }
@@ -298,15 +299,24 @@ app.use('/api', async (req, res, next) => {
       await localIdentity?.establish(principal);
       await accountStore.establish(principal);
       res.locals.userId = principal.subjectId; res.locals.actorId = principal.actorId; res.locals.accountName = principal.name;
+      res.locals.isAnonymous = false;
     } else {
       const principal = await accountService?.authenticate(req.get('authorization'));
-      if (!principal) { res.status(401).json({ error: 'Sign in with a confirmed email to manage your account.' }); return; }
+      if (!principal) { res.status(401).json({ error: 'Start a guest session or sign in with a confirmed email to manage your account.' }); return; }
       res.locals.userId = principal.subjectId; res.locals.actorId = principal.actorId; res.locals.accountName = principal.name;
+      res.locals.isAnonymous = principal.isAnonymous === true;
     }
     next();
   } catch (error) { next(error); }
 });
 if (connectors) app.use('/api/mcp-consent', connectors.consent);
+app.use('/api/funding', (_req, res, next) => {
+  if (res.locals.isAnonymous) {
+    res.status(403).json({ error: 'Link GitHub or confirm an email to connect funding.' });
+    return;
+  }
+  next();
+});
 if (funding) app.use('/api/funding', createOpenRouterFundingRouter(funding));
 else app.use('/api/funding', (_req, res) => { res.status(503).json({ error: 'The project database is not connected.' }); });
 if (communityCoordinationRouters) app.use('/api/participation/coordination', communityCoordinationRouters.accountRouter);
@@ -336,9 +346,17 @@ app.post('/api/profile', async (req, res, next) => {
   try { res.json({ bio: await accountStore.setBio(res.locals.actorId, req.body.bio.trim()) }); } catch (error) { next(error); }
 });
 app.get('/api/credits', async (_req, res, next) => {
+  if (res.locals.isAnonymous) {
+    res.json({ unit: MOTIVE_CREDIT_UNIT, issued: 0, allocated: 0, available: 0, allocations: [], executionEnabled: false } satisfies CreditWallet);
+    return;
+  }
   try { res.json(await accountStore.readWallet(res.locals.actorId)); } catch (error) { next(error); }
 });
 app.post('/api/credits/allocations', async (req, res, next) => {
+  if (res.locals.isAnonymous) {
+    res.status(403).json({ error: 'Link GitHub or confirm an email to claim and allocate your 10 welcome Motive credits.' });
+    return;
+  }
   const input = parseAllocateCreditsInput(req.body);
   if (!input) { res.status(400).json({ error: 'Use a positive whole-credit amount for a current public project.' }); return; }
   const idempotencyKey = req.get('Idempotency-Key');

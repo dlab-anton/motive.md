@@ -75,6 +75,22 @@ pgDescribe('PostgreSQL account store on an isolated database', () => {
     expect(rows.rows[0]).toEqual({ identities: 1, profiles: 1, wallets: 1, welcomes: 1 });
   });
 
+  it('keeps a guest unfunded and grants credits exactly once on account upgrade', async () => {
+    const account = principal('Returning scientist');
+    await store.establish({ ...account, name: 'Guest', email: '', emailVerified: false, isAnonymous: true });
+    const balances = () => pool.query(`SELECT
+      (SELECT count(*)::int FROM motive.account_credit_wallets WHERE actor_id=$1) AS wallets,
+      (SELECT count(*)::int FROM motive.account_credit_ledger_entries WHERE actor_id=$1) AS entries`,
+    [account.actorId]);
+    expect((await balances()).rows[0]).toEqual({ wallets: 0, entries: 0 });
+
+    await Promise.all([store.establish(account), store.establish(account)]);
+    expect((await balances()).rows[0]).toEqual({ wallets: 1, entries: 1 });
+    expect(await store.readWallet(account.actorId)).toMatchObject({ issued: 10, available: 10 });
+    const profile = await pool.query('SELECT display_name FROM motive.account_profiles WHERE actor_id=$1', [account.actorId]);
+    expect(profile.rows).toEqual([{ display_name: account.name }]);
+  });
+
   it('replays the same allocation, rejects a changed body, and serializes concurrent overspend', async () => {
     const idempotent = principal('Idempotent allocator');
     await store.establish(idempotent);

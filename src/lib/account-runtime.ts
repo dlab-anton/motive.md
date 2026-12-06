@@ -2,7 +2,14 @@ import { createClient, type Session, type SupabaseClient, type User } from '@sup
 import { createAuthClient } from 'better-auth/react';
 import { loadAccountRuntimeConfig, type AccountProvider, type AccountRuntimeConfig } from './account-config';
 
-export type AccountUser = { id: string; name: string; email: string; createdAt: Date; emailVerified: boolean };
+export type AccountUser = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: Date;
+  emailVerified: boolean;
+  isAnonymous?: boolean;
+};
 export type AccountOAuthProvider = 'github';
 export type AccountAuthError = { message: string };
 export type AccountActionResult<T = unknown> = { data: T | null; error: AccountAuthError | null };
@@ -10,6 +17,7 @@ export type AccountSignUpResult<T = unknown> = AccountActionResult<T> & { requir
 export type AccountRuntimeSnapshot = Readonly<{
   provider: AccountProvider | null;
   oauthProviders: readonly AccountOAuthProvider[];
+  anonymousEnabled: boolean;
   data: { user: AccountUser } | null;
   isPending: boolean;
   error: Error | null;
@@ -57,12 +65,22 @@ function userFromLocalSession(value: unknown): AccountUser | null {
 }
 
 function userFromSupabase(user: User | null | undefined): AccountUser | null {
-  if (!user?.email || !user.email_confirmed_at) return null;
+  if (!user) return null;
+  const isAnonymous = user.is_anonymous === true;
+  if (!isAnonymous && (!user.email || !user.email_confirmed_at)) return null;
   const createdAt = new Date(user.created_at);
   if (!Number.isFinite(createdAt.getTime())) return null;
   const metadataName = user.user_metadata?.name;
-  const name = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim().slice(0, 60) : user.email.split('@')[0];
-  return { id: user.id, name, email: user.email, createdAt, emailVerified: true };
+  const fallbackName = isAnonymous ? 'Guest' : (user.email ? user.email.split('@')[0] : 'Member');
+  const name = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim().slice(0, 60) : fallbackName;
+  return {
+    id: user.id,
+    name,
+    email: user.email ?? '',
+    createdAt,
+    emailVerified: !isAnonymous && Boolean(user.email && user.email_confirmed_at),
+    isAnonymous,
+  };
 }
 
 async function readBoundedResponse(response: Response, maximumBytes: number): Promise<Uint8Array | null> {
@@ -92,7 +110,7 @@ async function readBoundedResponse(response: Response, maximumBytes: number): Pr
 
 export class BrowserAccountRuntime {
   private snapshot: AccountRuntimeSnapshot = Object.freeze({ provider: null, oauthProviders: Object.freeze([]),
-    data: null, isPending: true, error: null });
+    anonymousEnabled: false, data: null, isPending: true, error: null });
   private readonly listeners = new Set<() => void>();
   private initialization: Promise<void> | null = null;
   private refresh: Promise<void> | null = null;
@@ -105,10 +123,11 @@ export class BrowserAccountRuntime {
   getSnapshot = (): AccountRuntimeSnapshot => this.snapshot;
   subscribe = (listener: () => void): (() => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
 
-  private publish(next: Omit<AccountRuntimeSnapshot, 'oauthProviders'>
-    & Partial<Pick<AccountRuntimeSnapshot, 'oauthProviders'>>): void {
+  private publish(next: Omit<AccountRuntimeSnapshot, 'oauthProviders' | 'anonymousEnabled'>
+    & Partial<Pick<AccountRuntimeSnapshot, 'oauthProviders' | 'anonymousEnabled'>>): void {
     this.snapshot = Object.freeze({ ...next,
-      oauthProviders: Object.freeze([...(next.oauthProviders ?? this.snapshot.oauthProviders)]) });
+      oauthProviders: Object.freeze([...(next.oauthProviders ?? this.snapshot.oauthProviders)]),
+      anonymousEnabled: next.anonymousEnabled ?? this.snapshot.anonymousEnabled });
     for (const listener of this.listeners) listener();
   }
 
@@ -123,7 +142,7 @@ export class BrowserAccountRuntime {
           if (result.error) throw result.error;
           const user = userFromLocalSession(result.data);
           if (generation === this.sessionGeneration) this.publish({ provider: this.config.provider,
-            oauthProviders: [], data: user ? { user } : null, isPending: false, error: null });
+            oauthProviders: [], anonymousEnabled: false, data: user ? { user } : null, isPending: false, error: null });
           return;
         }
         this.supabase = this.dependencies.createSupabase(this.config.supabaseUrl, this.config.supabasePublishableKey);
@@ -171,10 +190,11 @@ export class BrowserAccountRuntime {
       const settings = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
       if (typeof settings !== 'object' || settings === null) return;
       const external = (settings as Record<string, unknown>).external;
-      const providers: AccountOAuthProvider[] = typeof external === 'object' && external !== null
-          && (external as Record<string, unknown>).github === true ? ['github'] : [];
+      const externalRecord = typeof external === 'object' && external !== null ? external as Record<string, unknown> : null;
+      const providers: AccountOAuthProvider[] = externalRecord?.github === true ? ['github'] : [];
+      const anonymousEnabled = externalRecord?.anonymous_users === true;
       if (this.config === config && this.snapshot.provider === 'supabase') {
-        this.publish({ ...this.snapshot, oauthProviders: providers });
+        this.publish({ ...this.snapshot, oauthProviders: providers, anonymousEnabled });
       }
     } catch { /* Availability discovery does not affect email authentication. */ }
     finally { clearTimeout(timer); }
@@ -225,6 +245,15 @@ export class BrowserAccountRuntime {
     return { data: result.data, error };
   }
 
+  async signInEmailLink(email: string): Promise<AccountActionResult> {
+    if (!await this.ready() || this.config?.provider !== 'supabase') return unavailable();
+    const result = await this.supabase!.auth.signInWithOtp({ email, options: {
+      emailRedirectTo: new URL('/', this.dependencies.browserOrigin()).toString(),
+      shouldCreateUser: false,
+    } });
+    return { data: result.data, error: actionError(result.error) };
+  }
+
   async signInSocial(input: { provider: AccountOAuthProvider }): Promise<AccountActionResult> {
     if (!await this.ready() || this.config?.provider !== 'supabase'
         || !this.snapshot.oauthProviders.includes(input.provider)) {
@@ -233,6 +262,57 @@ export class BrowserAccountRuntime {
     const result = await this.supabase!.auth.signInWithOAuth({ provider: input.provider,
       options: { redirectTo: new URL('/', this.dependencies.browserOrigin()).toString() } });
     return { data: result.data, error: actionError(result.error) };
+  }
+
+  async signInAnonymous(): Promise<AccountActionResult<{ user: AccountUser }>> {
+    if (!await this.ready() || this.config?.provider !== 'supabase' || !this.snapshot.anonymousEnabled) {
+      return { data: null, error: { message: 'Guest access is unavailable. Sign in with an account instead.' } };
+    }
+    const currentUser = this.snapshot.data?.user;
+    if (currentUser?.isAnonymous) return { data: { user: currentUser }, error: null };
+    if (currentUser) return { data: null, error: { message: 'You already have an active account session.' } };
+    const result = await this.supabase!.auth.signInAnonymously();
+    const error = actionError(result.error);
+    if (error) return { data: null, error };
+    const user = userFromSupabase(result.data.session?.user ?? result.data.user);
+    if (!user?.isAnonymous || !result.data.session) {
+      return { data: null, error: { message: 'Guest session could not be started. Please try again.' } };
+    }
+    this.sessionGeneration += 1;
+    this.publishSupabaseSession(result.data.session);
+    return { data: { user }, error: null };
+  }
+
+  async linkSocial(input: { provider: AccountOAuthProvider }): Promise<AccountActionResult> {
+    if (!await this.ready() || this.config?.provider !== 'supabase'
+        || !this.snapshot.data?.user.isAnonymous
+        || !this.snapshot.oauthProviders.includes(input.provider)) {
+      return { data: null, error: { message: 'This sign-in provider is unavailable.' } };
+    }
+    const result = await this.supabase!.auth.linkIdentity({ provider: input.provider,
+      options: { redirectTo: new URL('/', this.dependencies.browserOrigin()).toString() } });
+    return { data: result.data, error: actionError(result.error) };
+  }
+
+  async upgradeEmail(input: { name: string; email: string }): Promise<AccountSignUpResult> {
+    if (!await this.ready() || this.config?.provider !== 'supabase' || !this.snapshot.data?.user.isAnonymous) {
+      return { ...unavailable(), requiresEmailConfirmation: false };
+    }
+    const redirect = new URL('/', this.dependencies.browserOrigin()).toString();
+    const result = await this.supabase!.auth.updateUser(
+      { email: input.email, data: { name: input.name } },
+      { emailRedirectTo: redirect },
+    );
+    const error = actionError(result.error);
+    const requiresEmailConfirmation = !error && (!result.data.user?.email_confirmed_at || result.data.user.is_anonymous === true);
+    if (!error) {
+      const generation = ++this.sessionGeneration;
+      const session = requiresEmailConfirmation
+        ? await this.bounded(this.supabase!.auth.getSession())
+        : await this.bounded(this.supabase!.auth.refreshSession());
+      if (!session.error && generation === this.sessionGeneration) this.publishSupabaseSession(session.data.session);
+    }
+    return { data: result.data, error, requiresEmailConfirmation };
   }
 
   async signUpEmail(input: { name: string; email: string; password: string }): Promise<AccountSignUpResult> {
@@ -308,6 +388,9 @@ export class BrowserAccountRuntime {
         this.publish({ provider: 'local-better-auth', data: null, isPending: false, error: null });
       }
       return { data: result.data ?? null, error };
+    }
+    if (this.snapshot.data?.user.isAnonymous) {
+      return { data: null, error: { message: 'Guest sessions do not have a password. Sign out to end your guest session.' } };
     }
     let token: string;
     try { token = (await this.accountAuthorization()).accessToken ?? ''; } catch { return unavailable(); }

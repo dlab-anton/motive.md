@@ -10,6 +10,7 @@ export type AccountPrincipal = {
   email: string;
   createdAt: Date;
   emailVerified: boolean;
+  isAnonymous?: boolean;
 };
 
 export type AccountPublicConfig = { provider: 'local-better-auth' }

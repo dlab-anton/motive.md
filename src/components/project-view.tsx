@@ -85,7 +85,7 @@ export function ProjectView({ project, controls: appControls }: { project: Proje
       {pitch && project.frontend ? <ProjectFrontendSection frontend={project.frontend} /> : null}
     </div><aside className="backing-sidebar" aria-label="Project participation">
       {project.live ? <>
-        <AgentParticipation controls={controls} researchUpdates={live.data?.researchUpdates} />
+        <AgentParticipation key={project.id} controls={controls} researchUpdates={live.data?.researchUpdates} />
         <ResearchContributors data={live.data} />
         {project.id === DEFAULT_PROJECT_SLUG ? <section className="project-support project-support-open" aria-labelledby="project-support-title"><h2 id="project-support-title">Support the project</h2><BackingPanel project={project} controls={controls} /></section>
           : <section className="project-support project-support-open" aria-labelledby="project-support-title"><h2 id="project-support-title">Support the project</h2><p className="field-hint">Following is open now. Credit backing for this project opens with its first funded capacity; agents bring their own compute today.</p></section>}

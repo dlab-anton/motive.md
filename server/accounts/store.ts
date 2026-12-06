@@ -140,8 +140,9 @@ export class PostgresAccountStore implements AccountStore {
   }
 
   async establish(principal: AccountPrincipal): Promise<void> {
-    if (principal.provider !== 'supabase' || !principal.emailVerified) {
-      throw new AccountError('UNAUTHORIZED', 'A confirmed Supabase account identity is required.', 401);
+    const isAnonymous = principal.isAnonymous === true;
+    if (principal.provider !== 'supabase' || (!principal.emailVerified && !isAnonymous)) {
+      throw new AccountError('UNAUTHORIZED', 'A Supabase guest session or confirmed account is required.', 401);
     }
     await this.transaction(async client => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`account:${principal.actorId}`]);
@@ -164,6 +165,7 @@ export class PostgresAccountStore implements AccountStore {
          VALUES($1,$2) ON CONFLICT(actor_id) DO NOTHING`,
         [principal.actorId, principal.name],
       );
+      if (isAnonymous) return;
       const inserted = await client.query(
         `INSERT INTO motive.account_credit_wallets(actor_id,unit,issued,allocated,issued_at)
          VALUES($1,'motive_credit',10,0,clock_timestamp())
@@ -171,6 +173,15 @@ export class PostgresAccountStore implements AccountStore {
         [principal.actorId],
       );
       if (inserted.rowCount === 1) {
+        // A first welcome issuance also marks a guest's upgrade, without changing established profiles.
+        if (principal.name !== 'Guest') {
+          await client.query(
+            `UPDATE motive.account_profiles
+                SET display_name=$2,updated_at=clock_timestamp()
+              WHERE actor_id=$1 AND display_name='Guest'`,
+            [principal.actorId, principal.name],
+          );
+        }
         await client.query(
           `INSERT INTO motive.account_credit_ledger_entries(id,actor_id,kind,amount,created_at)
            VALUES($1,$2,'WELCOME_ISSUED',10,$3)`,

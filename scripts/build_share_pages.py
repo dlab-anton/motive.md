@@ -356,7 +356,19 @@ def _build_share_html(
     <p>{esc_desc}</p>
     <a id="replay-link" href="{replay_url}">OPEN INTERACTIVE TESS REPLAY CONSOLE ↗</a>
   </main>
-  <script>window.location.replace(document.getElementById('replay-link').href);</script>
+  <script>
+    const page = new URL(window.location.href);
+    if (!page.pathname.endsWith('/') && !page.pathname.endsWith('/index.html')) {{
+      page.pathname += '/';
+    }}
+    const destination = new URL('../../', page);
+    const replayLink = new URL(document.getElementById('replay-link').href);
+    destination.search = replayLink.search;
+    for (const name of ['tic', 'view', 'mode', 'stage', 'play', 'speed', 'dossier', 'atmos']) {{
+      if (page.searchParams.has(name)) destination.searchParams.set(name, page.searchParams.get(name));
+    }}
+    window.location.replace(destination);
+  </script>
 </body>
 </html>
 """

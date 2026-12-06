@@ -1,10 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { authenticatedFetch } from './account-fetch';
-import { accountRuntime, type AccountOAuthProvider, type AccountUser } from './account-runtime';
+import { accountRuntime, type AccountOAuthProvider, type AccountRuntimeSnapshot } from './account-runtime';
 export type { AccountOAuthProvider, AccountUser } from './account-runtime';
 
-export function useAccountProvider(): { provider: 'local-better-auth' | 'supabase' | null;
-  oauthProviders: readonly AccountOAuthProvider[]; isPending: boolean; error?: Error | null } {
+export function useAccountProvider(): AccountRuntimeSnapshot {
   useAccountSessionRefresh();
   return useSyncExternalStore(accountRuntime.subscribe, accountRuntime.getSnapshot, accountRuntime.getSnapshot);
 }
@@ -25,8 +24,12 @@ export const authClient = {
   },
   signIn: {
     email: (input: { email: string; password: string }) => accountRuntime.signInEmail(input),
+    emailLink: (email: string) => accountRuntime.signInEmailLink(email),
     social: (input: { provider: AccountOAuthProvider }) => accountRuntime.signInSocial(input),
+    anonymous: () => accountRuntime.signInAnonymous(),
   },
+  linkSocial: (input: { provider: AccountOAuthProvider }) => accountRuntime.linkSocial(input),
+  upgradeEmail: (input: { name: string; email: string }) => accountRuntime.upgradeEmail(input),
   signUp: { email: (input: { name: string; email: string; password: string }) => accountRuntime.signUpEmail(input) },
   signOut: () => accountRuntime.signOut(),
   updateUser: (input: { name: string }) => accountRuntime.updateUser(input),

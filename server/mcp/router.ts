@@ -135,7 +135,7 @@ export function createMotiveConnectorRouters(options: {
       if (credentialId === 'new') {
         const joined = await participation.join(owner, String(res.locals.accountName), {
           projectSlug: 'circle-packing', acceptReferenceTerms: true, publishDisplayName: false,
-        }, `mcp-consent-${requestId}`);
+        }, `mcp-consent-${requestId}`, { isAnonymous: res.locals.isAnonymous === true });
         credentialId = joined.credential.id;
       }
       res.json(await provider.approveConsent(requestId, owner, credentialId));
