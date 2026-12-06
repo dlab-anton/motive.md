@@ -118,7 +118,8 @@ export class LiveSSEClient {
   hasTelemetryEvents() {
     return this.liveTargetsMap.size > 0 || this.eventLog.some((e) => {
       const t = String(e?.type || '');
-      return t && t !== 'heartbeat' && t !== 'replay.packed' && t !== 'catalog.updated';
+      return t && t !== 'heartbeat' && t !== 'replay.packed' && t !== 'catalog.updated' &&
+        !(t === 'session.started' && e.runId === 'console-boot' && e.source === 'system');
     });
   }
 
