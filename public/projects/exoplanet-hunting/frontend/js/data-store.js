@@ -280,6 +280,8 @@ export function normalizeTarget(raw, idx = 0) {
     statValidation: t.statValidation && typeof t.statValidation === 'object' ? t.statValidation : null,
     gaiaDr4: t.gaiaDr4 && typeof t.gaiaDr4 === 'object' ? t.gaiaDr4 : (t.statValidation?.gaiaDr4 || null),
     followupReadiness: t.followupReadiness && typeof t.followupReadiness === 'object' ? t.followupReadiness : (t.statValidation?.followupReadiness || null),
+    systematicsTtv: t.systematicsTtv && typeof t.systematicsTtv === 'object' ? t.systematicsTtv : null,
+    vettingFigureUrl: typeof t.vettingFigureUrl === 'string' ? t.vettingFigureUrl : null,
     siblingInfo: t.siblingInfo && typeof t.siblingInfo === 'object' ? t.siblingInfo : null,
     edgeCaseFlags: Array.isArray(t.edgeCaseFlags) ? t.edgeCaseFlags : [],
     narrative: Array.isArray(t.narrative) ? t.narrative : [],

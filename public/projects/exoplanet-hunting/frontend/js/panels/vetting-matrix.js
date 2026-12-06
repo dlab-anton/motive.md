@@ -394,7 +394,7 @@ export class VettingMatrixPanel {
           ${tri.multiPlanet ? `<div class="sv-kv-row"><span class="muted">FPP_multi (20× / 50×)</span><b style="color:${(tri.fppMulti20 ?? 1) < 0.015 ? COLORS.green : COLORS.amber}">${fmtProb(tri.fppMulti20)} / ${fmtProb(tri.fppMulti50)}</b></div>` : ''}
           <div class="sv-kv-row"><span class="muted">NFPP (nearby, unboosted)</span><b style="color:${(tri.nfppMean ?? 1) < 0.001 ? COLORS.green : COLORS.red}">${fmtProb(tri.nfppMean)} ± ${fmtProb(tri.nfppStd)}</b></div>
           <div class="sv-kv-row"><span class="muted">SPOC Apertures · TRILEGAL</span><b>S[${(tri.apertureSectors || []).join(',')}] · ${tri.trilegalUsed ? 'v1.6' : 'FALLBACK'}</b></div>
-          <div class="sv-kv-row"><span class="muted">AO / Speckle Contrast</span><b>${escapeHtml(tri.contrastCurve || 'None (conservative prior)')}</b></div>
+          <div class="sv-kv-row"><span class="muted">AO / Speckle Contrast</span><b>${escapeHtml(tri.contrastCurveMeta ? `${tri.contrastCurveMeta.instrument} (${tri.contrastCurveMeta.rawFilter}→${tri.contrastCurveMeta.triceratopsFilt}, Δm@0.5"=${tri.contrastCurveMeta.dmagAt0p5}, fid=${tri.contrastCurveMeta.exofopFid})` : (tri.contrastCurve || 'None (conservative prior)'))}</b></div>
           <div class="sv-gate-row">
             <span class="sv-chip ${escapeHtml(tri.gates?.nfpp || 'warn')}">NFPP&lt;0.001 ${(tri.gates?.nfpp || '').toUpperCase()}</span>
             <span class="sv-chip ${escapeHtml(tri.gates?.fppEffective || 'warn')}">FPP&lt;0.015 ${(tri.gates?.fppEffective || '').toUpperCase()}</span>
@@ -404,6 +404,42 @@ export class VettingMatrixPanel {
         </div>
         ${dr4Html}
         ${frHtml}
+        ${(() => {
+          const st = target.systematicsTtv || sv.systematicsTtv || null;
+          if (!st) return '';
+          const sy = st.systematics || {};
+          const tv = st.ttv || {};
+          const sGate = String(sy.gate || 'warn');
+          const tFlag = String(tv.ttvFlag || 'INSUFFICIENT_TRANSITS');
+          const tCls = tFlag === 'TTV_CANDIDATE' ? 'warn' : (tFlag === 'LINEAR_CONSISTENT' ? 'pass' : 'warn');
+          return `
+            <div class="sv-card" style="grid-column:1/-1">
+              <div class="micro-title">5. TESS SYSTEMATICS (SAP_BKG / DUMPS / ORBIT) &amp; PER-TRANSIT O−C TTV AUDIT</div>
+              <div class="sv-kv-row"><span class="muted">Clean Transits · Momentum Dumps · Gaps</span><b>${escapeHtml(sy.nCleanTransits ?? 0)}/${escapeHtml(sy.nTotalTransits ?? 0)} clean · dumps=${escapeHtml(sy.nNearMomentumDump ?? 0)} · orbit-gaps=${escapeHtml(sy.nNearOrbitGap ?? 0)} · straylight=${escapeHtml(sy.nNearStraylight ?? 0)}</b></div>
+              <div class="sv-kv-row"><span class="muted">SAP_BKG Spike Z · TESS 13.7d Orbit</span><b>bkgZ=${sy.stackedBkgZ != null ? fmtNum(sy.stackedBkgZ, 2) + 'σ' : '—'} (med ratio=${sy.medianBkgRatio != null ? fmtNum(sy.medianBkgRatio, 4) : '—'}) · nearOrbit=${sy.nearTessOrbit ? `YES (${escapeHtml(sy.minOrbitRelDiffPct)}% of ${escapeHtml(sy.closestOrbitHarmonic)})` : 'NO'}</b></div>
+              <div class="sv-kv-row"><span class="muted">O−C TTV Series · Baseline</span><b>${escapeHtml(tFlag.replaceAll('_', ' '))} · N=${escapeHtml(tv.nMeasuredTtv ?? 0)}/${escapeHtml(tv.nTotalTransits ?? 0)} · RMS=${tv.ttvRmsMin != null ? fmtNum(tv.ttvRmsMin, 2) + ' min' : '—'} · χ²_red=${tv.chi2RedLinear != null ? fmtNum(tv.chi2RedLinear, 2) : '—'} · Δt=${fmtNum(tv.baselineDays, 0)} d</b></div>
+              <div class="sv-gate-row">
+                <span class="sv-chip ${escapeHtml(sGate)}">SYS ${escapeHtml(sGate.toUpperCase())}</span>
+                <span class="sv-chip ${tCls}">${escapeHtml(tFlag.replaceAll('_', ' '))}</span>
+                ${tv.depthChi2Red != null ? `<span class="sv-chip ${tv.depthChi2Red <= 2.5 ? 'pass' : 'warn'}">DEPTH χ²r=${fmtNum(tv.depthChi2Red, 2)}</span>` : ''}
+              </div>
+              <div class="sv-foot-note">${escapeHtml(sy.reason || '')}</div>
+            </div>`;
+        })()}
+        ${(() => {
+          const figUrl = target.vettingFigureUrl || sv.vettingFigureUrl || null;
+          if (!/^data\/figures\/tic_\d+_vetting\.png$/.test(figUrl)) return '';
+          return `
+            <div class="sv-card" style="grid-column:1/-1">
+              <div class="micro-title" style="display:flex;justify-content:space-between;align-items:center">
+                <span>6. PUBLICATION 4-PANEL VETTING FIGURE</span>
+                <a href="${escapeHtml(figUrl)}" target="_blank" rel="noopener" style="color:${COLORS.cyan};text-decoration:none;font-size:10px">OPEN FULL PNG ↗</a>
+              </div>
+              <a href="${escapeHtml(figUrl)}" target="_blank" rel="noopener" style="display:block;margin-top:6px">
+                <img src="${escapeHtml(figUrl)}" alt="4-Panel Vetting Figure for TIC ${escapeHtml(String(target.ticId || ''))}" style="width:100%;border-radius:4px;border:1px solid rgba(148,163,184,0.28);display:block" loading="lazy" />
+              </a>
+            </div>`;
+        })()}
       </div>`;
   }
 

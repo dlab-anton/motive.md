@@ -105,7 +105,7 @@ export function computePlanetHabitability(target, selectedPassIdx = null) {
   const allWorlds = passes
     .map((p, i) => enrichPass(p, i))
     .filter((w) => w && w.periodDays !== null && w.periodDays > 0);
-  const primary = enrichPass(pass, 0) || allWorlds[0] || null;
+  const primary = enrichPass(pass, Math.max(0, passes.indexOf(pass))) || allWorlds[0] || null;
   const anyInHz = allWorlds.some((w) => w.inConservativeHz || w.inOptimisticHz);
 
   const flareCount = (target?.sectors || []).reduce((acc, s) => acc + ((s.lightcurve?.flareT || []).length), 0);
@@ -152,6 +152,7 @@ export class HzDossierModal {
     this.skyviewCanvas = document.getElementById('canvas-hz-skyview');
     this.skyviewGlCanvas = document.getElementById('canvas-hz-skyview-gl');
     this.skyviewWrap = document.getElementById('hzd-skyview-wrap');
+    this.btnExpandSkyview = document.getElementById('btn-expand-hzd-skyview');
     this.skyview3d = null;
 
     this._open = false;
@@ -206,13 +207,20 @@ export class HzDossierModal {
     this.modalEl?.classList.add('hidden');
   }
 
-  render() {
+  getViewContext() {
     const baseCtx = this.getContext ? this.getContext() : {};
-    const target = this._overrideCtx?.target || baseCtx?.target;
+    return {
+      ...baseCtx,
+      ...this._overrideCtx,
+      selectedPassIdx: this._activePassIdx ?? baseCtx.selectedPassIdx,
+    };
+  }
+
+  render() {
+    const { target, selectedPassIdx } = this.getViewContext();
     if (!target) return;
 
-    const passIdx = this._activePassIdx !== null ? this._activePassIdx : baseCtx.selectedPassIdx;
-    const info = computePlanetHabitability(target, passIdx);
+    const info = computePlanetHabitability(target, selectedPassIdx);
     const w = info.primary;
     const astro = info.astro;
 
@@ -243,6 +251,7 @@ export class HzDossierModal {
     if (this.skyviewGlCanvas && !this.skyview3d) {
       this.skyview3d = new WebGLSkyViewRenderer(this.skyviewGlCanvas, this.skyviewCanvas, this.skyviewWrap);
     }
+    if (this.btnExpandSkyview) this.btnExpandSkyview.hidden = !this.skyview3d?.ready;
     if (this.skyview3d?.ready) {
       this.skyview3d.setScene(info);
     } else {
@@ -1284,5 +1293,235 @@ export class HzDossierModal {
       8,
       h - 6
     );
+  }
+}
+
+// ============================================================================
+// Panel B Top-Left Live PiP Thumbnail + Fullscreen 3D Surface Sky Vista Modal
+// ============================================================================
+export class SkyViewCinemaModal {
+  constructor(getContext, getDossierContext, onOpenDossier) {
+    this.getContext = getContext;
+    this.getDossierContext = getDossierContext;
+    this.onOpenDossier = onOpenDossier;
+
+    // Panel B Top-Left PiP Thumbnail
+    this.pipEl = document.getElementById('star3d-skyview-pip');
+    this.pipCanvas = document.getElementById('canvas-star3d-skyview-pip');
+    this.pipMetaEl = document.getElementById('star3d-skyview-pip-meta');
+    this.pipRenderer = null;
+    this._lastPipKey = '';
+    this._lastPipInfo = null;
+
+    // Fullscreen Cinema Modal
+    this.modalEl = document.getElementById('modal-skyview-cinema');
+    this.backdropEl = document.getElementById('skyview-cinema-backdrop');
+    this.btnClose = document.getElementById('btn-close-skyview-cinema');
+    this.btnOpenDossier = document.getElementById('btn-skyview-open-dossier');
+    this.btnExpandFromDossier = document.getElementById('btn-expand-hzd-skyview');
+    this.titleEl = document.getElementById('skyview-cinema-title');
+    this.subEl = document.getElementById('skyview-cinema-sub');
+    this.passesEl = document.getElementById('skyview-cinema-passes');
+    this.stageEl = document.getElementById('skyview-cinema-stage');
+    this.glCanvas = document.getElementById('canvas-skyview-cinema-gl');
+    this.hudCanvas = document.getElementById('canvas-skyview-cinema-hud');
+    this.metricsEl = document.getElementById('skyview-cinema-metrics');
+
+    this.cinemaRenderer = null;
+    this._viewContext = null;
+    this._open = false;
+    this._activePassIdx = null;
+    this._bindEvents();
+  }
+
+  _bindEvents() {
+    if (this.pipEl) {
+      // Stop Panel B 3D orbit drag when interacting with the PiP thumbnail
+      this.pipEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+      this.pipEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.open();
+      });
+      this.pipEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.open();
+        }
+      });
+      // Animate live smoothly on hover, idle at 0% GPU otherwise
+      this.pipEl.addEventListener('pointerenter', () => {
+        if (this.pipRenderer?.ready && this._lastPipInfo && !this._open) {
+          this.pipRenderer.start();
+        }
+      });
+      this.pipEl.addEventListener('pointerleave', () => {
+        this.pipRenderer?.stop();
+      });
+    }
+
+    this.btnClose?.addEventListener('click', () => this.close());
+    this.backdropEl?.addEventListener('click', () => this.close());
+    this.btnOpenDossier?.addEventListener('click', () => {
+      const context = this._viewContext;
+      const passIdx = this._activePassIdx;
+      this.close();
+      this.onOpenDossier({ ...context, passIdx });
+    });
+    this.btnExpandFromDossier?.addEventListener('click', () => {
+      this.open(this.getDossierContext());
+    });
+  }
+
+  isOpen() {
+    return this._open;
+  }
+
+  updateThumbnail(target, selectedPassIdx = null) {
+    if (!this.pipEl || !this.pipCanvas) return;
+    if (!target) {
+      this.pipEl.classList.add('hidden');
+      this.pipRenderer?.stop();
+      this._lastPipKey = '';
+      return;
+    }
+
+    const passes = Array.isArray(target.passes) ? target.passes : [];
+    const key = `${target.ticId}|${selectedPassIdx ?? 'auto'}|${passes.length}|${target.star?.teff ?? ''}|${target.star?.radiusRsun ?? ''}`;
+    if (key === this._lastPipKey) return;
+    this._lastPipKey = key;
+
+    const info = computePlanetHabitability(target, selectedPassIdx);
+    this._lastPipInfo = info;
+
+    if (!this.pipRenderer && this.pipCanvas) {
+      this.pipRenderer = new WebGLSkyViewRenderer(this.pipCanvas, null, this.pipEl, {
+        interactive: false,
+        hudMode: 'thumb',
+      });
+    }
+
+    if (this.pipRenderer?.ready) {
+      this.pipEl.classList.remove('hidden');
+      const desc = this.pipRenderer.describeScene(info);
+      if (this.pipMetaEl) {
+        const prefix = desc.pl ? `P${desc.pl.passNum}` : 'HZ';
+        this.pipMetaEl.textContent = `${prefix} · ${desc.angDiamDeg.toFixed(1)}° (${desc.ratioVsSun.toFixed(1)}× ☉)`;
+      }
+      const drawThumb = () => {
+        if (!this.pipRenderer?.ready || !this._lastPipInfo) return;
+        const r = this.pipCanvas.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4) {
+          this.pipRenderer.renderOnce(this._lastPipInfo);
+        } else {
+          requestAnimationFrame(() => {
+            if (this.pipRenderer?.ready && this._lastPipInfo) {
+              this.pipRenderer.renderOnce(this._lastPipInfo);
+            }
+          });
+        }
+      };
+      drawThumb();
+    }
+  }
+
+  open(context = this.getContext()) {
+    if (!this.modalEl || !context?.target) return;
+
+    this._open = true;
+    this._viewContext = context;
+    this._activePassIdx = context.selectedPassIdx ?? null;
+    this.pipRenderer?.stop();
+    this.modalEl.classList.remove('hidden');
+
+    requestAnimationFrame(() => this._renderCinema());
+  }
+
+  close() {
+    this._open = false;
+    this.cinemaRenderer?.stop();
+    this._viewContext = null;
+    this.modalEl?.classList.add('hidden');
+  }
+
+  _renderCinema() {
+    if (!this._open) return;
+    const target = this._viewContext?.target;
+    if (!target) return;
+
+    const info = computePlanetHabitability(target, this._activePassIdx);
+    const pl = info.primary;
+
+    if (!this.cinemaRenderer && this.glCanvas) {
+      this.cinemaRenderer = new WebGLSkyViewRenderer(this.glCanvas, this.hudCanvas, this.stageEl, {
+        interactive: true,
+        hudMode: 'cinema',
+      });
+    }
+
+    const desc = this.cinemaRenderer?.describeScene(info);
+
+    if (this.titleEl) {
+      const name = target.label || `TIC ${target.ticId}`;
+      this.titleEl.textContent = `3D SURFACE SKY VISTA // ${name}`;
+    }
+    if (this.subEl && desc) {
+      this.subEl.textContent = pl
+        ? `FROM P${pl.passNum} AT ${desc.aAu.toFixed(4)} AU · ${desc.biomeTag} · ${pl.likelyTidallyLocked ? 'PERMANENT TWILIGHT' : 'DIURNAL SUNRISE'}`
+        : `FROM CONSERVATIVE HABITABLE ZONE (${desc.aAu.toFixed(3)} AU) · ${desc.biomeTag}`;
+    }
+
+    // Multi-planet switcher pills (e.g., TOI-270 b / c / d)
+    if (this.passesEl) {
+      if (info.allWorlds.length > 1) {
+        this.passesEl.classList.remove('hidden');
+        this.passesEl.innerHTML = info.allWorlds.map((w) => {
+          const active = pl && w.idx === pl.idx ? 'active' : '';
+          return `<button type="button" class="mini-btn ${active}" data-cinema-pass="${w.idx}">P${w.passNum} (${fmtNum(w.periodDays, 1, 'd')})</button>`;
+        }).join('');
+        this.passesEl.querySelectorAll('button[data-cinema-pass]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this._activePassIdx = Number(btn.dataset.cinemaPass);
+            this._renderCinema();
+          });
+        });
+      } else {
+        this.passesEl.classList.add('hidden');
+        this.passesEl.innerHTML = '';
+      }
+    }
+
+    if (this.cinemaRenderer?.ready) {
+      this.cinemaRenderer.setScene(info);
+    }
+
+    // Compact 5-column telemetry footer strip beneath the 3D vista
+    if (this.metricsEl && desc) {
+      const teqStr = pl?.teq != null ? `${Math.round(pl.teq)} K (${Math.round(pl.teq - 273.15)}°C)` : '—';
+      const seffStr = pl?.seff != null ? `${pl.seff >= 10 ? pl.seff.toFixed(0) : pl.seff.toFixed(2)}× S⊕` : '—';
+      const rpStr = pl?.rp != null ? `${pl.rp.toFixed(2)} R⊕` : 'HZ MODEL';
+      const lockStr = pl ? (pl.likelyTidallyLocked ? 'TIDALLY LOCKED' : 'DIURNAL CYCLE') : 'HZ REFERENCE';
+      this.metricsEl.innerHTML = `
+        <div class="svc-metric">
+          <span class="svc-k">APPARENT STAR SIZE</span>
+          <span class="svc-v cyan">${desc.angDiamDeg.toFixed(2)}° <small>(${desc.ratioVsSun.toFixed(1)}× SUN)</small></span>
+        </div>
+        <div class="svc-metric">
+          <span class="svc-k">ORBIT · INSOLATION</span>
+          <span class="svc-v">${desc.aAu.toFixed(4)} AU <small>· ${seffStr}</small></span>
+        </div>
+        <div class="svc-metric">
+          <span class="svc-k">EQUILIBRIUM TEMP</span>
+          <span class="svc-v amber">${escapeHtml(teqStr)}</span>
+        </div>
+        <div class="svc-metric">
+          <span class="svc-k">BIOME · RADIUS</span>
+          <span class="svc-v">${escapeHtml(desc.biomeTag)} <small>· ${escapeHtml(rpStr)}</small></span>
+        </div>
+        <div class="svc-metric">
+          <span class="svc-k">ROTATION STATE</span>
+          <span class="svc-v">${escapeHtml(lockStr)}</span>
+        </div>
+      `;
+    }
   }
 }

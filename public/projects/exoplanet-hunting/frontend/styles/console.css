@@ -985,6 +985,25 @@ body {
   border: 1px solid rgba(27, 38, 56, 0.85);
 }
 
+.sky-proj-toggle {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 6;
+  background: rgba(5, 7, 10, 0.84);
+  backdrop-filter: blur(4px);
+}
+
+.sky-proj-toggle.hidden {
+  display: none;
+}
+
+.sky-proj-toggle .mini-btn {
+  padding: 1px 6px;
+  font-size: 9px;
+  min-height: 18px;
+}
+
 .sky-hover-tip {
   position: absolute;
   pointer-events: none;
@@ -1116,6 +1135,192 @@ body {
   display: flex;
   gap: 4px;
   pointer-events: none;
+}
+
+/* Top-Left Clickable 3D Surface Sky Vista Picture-in-Picture Thumbnail */
+.star3d-skyview-pip {
+  position: absolute;
+  top: 23px;
+  left: 8px;
+  z-index: 6;
+  width: 154px;
+  background: rgba(5, 8, 15, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.star3d-skyview-pip:hover,
+.star3d-skyview-pip:focus-visible {
+  border-color: var(--sig-cyan);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78), 0 0 14px rgba(56, 189, 248, 0.28);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.star3d-skyview-pip.hidden {
+  display: none;
+}
+
+.skyview-pip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px;
+  background: rgba(8, 13, 24, 0.92);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-primary);
+}
+
+.skyview-pip-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.skyview-pip-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sig-cyan);
+  box-shadow: 0 0 6px var(--sig-cyan);
+}
+
+.skyview-pip-expand {
+  color: var(--sig-cyan);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.skyview-pip-frame {
+  position: relative;
+  width: 100%;
+  height: 82px;
+  background: #04070E;
+  overflow: hidden;
+}
+
+.skyview-pip-foot {
+  padding: 2px 6px;
+  background: rgba(6, 10, 18, 0.94);
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hzd-skyview-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hzd-expand-btn {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  padding: 0;
+}
+
+/* Fullscreen 3D Surface Sky Vista Cinema Modal */
+#modal-skyview-cinema .ai-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  backdrop-filter: blur(4px);
+}
+
+#modal-skyview-cinema .skyview-cinema-panel {
+  width: min(980px, 92vw);
+  max-width: 980px;
+  height: auto;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 28px rgba(56, 189, 248, 0.16);
+}
+
+.skyview-cinema-stage {
+  position: relative;
+  width: 100%;
+  height: min(56vh, 510px);
+  min-height: 320px;
+  background: #04070D;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  border-bottom: 1px solid var(--border-grid);
+}
+
+.skyview-cinema-stage:active {
+  cursor: grabbing;
+}
+
+.skyview-cinema-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border-grid);
+}
+
+.svc-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--bg-panel);
+}
+
+.svc-k {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.svc-v {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.svc-v.cyan {
+  color: var(--sig-cyan);
+}
+
+.svc-v.amber {
+  color: var(--sig-amber);
+}
+
+.svc-v small {
+  font-weight: 500;
+  font-size: 9.5px;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 780px) {
+  .star3d-skyview-pip {
+    width: 118px;
+    top: 22px;
+    left: 6px;
+  }
+  .skyview-pip-frame {
+    height: 64px;
+  }
+  .skyview-cinema-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .hz-strip {

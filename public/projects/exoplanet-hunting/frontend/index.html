@@ -207,6 +207,10 @@
                   <div id="sky-coords">RA —° · DEC —°</div>
                   <div id="sky-tmag">Tmag — · d — pc</div>
                 </div>
+                <div class="sky-proj-toggle btn-seg-group" id="sky-allsky-proj" title="Switch All-Sky Projection (3D Celestial Globe vs 2D Mollweide Map)">
+                  <button type="button" class="mini-btn active" data-sky-proj="3d">3D</button>
+                  <button type="button" class="mini-btn" data-sky-proj="2d">2D</button>
+                </div>
                 <div class="sky-hover-tip hidden" id="sky-hover-tip"></div>
               </div>
               <div class="sky-footer">
@@ -241,6 +245,16 @@
                 <div class="star3d-top-overlay" id="star3d-top-overlay">
                   <span id="star3d-renderer-tag" class="micro-tag">WEBGL2</span>
                   <span id="star3d-physics-tag" class="micro-tag">DRAG TO ORBIT</span>
+                </div>
+                <div class="star3d-skyview-pip hidden" id="star3d-skyview-pip" role="button" tabindex="0" title="Click to open interactive 3D Surface Sky Vista">
+                  <div class="skyview-pip-head">
+                    <span class="skyview-pip-title"><span class="skyview-pip-dot" aria-hidden="true"></span>SURFACE SKY</span>
+                    <span class="skyview-pip-expand" aria-hidden="true">⤢</span>
+                  </div>
+                  <div class="skyview-pip-frame">
+                    <canvas id="canvas-star3d-skyview-pip" class="plot-canvas"></canvas>
+                  </div>
+                  <div class="skyview-pip-foot" id="star3d-skyview-pip-meta">P1 · —° (—× ☉)</div>
                 </div>
                 <div class="star3d-focus-bar" id="star3d-focus-bar"></div>
               </div>
@@ -900,7 +914,13 @@
             <div class="hzd-canvas-wrap"><canvas id="canvas-hz-orbits" class="plot-canvas"></canvas></div>
           </div>
           <div class="hzd-viz-card">
-            <div class="subpanel-head"><span>3D SURFACE SKY VISTA</span><span class="muted">WEBGL2 · VS SUN</span></div>
+            <div class="subpanel-head">
+              <span>3D SURFACE SKY VISTA</span>
+              <span class="hzd-skyview-head-right">
+                <span class="muted">WEBGL2 · VS SUN</span>
+                <button type="button" class="icon-btn hzd-expand-btn" id="btn-expand-hzd-skyview" title="Expand Fullscreen 3D Surface Sky Vista">⤢</button>
+              </span>
+            </div>
             <div class="hzd-canvas-wrap hzd-skyview-wrap" id="hzd-skyview-wrap">
               <canvas id="canvas-hz-skyview-gl" class="plot-canvas"></canvas>
               <canvas id="canvas-hz-skyview" class="plot-canvas plot-hud-canvas"></canvas>
@@ -917,6 +937,29 @@
           <div class="hzd-roadmap-grid" id="hz-dossier-roadmap"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN 3D SURFACE SKY VISTA CINEMA MODAL ==================== -->
+  <div id="modal-skyview-cinema" class="ev-modal hidden" role="dialog" aria-modal="true" aria-label="3D Surface Sky Vista">
+    <div class="ai-drawer-backdrop" id="skyview-cinema-backdrop"></div>
+    <div class="ev-modal-panel skyview-cinema-panel">
+      <div class="ai-drawer-head">
+        <div>
+          <div class="pixel-font ai-drawer-title" id="skyview-cinema-title">3D SURFACE SKY VISTA</div>
+          <div class="ai-drawer-sub" id="skyview-cinema-sub">REAL-TIME WEBGL2 HORIZON PROJECTION · DRAG TO LOOK</div>
+        </div>
+        <div class="hzd-head-right">
+          <div class="btn-seg-group hidden" id="skyview-cinema-passes"></div>
+          <button type="button" class="mini-btn accent-cyan" id="btn-skyview-open-dossier" title="Open Full World &amp; Habitable Zone Story Dossier">WORLD &amp; HZ DOSSIER ↗</button>
+          <button type="button" class="icon-btn" id="btn-close-skyview-cinema" title="Close (Esc)">✕</button>
+        </div>
+      </div>
+      <div class="skyview-cinema-stage" id="skyview-cinema-stage">
+        <canvas id="canvas-skyview-cinema-gl" class="plot-canvas"></canvas>
+        <canvas id="canvas-skyview-cinema-hud" class="plot-canvas plot-hud-canvas"></canvas>
+      </div>
+      <div class="skyview-cinema-metrics" id="skyview-cinema-metrics"></div>
     </div>
   </div>
 

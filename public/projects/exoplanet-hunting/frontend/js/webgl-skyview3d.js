@@ -551,10 +551,12 @@ void main() {
 `;
 
 export class WebGLSkyViewRenderer {
-  constructor(glCanvas, hudCanvas, wrapEl = null) {
+  constructor(glCanvas, hudCanvas, wrapEl = null, options = {}) {
     this.glCanvas = glCanvas;
     this.hudCanvas = hudCanvas;
     this.wrapEl = wrapEl || glCanvas?.parentElement || null;
+    this.interactive = options.interactive !== false;
+    this.hudMode = options.hudMode || 'standard'; // 'standard' | 'thumb' | 'cinema'
 
     this.gl = null;
     this.prog = null;
@@ -576,7 +578,7 @@ export class WebGLSkyViewRenderer {
     this._dragLast = { x: 0, y: 0 };
 
     this._initGL();
-    this._bindEvents();
+    if (this.interactive) this._bindEvents();
   }
 
   _initGL() {
@@ -587,7 +589,7 @@ export class WebGLSkyViewRenderer {
       depth: false,
       stencil: false,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: false,
+      preserveDrawingBuffer: this.hudMode === 'thumb' || !this.interactive,
     });
     if (!gl) return;
 
@@ -647,8 +649,11 @@ export class WebGLSkyViewRenderer {
       const dx = e.clientX - this._dragLast.x;
       const dy = e.clientY - this._dragLast.y;
       this._dragLast = { x: e.clientX, y: e.clientY };
-      this._targetYaw = clamp(this._targetYaw + dx * 0.0042, -0.45, 0.45);
-      this._targetPitch = clamp(this._targetPitch - dy * 0.0032, -0.14, 0.24);
+      const maxYaw = this.hudMode === 'cinema' ? 0.62 : 0.45;
+      const minPitch = this.hudMode === 'cinema' ? -0.16 : -0.14;
+      const maxPitch = this.hudMode === 'cinema' ? 0.28 : 0.24;
+      this._targetYaw = clamp(this._targetYaw + dx * 0.0042, -maxYaw, maxYaw);
+      this._targetPitch = clamp(this._targetPitch - dy * 0.0032, minPitch, maxPitch);
     });
     const end = () => { this._dragging = false; };
     el.addEventListener('pointerup', end);
@@ -665,6 +670,25 @@ export class WebGLSkyViewRenderer {
     this._targetPitch = 0;
     this._drawFrame(0);
     this.start();
+  }
+
+  renderOnce(info) {
+    this._info = info;
+    this._yaw = 0;
+    this._pitch = 0;
+    this._targetYaw = 0;
+    this._targetPitch = 0;
+    this._drawFrame(0);
+  }
+
+  describeScene(info) {
+    const p = this._computeSceneParams(info);
+    const biomeTag = p.biomeName === 'ocean' ? 'OCEAN HORIZON'
+      : p.biomeName === 'lava' ? 'VOLCANIC CALDERA'
+      : p.biomeName === 'ice' ? 'GLACIAL ICE PLAIN'
+      : p.biomeName === 'cloudsea' ? 'UPPER CLOUD DECK'
+      : 'ARID BASALT MESA';
+    return { ...p, biomeTag };
   }
 
   start() {
@@ -774,42 +798,50 @@ export class WebGLSkyViewRenderer {
   }
 
   _drawHud(p) {
+    if (!this.hudCanvas || this.hudMode === 'thumb') return;
     const res = setupHiDPICanvas(this.hudCanvas);
     if (!res) return;
     const { ctx, w, h } = res;
     ctx.clearRect(0, 0, w, h);
 
+    const isCinema = this.hudMode === 'cinema';
+
     // Sleek minimal Earth's Sun (0.53°) angular reference reticle in top-right open sky
-    const sunRefPxR = clamp(p.sunRefRad * (h * 0.5) * 1.62, 4.5, 9.0);
-    const refX = w - 28;
-    const refY = 20;
+    const sunRefPxR = clamp(p.sunRefRad * (h * 0.5) * 1.62, isCinema ? 6.0 : 4.5, isCinema ? 13.0 : 9.0);
+    const refX = w - (isCinema ? 44 : 28);
+    const refY = isCinema ? 30 : 20;
 
     ctx.save();
     ctx.setLineDash([2, 2]);
     ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = isCinema ? 1.2 : 1;
     ctx.beginPath();
     ctx.arc(refX, refY, sunRefPxR, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.font = '6.8px "JetBrains Mono", monospace';
+    ctx.font = isCinema ? '9px "JetBrains Mono", monospace' : '6.8px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(4, 7, 13, 0.72)';
-    ctx.fillText('SUN 0.53°', refX + 0.7, refY + sunRefPxR + 10.7);
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
-    ctx.fillText('SUN 0.53°', refX, refY + sunRefPxR + 10);
+    ctx.fillText('SUN 0.53°', refX + 0.7, refY + sunRefPxR + (isCinema ? 13.7 : 10.7));
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.90)';
+    ctx.fillText('SUN 0.53°', refX, refY + sunRefPxR + (isCinema ? 13 : 10));
     ctx.textAlign = 'left';
     ctx.restore();
 
     // Ultra-subtle top-left 3D badge
-    ctx.fillStyle = 'rgba(5, 8, 15, 0.42)';
-    ctx.fillRect(6, 6, 76, 13);
-    ctx.fillStyle = 'rgba(125, 211, 252, 0.90)';
-    ctx.font = '6.8px "JetBrains Mono", monospace';
-    ctx.fillText('3D · DRAG LOOK', 10, 14.8);
+    const badgeTxt = isCinema ? '3D · DRAG TO LOOK · DBL-CLICK RESET' : '3D · DRAG LOOK';
+    ctx.font = isCinema ? '9px "JetBrains Mono", monospace' : '6.8px "JetBrains Mono", monospace';
+    const bw = ctx.measureText(badgeTxt).width + 12;
+    const bh = isCinema ? 18 : 13;
+    ctx.fillStyle = 'rgba(5, 8, 15, 0.52)';
+    ctx.fillRect(isCinema ? 10 : 6, isCinema ? 10 : 6, bw, bh);
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.92)';
+    ctx.fillText(badgeTxt, isCinema ? 16 : 10, isCinema ? 22 : 14.8);
 
-    // Crisp frosted dark-glass bottom telemetry caption strip
+    if (isCinema) return;
+
+    // Crisp frosted dark-glass bottom telemetry caption strip (compact Dossier card)
     ctx.fillStyle = 'rgba(5, 8, 14, 0.76)';
     ctx.fillRect(0, h - 29, w, 29);
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';

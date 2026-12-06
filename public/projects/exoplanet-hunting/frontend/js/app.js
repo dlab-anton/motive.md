@@ -22,7 +22,7 @@ import { VettingMatrixPanel } from './panels/vetting-matrix.js';
 import { PixelGaiaPanel } from './panels/pixel-gaia.js';
 import { AgentTickerPanel } from './panels/agent-ticker.js';
 import { EvidenceModal } from './evidence-modal.js';
-import { HzDossierModal } from './hz-dossier.js';
+import { HzDossierModal, SkyViewCinemaModal } from './hz-dossier.js';
 import { AtmosLabModal } from './atmos-lab.js';
 import { MissionEventRail } from './event-rail.js';
 import { ContextPopoverEngine } from './context-popover.js';
@@ -117,6 +117,11 @@ class ExoplanetConsoleApp {
 
     this.evidenceModal = new EvidenceModal(getCtx);
     this.hzDossierModal = new HzDossierModal(getCtx, (opts) => this.buildShareUrl(opts));
+    this.skyviewCinemaModal = new SkyViewCinemaModal(
+      getCtx,
+      () => this.hzDossierModal.getViewContext(),
+      (context) => this.hzDossierModal.open(context)
+    );
     this.atmosLabModal = new AtmosLabModal(getCtx);
     this.contextPopovers = new ContextPopoverEngine();
     this.eventRail = new MissionEventRail({
@@ -331,6 +336,7 @@ class ExoplanetConsoleApp {
       }
 
       if (fromPopstate) {
+        this.skyviewCinemaModal.close();
         this.hzDossierModal.close();
         this.atmosLabModal.close();
       }
@@ -658,7 +664,8 @@ class ExoplanetConsoleApp {
       }
 
       if (e.key === 'Escape') {
-        if (this.atmosLabModal.isOpen()) this.atmosLabModal.close();
+        if (this.skyviewCinemaModal.isOpen()) this.skyviewCinemaModal.close();
+        else if (this.atmosLabModal.isOpen()) this.atmosLabModal.close();
         else if (this.hzDossierModal.isOpen()) this.hzDossierModal.close();
         else if (this.evidenceModal.isOpen()) this.evidenceModal.close();
         else if (this.maximizedPanelId) this.toggleMaximize(this.maximizedPanelId);
@@ -856,6 +863,7 @@ class ExoplanetConsoleApp {
 
     this.skyPanel.render(snap, this.activeSectorIdx, dtMs);
     this.star3dPanel.render(snap, this.selectedPassIdx, dtMs);
+    this.skyviewCinemaModal.updateThumbnail(snap?.target, this.selectedPassIdx);
     this.oscPanel.render(snap, this.activeSectorIdx, this.selectedPassIdx);
     this.blsPanel.render(snap, this.selectedPassIdx);
     this.vetPanel.render(snap, this.selectedPassIdx);

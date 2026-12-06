@@ -18,6 +18,20 @@ const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 const LY_PER_PC = 3.26156;
 const HUMAN_RADIO_BUBBLE_LY = 90; // 1936 high-power Earth TV -> 2026 = 90 LY
+const A_NGP = 192.85948 * DEG2RAD;
+const D_NGP = 27.12825 * DEG2RAD;
+const L_NCP = 122.93192 * DEG2RAD;
+
+function galacticToEquatorial(lDeg, bDeg) {
+  const l = lDeg * DEG2RAD;
+  const b = bDeg * DEG2RAD;
+  const sinD = Math.sin(b) * Math.sin(D_NGP) + Math.cos(b) * Math.cos(D_NGP) * Math.cos(L_NCP - l);
+  const d = Math.asin(clamp(sinD, -1, 1));
+  const y = Math.cos(b) * Math.sin(L_NCP - l);
+  const x = Math.sin(b) * Math.cos(D_NGP) - Math.cos(b) * Math.sin(D_NGP) * Math.cos(L_NCP - l);
+  const a = ((Math.atan2(y, x) + A_NGP) * RAD2DEG + 720) % 360;
+  return { ra: a, dec: d * RAD2DEG };
+}
 
 // 7 Iconic Human-Recognizable Constellations (real J2000 bright-star polylines)
 const CONSTELLATION_FIGURES = [
@@ -177,6 +191,7 @@ export class SkyRadarPanel {
     this.canvas = document.getElementById('canvas-sky-radar');
     this.canvasWrap = document.getElementById('sky-canvas-wrap');
     this.modeTabs = document.getElementById('sky-mode-tabs');
+    this.projToggleEl = document.getElementById('sky-allsky-proj');
     this.camCcdLabel = document.getElementById('sky-cam-ccd');
     this.coordsEl = document.getElementById('sky-coords');
     this.tmagEl = document.getElementById('sky-tmag');
@@ -203,7 +218,8 @@ export class SkyRadarPanel {
     this._slewSepDeg = 0;
     this._lockPing = 1;
 
-    // Mode 1: 3D Celestial Globe interactive camera
+    // Mode 1: All-Sky 3D Celestial Globe + Classic 2D Mollweide Switcher
+    this.allSkyProjection = this.gl3d?.ready ? '3d' : '2d';
     this.allSkyYaw = Math.PI;
     this.allSkyPitch = -0.35;
     this.targetAllSkyYaw = null;
@@ -212,6 +228,13 @@ export class SkyRadarPanel {
     this.velAllSkyPitch = 0;
     this.allSkyZoom = 1.0;
     this.targetAllSkyZoom = 1.0;
+
+    // Classic 2D Mollweide pan & zoom state
+    this.centerRa = 180;
+    this.targetCenterRa = null;
+    this.velRa = 0;
+    this.allSkyZoom2D = 1.0;
+    this.targetAllSkyZoom2D = 1.0;
 
     // Mode 2: Solar 3D interactive camera
     this.localYaw = 0.62;
@@ -251,6 +274,17 @@ export class SkyRadarPanel {
       btn.addEventListener('click', () => this.setMode(btn.dataset.skyMode));
     });
 
+    if (this.projToggleEl) {
+      this.projToggleEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+      this.projToggleEl.querySelectorAll('button[data-sky-proj]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.setAllSkyProjection(btn.dataset.skyProj);
+        });
+      });
+      this._syncProjToggleUI();
+    }
+
     const el = this.canvasWrap || this.canvas;
     if (!el) return;
 
@@ -259,9 +293,11 @@ export class SkyRadarPanel {
       this._pointerMoved = 0;
       this.targetAllSkyYaw = null;
       this.targetAllSkyPitch = null;
+      this.targetCenterRa = null;
       this.targetLocalYaw = null;
       this.velAllSkyYaw = 0;
       this.velAllSkyPitch = 0;
+      this.velRa = 0;
       this.velLocalYaw = 0;
       this.velLocalPitch = 0;
       this.velGalYaw = 0;
@@ -280,12 +316,18 @@ export class SkyRadarPanel {
       this.dragLast = { x: e.clientX, y: e.clientY };
 
       if (this.mode === 'allsky') {
-        const dYaw = (-dx * 0.0085) / Math.max(0.8, this.allSkyZoom);
-        const dPitch = (dy * 0.0072) / Math.max(0.8, this.allSkyZoom);
-        this.allSkyYaw += dYaw;
-        this.allSkyPitch = clamp(this.allSkyPitch + dPitch, -1.32, 1.32);
-        this.velAllSkyYaw = dYaw;
-        this.velAllSkyPitch = dPitch;
+        if (this.allSkyProjection === '2d') {
+          const step = (dx * 0.52) / Math.max(0.8, this.allSkyZoom2D);
+          this.centerRa = (this.centerRa + step + 360) % 360;
+          this.velRa = step;
+        } else {
+          const dYaw = (-dx * 0.0085) / Math.max(0.8, this.allSkyZoom);
+          const dPitch = (dy * 0.0072) / Math.max(0.8, this.allSkyZoom);
+          this.allSkyYaw += dYaw;
+          this.allSkyPitch = clamp(this.allSkyPitch + dPitch, -1.32, 1.32);
+          this.velAllSkyYaw = dYaw;
+          this.velAllSkyPitch = dPitch;
+        }
       } else if (this.mode === 'local3d') {
         const dYaw = -dx * 0.0105;
         const dPitch = dy * 0.0085;
@@ -324,7 +366,11 @@ export class SkyRadarPanel {
       e.preventDefault();
       if (this.mode === 'allsky') {
         const factor = e.deltaY > 0 ? 0.90 : 1.11;
-        this.targetAllSkyZoom = clamp(this.targetAllSkyZoom * factor, 0.78, 2.5);
+        if (this.allSkyProjection === '2d') {
+          this.targetAllSkyZoom2D = clamp(this.targetAllSkyZoom2D * factor, 1.0, 2.6);
+        } else {
+          this.targetAllSkyZoom = clamp(this.targetAllSkyZoom * factor, 0.78, 2.5);
+        }
       } else if (this.mode === 'local3d') {
         this.localManualZoom = true;
         const factor = e.deltaY > 0 ? 1.12 : 0.89;
@@ -337,11 +383,16 @@ export class SkyRadarPanel {
 
     el.addEventListener('dblclick', () => {
       if (this.mode === 'allsky') {
-        if (this._slewTo) {
-          this.targetAllSkyYaw = this._slewTo.ra * DEG2RAD;
-          this.targetAllSkyPitch = clamp(this._slewTo.dec * DEG2RAD, -1.15, 1.15);
+        if (this.allSkyProjection === '2d') {
+          this.targetCenterRa = this._slewTo ? this._slewTo.ra : 180;
+          this.targetAllSkyZoom2D = 1.0;
+        } else {
+          if (this._slewTo) {
+            this.targetAllSkyYaw = this._slewTo.ra * DEG2RAD;
+            this.targetAllSkyPitch = clamp(this._slewTo.dec * DEG2RAD, -1.15, 1.15);
+          }
+          this.targetAllSkyZoom = 1.0;
         }
-        this.targetAllSkyZoom = 1.0;
       } else if (this.mode === 'local3d') {
         this.localManualZoom = false;
         this.targetLocalYaw = 0.62;
@@ -362,6 +413,52 @@ export class SkyRadarPanel {
     this.modeTabs?.querySelectorAll('button[data-sky-mode]').forEach((b) => {
       b.classList.toggle('active', b.dataset.skyMode === nextMode);
     });
+    this._syncProjToggleUI();
+  }
+
+  setAllSkyProjection(proj) {
+    if (proj !== '2d' && proj !== '3d') return;
+    if (proj === '3d' && !this.gl3d?.ready) return;
+    if (proj === this.allSkyProjection) return;
+    this.allSkyProjection = proj;
+    this._modeAnim = 0;
+    this.hoverTipEl?.classList.add('hidden');
+    if (proj === '2d' && this._curRa !== null) {
+      if (Math.abs(wrapDeltaDeg(this._curRa, this.centerRa)) > 112) {
+        this.centerRa = this._curRa;
+      }
+    } else if (proj === '3d' && this._curRa !== null && this._curDec !== null) {
+      this.targetAllSkyYaw = (this._curRa * DEG2RAD) - 0.16;
+      this.targetAllSkyPitch = clamp(this._curDec * DEG2RAD * 0.82, -1.08, 1.08);
+    }
+    this._syncProjToggleUI();
+  }
+
+  _syncProjToggleUI() {
+    if (!this.projToggleEl) return;
+    this.projToggleEl.classList.toggle('hidden', this.mode !== 'allsky');
+    this.projToggleEl.querySelectorAll('button[data-sky-proj]').forEach((btn) => {
+      const active = btn.dataset.skyProj === this.allSkyProjection;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      btn.disabled = btn.dataset.skyProj === '3d' && !this.gl3d?.ready;
+    });
+  }
+
+  _projectMollweide(raDeg, decDeg, cx, cy, rx, ry) {
+    const lon = (((this.centerRa - raDeg) % 360) + 540) % 360 - 180;
+    const latRad = clamp(decDeg, -89.9, 89.9) * DEG2RAD;
+    let theta = latRad;
+    const target = Math.PI * Math.sin(latRad);
+    for (let i = 0; i < 4; i++) {
+      const denom = 2 + 2 * Math.cos(2 * theta);
+      if (Math.abs(denom) < 1e-6) break;
+      theta -= (2 * theta + Math.sin(2 * theta) - target) / denom;
+    }
+    return {
+      x: cx + (lon / 180) * Math.cos(theta) * rx,
+      y: cy - Math.sin(theta) * ry,
+    };
   }
 
   /**
@@ -447,6 +544,10 @@ export class SkyRadarPanel {
           // Rotate 3D celestial sphere smoothly so active target sits slightly right-of-center on front hemisphere
           this.targetAllSkyYaw = (ra * DEG2RAD) - 0.16;
           this.targetAllSkyPitch = clamp(dec * DEG2RAD * 0.82, -1.08, 1.08);
+          // Smoothly rotate 2D Mollweide central meridian if new star sits close to wrap seam
+          if (Math.abs(wrapDeltaDeg(ra, this.centerRa)) > 112) {
+            this.targetCenterRa = ra;
+          }
         }
       }
 
@@ -541,7 +642,21 @@ export class SkyRadarPanel {
       }
     }
 
+    // Classic 2D Mollweide camera easing
+    if (this.targetCenterRa !== null) {
+      const diff = wrapDeltaDeg(this.targetCenterRa, this.centerRa);
+      this.centerRa = (this.centerRa + diff * lerpK * 0.72 + 360) % 360;
+      if (Math.abs(diff) < 0.25) {
+        this.centerRa = this.targetCenterRa;
+        this.targetCenterRa = null;
+      }
+    } else if (!this.dragging && Math.abs(this.velRa) > 0.01) {
+      this.centerRa = (this.centerRa + this.velRa + 360) % 360;
+      this.velRa *= 0.90;
+    }
+
     this.allSkyZoom += (this.targetAllSkyZoom - this.allSkyZoom) * lerpK;
+    this.allSkyZoom2D += (this.targetAllSkyZoom2D - this.allSkyZoom2D) * lerpK;
     this.localScaleLy += (this.targetLocalScaleLy - this.localScaleLy) * lerpK;
     this.galaxyZoom += (this.targetGalaxyZoom - this.galaxyZoom) * lerpK;
 
@@ -594,7 +709,16 @@ export class SkyRadarPanel {
     this._hitTargets = [];
     this._placedLabels = [];
 
-    if (this.gl3d?.ready) {
+    const use2DAllSky = this.mode === 'allsky' && (this.allSkyProjection === '2d' || !this.gl3d?.ready);
+    if (this.glCanvas) {
+      this.glCanvas.style.visibility = use2DAllSky ? 'hidden' : 'visible';
+    }
+
+    if (use2DAllSky) {
+      ctx.fillStyle = COLORS.obsidian;
+      ctx.fillRect(0, 0, w, h);
+      this._drawAllSky2D(ctx, w, h, snapshot, target, astro);
+    } else if (this.gl3d?.ready) {
       ctx.clearRect(0, 0, w, h);
       if (this.mode === 'allsky') {
         this._renderAllSky3D(ctx, w, h, snapshot, target, astro);
@@ -747,6 +871,316 @@ export class SkyRadarPanel {
     ctx.font = '7.5px "JetBrains Mono", monospace';
     ctx.fillText('3D CELESTIAL SPHERE · MILKY WAY + TESS STRIP', 6, h - 5);
     const rightTxt = `DRAG 3D · CLICK STAR · ${this.allSkyZoom.toFixed(1)}×`;
+    ctx.fillStyle = COLORS.dim;
+    ctx.fillText(rightTxt, Math.max(200, w - ctx.measureText(rightTxt).width - 6), h - 5);
+  }
+
+  // ==========================================================================
+  // VIEW 1B: CLASSIC 2D MOLLWEIDE ALL-SKY PROJECTION (2D/3D SWITCHER)
+  // ==========================================================================
+  _drawAllSky2D(ctx, w, h, snapshot, target, astro) {
+    const padX = 10;
+    const padY = 14;
+    const cx = w * 0.5;
+    const cy = h * 0.53;
+    const rx = Math.max(24, (w * 0.5 - padX) * this.allSkyZoom2D);
+    const ry = Math.max(20, (h * 0.41 - padY * 0.35) * this.allSkyZoom2D);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#060A11';
+    ctx.fill();
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.clip();
+
+    // Luminous Milky Way dust band along Galactic Equator
+    const drawGalCurve = (bOffset, strokeStyle, lineW, dash = []) => {
+      ctx.save();
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineW;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      let prevX = null;
+      for (let l = 0; l <= 360; l += 4) {
+        const eq = galacticToEquatorial(l, bOffset);
+        const pt = this._projectMollweide(eq.ra, eq.dec, cx, cy, rx, ry);
+        if (prevX === null || Math.abs(pt.x - prevX) > rx * 0.55) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+        prevX = pt.x;
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawGalCurve(0, 'rgba(120, 172, 235, 0.085)', Math.max(10, ry * 0.16));
+    drawGalCurve(0, 'rgba(155, 200, 255, 0.095)', Math.max(4, ry * 0.07));
+    drawGalCurve(9.5, 'rgba(122, 140, 168, 0.16)', 0.7, [2, 4]);
+    drawGalCurve(-9.5, 'rgba(122, 140, 168, 0.16)', 0.7, [2, 4]);
+    drawGalCurve(0, 'rgba(165, 195, 235, 0.34)', 0.9, [4, 4]);
+
+    // Glowing Galactic Bulge around Sgr A*
+    const corePt = this._projectMollweide(266.42, -29.01, cx, cy, rx, ry);
+    const bulgeR = Math.max(14, ry * 0.24);
+    const bulgeGrad = ctx.createRadialGradient(corePt.x, corePt.y, 1, corePt.x, corePt.y, bulgeR);
+    bulgeGrad.addColorStop(0, 'rgba(255, 196, 110, 0.28)');
+    bulgeGrad.addColorStop(0.5, 'rgba(255, 165, 78, 0.09)');
+    bulgeGrad.addColorStop(1, 'rgba(5, 7, 10, 0)');
+    ctx.fillStyle = bulgeGrad;
+    ctx.beginPath();
+    ctx.arc(corePt.x, corePt.y, bulgeR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // RA / Dec graticules
+    ctx.strokeStyle = 'rgba(27, 38, 56, 0.56)';
+    ctx.lineWidth = 0.7;
+    for (const decLine of [-60, -30, 0, 30, 60]) {
+      ctx.beginPath();
+      let prevX = null;
+      for (let r = 0; r <= 360; r += 8) {
+        const pt = this._projectMollweide(r, decLine, cx, cy, rx, ry);
+        if (prevX === null || Math.abs(pt.x - prevX) > rx * 0.55) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+        prevX = pt.x;
+      }
+      ctx.stroke();
+    }
+    for (const raLine of [0, 60, 120, 180, 240, 300]) {
+      ctx.beginPath();
+      for (let d = -84; d <= 84; d += 6) {
+        const pt = this._projectMollweide(raLine, d, cx, cy, rx, ry);
+        if (d === -84) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.stroke();
+    }
+
+    // 7 Iconic Constellation Stick-Figures (real J2000 bright stars!)
+    ctx.strokeStyle = 'rgba(130, 190, 235, 0.24)';
+    ctx.lineWidth = 0.85;
+    for (const fig of CONSTELLATION_FIGURES) {
+      for (const chain of fig.chains) {
+        ctx.beginPath();
+        let prev = null;
+        for (const [sRa, sDec] of chain) {
+          const pt = this._projectMollweide(sRa, sDec, cx, cy, rx, ry);
+          if (!prev || Math.abs(pt.x - prev.x) > rx * 0.45) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+          prev = pt;
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(205, 232, 255, 0.52)';
+        for (const [sRa, sDec] of chain) {
+          const pt = this._projectMollweide(sRa, sDec, cx, cy, rx, ry);
+          ctx.fillRect(pt.x - 0.9, pt.y - 0.9, 1.8, 1.8);
+        }
+      }
+      if (w > 260) {
+        const lp = this._projectMollweide(fig.labelAt[0], fig.labelAt[1], cx, cy, rx, ry);
+        ctx.fillStyle = 'rgba(128, 162, 198, 0.45)';
+        ctx.font = '6.5px "JetBrains Mono", monospace';
+        ctx.fillText(fig.name, lp.x + 2, lp.y);
+      }
+    }
+
+    // Earth Ecliptic Plane (ε = 23.44°)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 176, 0, 0.22)';
+    ctx.lineWidth = 0.8;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath();
+    let prevEcX = null;
+    for (let lam = 0; lam <= 360; lam += 5) {
+      const lRad = lam * DEG2RAD;
+      const eps = 23.439 * DEG2RAD;
+      const decE = Math.asin(Math.sin(eps) * Math.sin(lRad)) * RAD2DEG;
+      const raE = ((Math.atan2(Math.cos(eps) * Math.sin(lRad), Math.cos(lRad)) * RAD2DEG) + 360) % 360;
+      const pt = this._projectMollweide(raE, decE, cx, cy, rx, ry);
+      if (prevEcX === null || Math.abs(pt.x - prevEcX) > rx * 0.55) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+      prevEcX = pt.x;
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // TESS Continuous Viewing Zones (North & South Ecliptic Poles)
+    for (const cvz of [
+      { label: 'CVZ-N', ra: 270, dec: 66.56 },
+      { label: 'CVZ-S', ra: 90, dec: -66.56 },
+    ]) {
+      const p = this._projectMollweide(cvz.ra, cvz.dec, cx, cy, rx, ry);
+      ctx.strokeStyle = 'rgba(0, 216, 255, 0.28)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      if (w > 280) {
+        ctx.fillStyle = 'rgba(0, 216, 255, 0.50)';
+        ctx.font = '7px "JetBrains Mono", monospace';
+        ctx.fillText(cvz.label, p.x + 9, p.y + 2);
+      }
+    }
+
+    // Smoothly slewed TESS 4-Camera Footprint Strip
+    if (this._curRa !== null && this._curDec !== null) {
+      const stripRa = this._curRa;
+      const isSouth = this._curDec < 0;
+      const decStart = isSouth ? -88 : 4;
+      const decEnd = isSouth ? -4 : 88;
+      ctx.fillStyle = 'rgba(0, 216, 255, 0.095)';
+      ctx.strokeStyle = 'rgba(0, 216, 255, 0.56)';
+      ctx.lineWidth = 1;
+      for (let cIdx = 0; cIdx < 4; cIdx++) {
+        const d0 = decStart + ((decEnd - decStart) * cIdx) / 4;
+        const d1 = decStart + ((decEnd - decStart) * (cIdx + 1)) / 4;
+        const p1 = this._projectMollweide((stripRa - 12 + 360) % 360, d0, cx, cy, rx, ry);
+        const p2 = this._projectMollweide((stripRa + 12) % 360, d0, cx, cy, rx, ry);
+        const p3 = this._projectMollweide((stripRa + 12) % 360, d1, cx, cy, rx, ry);
+        const p4 = this._projectMollweide((stripRa - 12 + 360) % 360, d1, cx, cy, rx, ry);
+        if (Math.abs(p2.x - p1.x) < rx * 0.6) {
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.lineTo(p3.x, p3.y);
+          ctx.lineTo(p4.x, p4.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Human-familiar reference landmarks
+    const showLabels = w > 250;
+    for (const lm of ALLSKY_LANDMARKS) {
+      const pt = this._projectMollweide(lm.ra, lm.dec, cx, cy, rx, ry);
+      this._hitTargets.push({ x: pt.x, y: pt.y, r: 8, text: `${lm.name} · ${lm.dist} (${lm.note})` });
+
+      if (lm.kind === 'core') {
+        const pulse = 3.5 + 1.2 * Math.sin(this._simTime * 3.0);
+        ctx.strokeStyle = 'rgba(255, 176, 0, 0.85)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y - pulse);
+        ctx.lineTo(pt.x + pulse, pt.y);
+        ctx.lineTo(pt.x, pt.y + pulse);
+        ctx.lineTo(pt.x - pulse, pt.y);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillStyle = '#FFB000';
+        ctx.fillRect(pt.x - 1, pt.y - 1, 2, 2);
+        if (showLabels) {
+          ctx.fillStyle = 'rgba(255, 195, 92, 0.88)';
+          ctx.font = '7.5px "JetBrains Mono", monospace';
+          ctx.fillText('SGR A* CORE', pt.x + 6, pt.y + 3);
+        }
+      } else if (lm.kind === 'galaxy') {
+        ctx.strokeStyle = 'rgba(182, 136, 255, 0.72)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(pt.x, pt.y, 4.2, 2.2, -0.45, 0, Math.PI * 2);
+        ctx.stroke();
+        if (showLabels) {
+          ctx.fillStyle = 'rgba(198, 165, 255, 0.72)';
+          ctx.font = '7px "JetBrains Mono", monospace';
+          ctx.fillText(lm.name, pt.x + 6, pt.y + 2);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(225, 240, 255, 0.65)';
+        ctx.fillRect(pt.x - 1, pt.y - 1, 2, 2);
+        if (showLabels && (lm.id === 'sirius' || lm.id === 'proxima' || w > 420)) {
+          ctx.fillStyle = 'rgba(165, 190, 220, 0.65)';
+          ctx.font = '7px "JetBrains Mono", monospace';
+          ctx.fillText(lm.name, pt.x + 4, pt.y + 2);
+        }
+      }
+    }
+
+    // Great-Circle SLERP Slew Arc Trail
+    if (this._slewFrom && this._slewTo && this._slewTrailAlpha > 0.02 && this._slewSepDeg > 1.5) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(0, 216, 255, ${(0.80 * this._slewTrailAlpha).toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      const steps = 28;
+      let prevX = null;
+      const maxU = easeInOutCubic(this._slewProg);
+      for (let i = 0; i <= steps; i++) {
+        const u = (i / steps) * maxU;
+        const sl = slerpRaDec(this._slewFrom.ra, this._slewFrom.dec, this._slewTo.ra, this._slewTo.dec, u);
+        const pt = this._projectMollweide(sl.ra, sl.dec, cx, cy, rx, ry);
+        if (prevX === null || Math.abs(pt.x - prevX) > rx * 0.55) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+        prevX = pt.x;
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Visited hunt stars (clickable to jump in Console!)
+    const visited = Array.isArray(snapshot?.visited) ? snapshot.visited : [];
+    for (const v of visited) {
+      const pt = this._projectMollweide(v.raDeg, v.decDeg, cx, cy, rx, ry);
+      ctx.fillStyle = statusColor(v.status);
+      ctx.fillRect(pt.x - 1.7, pt.y - 1.7, 3.4, 3.4);
+      const lyTxt = v.distPc ? `${(v.distPc * LY_PER_PC).toFixed(1)} LY` : '—';
+      this._hitTargets.push({
+        x: pt.x,
+        y: pt.y,
+        r: 8,
+        ticId: v.ticId,
+        runId: v.runId || '',
+        text: `${v.label || `TIC ${v.ticId}`} · ${lyTxt} · ${v.status} [CLICK]`,
+      });
+    }
+
+    // Smoothly slewed Active Target Acquisition Reticle + Lock Ping
+    if (this._curRa !== null && this._curDec !== null) {
+      const pt = this._projectMollweide(this._curRa, this._curDec, cx, cy, rx, ry);
+      const col = statusColor(target?.status);
+      const lockEase = easeInOutCubic(this._slewProg);
+      const b = 22 - lockEase * 14;
+      const arm = 4.5;
+
+      if (this._slewProg >= 0.99 && this._lockPing < 1) {
+        ctx.strokeStyle = `rgba(0, 255, 157, ${(1 - this._lockPing).toFixed(3)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4 + this._lockPing * 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = this._slewProg < 0.99 ? COLORS.amber : COLORS.cyan;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(pt.x - b, pt.y - b + arm); ctx.lineTo(pt.x - b, pt.y - b); ctx.lineTo(pt.x - b + arm, pt.y - b);
+      ctx.moveTo(pt.x + b - arm, pt.y - b); ctx.lineTo(pt.x + b, pt.y - b); ctx.lineTo(pt.x + b, pt.y - b + arm);
+      ctx.moveTo(pt.x - b, pt.y + b - arm); ctx.lineTo(pt.x - b, pt.y + b); ctx.lineTo(pt.x - b + arm, pt.y + b);
+      ctx.moveTo(pt.x + b - arm, pt.y + b); ctx.lineTo(pt.x + b, pt.y + b); ctx.lineTo(pt.x + b, pt.y + b - arm);
+      ctx.stroke();
+
+      ctx.fillStyle = col;
+      ctx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
+    }
+
+    ctx.restore();
+
+    if (this.allSkyZoom2D <= 1.03) {
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    this._drawFooterScrim(ctx, w, h);
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '7.5px "JetBrains Mono", monospace';
+    ctx.fillText('2D MOLLWEIDE SKY · CONSTELLATIONS + MILKY WAY', 6, h - 5);
+    const rightTxt = `DRAG PAN · CLICK STAR · ${this.allSkyZoom2D.toFixed(1)}×`;
     ctx.fillStyle = COLORS.dim;
     ctx.fillText(rightTxt, Math.max(200, w - ctx.measureText(rightTxt).width - 6), h - 5);
   }
