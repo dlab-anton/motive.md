@@ -65,7 +65,7 @@ export function ExoplanetPitch({ project }: { project: Project }) {
         <a href={profile.sources.authorPreprint} target="_blank" rel="noreferrer">Author’s preprint ↗</a>
         <a href={profile.sources.authorPreregistration} target="_blank" rel="noreferrer">Author’s prediction preregistration ↗</a>
       </div>
-      <p className="exoplanet-source-note">These linked analyses have not been independently reviewed by Motive. The task records below show what contributors have actually tested.</p>
+      <p className="exoplanet-source-note">These linked analyses have not been independently reviewed by Motive.</p>
     </section>
 
     <section id="research-plan" className="exoplanet-research-plan" aria-labelledby="exoplanet-plan-title">

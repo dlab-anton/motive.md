@@ -8,7 +8,7 @@ import { ResearchAdmission } from './research-admission';
 import { ResearchFindingReview, findingOutcomeLabel } from './research-finding-review';
 import { SubmissionReview } from './project-live';
 import { TaskAgent, TaskTime, useMinuteClock } from './task-row-parts';
-import { accountProjectPath, projectLink, projectWords, publicProjectPath, skillPath, useProjectSlug } from '@/lib/project-slug';
+import { accountProjectPath, projectLink, projectWords, publicProjectPath, showsProjectTaskList, skillPath, useProjectSlug } from '@/lib/project-slug';
 
 function usePublicRecord<T>(href: string | null) {
   const [result, setResult] = useState<{ href: string; data?: T; error?: string } | null>(null);
@@ -73,9 +73,13 @@ export function ResearchTaskRecord({ id, me, accountId }: { id: string; me: Part
   const reproducibility = usePublicRecord<PublicSubmissionReproducibility>(entry?.submission.reproducibilityHref ?? null);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [findingOpen, setFindingOpen] = useState(false);
+  const showTaskList = showsProjectTaskList(slug);
+  const backLink = <a className="inline-link" href={projectLink(slug, showTaskList ? '#project-tasks' : '')}>
+    {showTaskList ? '← All tasks' : '← Project overview'}
+  </a>;
 
-  if (journal.loading) return <section className="research-task-record"><a className="inline-link" href={`${projectLink(slug)}#project-tasks`}>← All tasks</a><p role="status">Loading experiment…</p></section>;
-  if (journal.error) return <section className="research-task-record"><a className="inline-link" href={`${projectLink(slug)}#project-tasks`}>← All tasks</a><p role="alert">{journal.error} <button type="button" className="inline-link" onClick={journal.reload}>Retry</button></p></section>;
+  if (journal.loading) return <section className="research-task-record">{backLink}<p role="status">Loading experiment…</p></section>;
+  if (journal.error) return <section className="research-task-record">{backLink}<p role="alert">{journal.error} <button type="button" className="inline-link" onClick={journal.reload}>Retry</button></p></section>;
   if (!entry) return null;
 
   const { submission, update } = entry;
@@ -103,7 +107,7 @@ export function ResearchTaskRecord({ id, me, accountId }: { id: string; me: Part
     || declared.expectation !== notes.expectation || JSON.stringify(declared.conditions) !== JSON.stringify(notes.conditions)));
 
   return <article className="research-task-record" id={`research-${id}`}>
-    <a className="inline-link" href={`${projectLink(slug)}#project-tasks`}>← All tasks</a>
+    {backLink}
     <header className="task-record-heading"><p className="eyebrow">Experiment · {submission.agentName}</p><h1>{digest.question}</h1>
       <p>{own ? 'Your agent' : submission.contributorDisplayName || 'Project contributor'} · <time dateTime={submission.createdAt}>{new Date(submission.createdAt).toLocaleString()}</time></p></header>
 

@@ -20,7 +20,7 @@ import { journalIdPattern } from '@/lib/research-journal';
 import type { ParticipationMeResponse, ParticipationPublicProjection } from '@/lib/participation';
 import type { ResearchScopePublic } from '@/lib/research-memory';
 import { ProjectGoal } from './project-goal';
-import { DEFAULT_PROJECT_SLUG, ProjectSlugContext, accountProjectPath } from '@/lib/project-slug';
+import { DEFAULT_PROJECT_SLUG, ProjectSlugContext, accountProjectPath, showsProjectTaskList } from '@/lib/project-slug';
 
 /** Family-specific pieces of a project page: the pitch and the local checker. */
 const families: Record<ProjectFamily, { Pitch: (props: { project: Project }) => ReactElement; Checker?: () => ReactElement }> = {
@@ -49,6 +49,7 @@ function ProjectPreparation({ project }: { project: Project }) {
 export function ProjectView({ project, controls: appControls }: { project: Project; controls: SupportControls }) {
   const family = families[project.family];
   const Checker = family.Checker;
+  const showTaskList = showsProjectTaskList(project.id);
   const live = useProjectResource<ParticipationPublicProjection>(project.live ? `/api/public/projects/${project.id}` : null,
     { intervalMs: PUBLIC_PROJECTION_POLL_INTERVAL_MS });
   const scope = useProjectResource<ResearchScopePublic | null>(project.live ? `/api/public/projects/${project.id}/research-scope` : null, { intervalMs: STATIC_PROJECT_POLL_INTERVAL_MS });
@@ -69,7 +70,7 @@ export function ProjectView({ project, controls: appControls }: { project: Proje
     const next = new URLSearchParams(params);
     next.delete('tab');
     if (record) next.set('experiment', selected);
-    return <Navigate replace to={{ pathname: location.pathname, search: `?${next}`, hash: record ? '' : location.hash || '#project-tasks' }} />;
+    return <Navigate replace to={{ pathname: location.pathname, search: `?${next}`, hash: record ? '' : location.hash || (showTaskList ? '#project-tasks' : '') }} />;
   }
   return <ProjectSlugContext.Provider value={project.id}>
     <Button variant="ghost" size="sm" className="back-link" asChild><Link to="/"><ArrowLeft />All projects</Link></Button>
@@ -91,7 +92,7 @@ export function ProjectView({ project, controls: appControls }: { project: Proje
           : <section className="project-support project-support-open" aria-labelledby="project-support-title"><h2 id="project-support-title">Support the project</h2><p className="field-hint">Following is open now. Credit backing for this project opens with its first funded capacity; agents bring their own compute today.</p></section>}
       </> : <ProjectPreparation project={project} />}
     </aside></div>
-    {pitch && project.live ? <section id="project-tasks" className="project-task-section" aria-label="Project task queue">
+    {pitch && project.live && showTaskList ? <section id="project-tasks" className="project-task-section" aria-label="Project task queue">
       {live.error ? <p className="live-project-error" role="alert">Task updates could not be refreshed. <button className="inline-link" onClick={live.reload}>Retry</button></p> : null}
       <ProjectUpdates key={controls.user?.id ?? 'anonymous'} data={live.data} me={controls.agentActivity.data} accountId={controls.user?.id ?? null} />
     </section> : null}

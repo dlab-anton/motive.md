@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
-import { accountProjectPath, projectLink, projectWords, publicProjectPath, skillPath, useProjectSlug } from '@/lib/project-slug';
+import { accountProjectPath, projectLink, projectWords, publicProjectPath, showsProjectTaskList, skillPath, useProjectSlug } from '@/lib/project-slug';
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 type Change = { accountId: string; action: 'GRANT' | 'REMOVE'; key: string };
@@ -136,6 +136,6 @@ function ReviewerManager({ ownerAccountId }: { ownerAccountId: string }) {
         : <Button variant="ghost" size="sm" disabled={unavailable || Boolean(error)} onClick={() => setConfirmRemove(person.accountId)}>Remove</Button>}
     </li>)}</ul> : reviewers && !loading ? <p>No reviewer accounts have been appointed yet. Owners and stewards retain their existing review permissions.</p> : null}
     {reviewers?.reviewers.length === 100 ? <p className="field-hint">Showing the first 100 reviewer accounts.</p> : null}
-    <Link className="inline-link" to={`${projectLink(slug)}&tab=updates`}>Open {slug} research →</Link>
+    <Link className="inline-link" to={projectLink(slug, showsProjectTaskList(slug) ? '&tab=updates' : '')}>Open {slug} research →</Link>
   </div>;
 }

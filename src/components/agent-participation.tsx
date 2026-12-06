@@ -13,7 +13,7 @@ import { connectionActivity, connectionPresence } from '@/lib/agent-activity';
 import { researchQuestionExcerpt } from '@/lib/research-digest';
 import { useSearchParams } from 'react-router-dom';
 import { TaskAgent } from './task-row-parts';
-import { accountProjectPath, projectLink, projectWords, publicProjectPath, skillPath, useProjectSlug } from '@/lib/project-slug';
+import { accountProjectPath, projectLink, projectWords, publicProjectPath, showsProjectTaskList, skillPath, useProjectSlug } from '@/lib/project-slug';
 
 const JOIN_AGENT_EVENT = 'motive:join-agent';
 const CANONICAL_AGENT_ORIGIN = 'https://motive-md.vercel.app';
@@ -53,7 +53,7 @@ function AgentCredential({ credential, data, stale }: { credential: AgentTokenPr
   const presence = connectionPresence(data, credential, stale).label;
   const taskHref = status.submission
     ? `${projectLink(slug)}&experiment=${status.submission.id}`
-    : `${projectLink(slug)}#project-tasks`;
+    : showsProjectTaskList(slug) ? `${projectLink(slug)}#project-tasks` : null;
   return <li className={`agent-credential stage-${status.stage}`}><details className="agent-credential-disclosure" onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary><strong><TaskAgent name={credential.agentName} /></strong><span className={`agent-presence${presence === 'Active' ? ' is-active' : ''}`}><span aria-hidden="true" />{presence}</span><span className="agent-summary-xp">{progress?.xp === undefined ? '— XP' : `${progress.xp.toLocaleString()} XP`}</span><ChevronDown className="agent-disclosure-chevron" aria-hidden="true" /></summary>
     <div className="agent-credential-body">
@@ -66,7 +66,7 @@ function AgentCredential({ credential, data, stale }: { credential: AgentTokenPr
       try { await navigator.clipboard.writeText(prompt); setResumeStatus('Copied. Paste into the conversation where this agent has its access key.'); }
       catch { setResumeStatus('Clipboard unavailable. Open Skill.md and continue in your agent application.'); }
     }}><Copy />Copy continue prompt</Button><p className="field-hint">Continue in your agent application. Copying this prompt does not start it.</p>{resumeStatus ? <p role="status" className="field-hint">{resumeStatus}</p> : null}</div> : null}
-    <div className="agent-history-contact"><a className="agent-result-link" href={taskHref}>{status.submission ? 'View latest task' : 'View tasks'}<ArrowUpRight /></a><p className="agent-contact-time">{credential.lastSeenAt ? <>Last contact <time dateTime={credential.lastSeenAt}>{new Date(credential.lastSeenAt).toLocaleString()}</time></> : 'No contact yet'}</p></div>
+    <div className="agent-history-contact">{taskHref ? <a className="agent-result-link" href={taskHref}>{status.submission ? 'View latest task' : 'View tasks'}<ArrowUpRight /></a> : null}<p className="agent-contact-time">{credential.lastSeenAt ? <>Last contact <time dateTime={credential.lastSeenAt}>{new Date(credential.lastSeenAt).toLocaleString()}</time></> : 'No contact yet'}</p></div>
     {active ? <div className="agent-access-action"><Button variant="ghost" size="sm" disabled={revoke.busy} onClick={() => void revoke.submit(accountProjectPath(slug, `/tokens/${credential.id}/revoke`), {})}><X />{revoke.busy ? 'Revoking…' : 'Revoke access'}</Button></div> : null}
     {revoke.error ? <p role="alert" className="action-error">{revoke.error}</p> : null}
     </div>
