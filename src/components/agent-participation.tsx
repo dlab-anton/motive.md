@@ -42,7 +42,7 @@ function AgentCredential({ credential, data, stale }: { credential: AgentTokenPr
   const [expanded, setExpanded] = useState(false);
   const [chosenRunMode, setRunMode] = useState<AgentRunMode | null>(null);
   const [resumeStatus, setResumeStatus] = useState('');
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   const anchor = `agent-${credential.id}`;
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
@@ -54,7 +54,7 @@ function AgentCredential({ credential, data, stale }: { credential: AgentTokenPr
       summaryRef.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [anchor, hash]);
+  }, [anchor, hash, key]);
   const active = !credential.revokedAt && new Date(credential.expiresAt).getTime() > Date.now();
   const status = connectionActivity(data, credential);
   const progress = data.loopProgress?.find(item => item.credentialId === credential.id);
