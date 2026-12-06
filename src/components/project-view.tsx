@@ -17,10 +17,10 @@ import { ExoplanetChecker } from './exoplanet-checker';
 import { useProjectResource } from '@/lib/project-api';
 import { PUBLIC_PROJECTION_POLL_INTERVAL_MS, STATIC_PROJECT_POLL_INTERVAL_MS } from '@/lib/project-resource-policy';
 import { journalIdPattern } from '@/lib/research-journal';
-import type { ParticipationMeResponse, ParticipationPublicProjection } from '@/lib/participation';
+import type { ParticipationPublicProjection } from '@/lib/participation';
 import type { ResearchScopePublic } from '@/lib/research-memory';
 import { ProjectGoal } from './project-goal';
-import { DEFAULT_PROJECT_SLUG, ProjectSlugContext, accountProjectPath, showsProjectTaskList } from '@/lib/project-slug';
+import { DEFAULT_PROJECT_SLUG, ProjectSlugContext, showsProjectTaskList } from '@/lib/project-slug';
 
 /** Family-specific pieces of a project page: the pitch and the local checker. */
 const families: Record<ProjectFamily, { Pitch: (props: { project: Project }) => ReactElement; Checker?: () => ReactElement }> = {
@@ -46,16 +46,13 @@ function ProjectPreparation({ project }: { project: Project }) {
   </section>;
 }
 
-export function ProjectView({ project, controls: appControls }: { project: Project; controls: SupportControls }) {
+export function ProjectView({ project, controls }: { project: Project; controls: SupportControls }) {
   const family = families[project.family];
   const Checker = family.Checker;
   const showTaskList = showsProjectTaskList(project.id);
   const live = useProjectResource<ParticipationPublicProjection>(project.live ? `/api/public/projects/${project.id}` : null,
     { intervalMs: PUBLIC_PROJECTION_POLL_INTERVAL_MS });
   const scope = useProjectResource<ResearchScopePublic | null>(project.live ? `/api/public/projects/${project.id}/research-scope` : null, { intervalMs: STATIC_PROJECT_POLL_INTERVAL_MS });
-  // The first project keeps the app-level agent activity; later projects read their own account routes.
-  const ownActivity = useProjectResource<ParticipationMeResponse>(appControls.user && project.live && project.id !== DEFAULT_PROJECT_SLUG ? accountProjectPath(project.id, '/me') : null);
-  const controls: SupportControls = project.id === DEFAULT_PROJECT_SLUG ? appControls : { ...appControls, agentActivity: ownActivity };
   const [params] = useSearchParams();
   const location = useLocation();
   const selected = params.get('experiment') ?? (location.hash.startsWith('#research-') ? location.hash.slice(10)

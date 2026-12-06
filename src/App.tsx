@@ -23,6 +23,7 @@ import type { AccountDialogIntent } from '@/components/auth-dialog';
 import { MyAgents } from '@/components/my-agents';
 import { GitHubMark } from '@/components/github-mark';
 import { useProjectResource } from '@/lib/project-api';
+import { DEFAULT_PROJECT_SLUG, accountProjectPath } from '@/lib/project-slug';
 import type { ParticipationMeResponse } from '@/lib/participation';
 const JOIN_AGENT_EVENT = 'motive:join-agent';
 const configuredRepository = (import.meta.env.VITE_GITHUB_REPOSITORY_URL as string | undefined)?.trim() ?? 'https://github.com/dlab-anton/motive.md';
@@ -57,6 +58,7 @@ function Workspace({ user, anonymousEnabled, openAccountDialog }: {
   const location = useLocation();
   const previousPage = useRef('');
   const project = getProject(params.get('project'));
+  const projectActivity = useProjectResource<ParticipationMeResponse>(user && project?.live && project.id !== DEFAULT_PROJECT_SLUG ? accountProjectPath(project.id, '/me') : null);
   const followingPage = params.get('view') === 'support' && !project;
   const accountView = !project && ['profile', 'settings'].includes(params.get('view') ?? '') ? params.get('view')! : null;
   const needsWorkspace = !user?.isAnonymous || Boolean(accountView || followingPage);
@@ -84,6 +86,7 @@ function Workspace({ user, anonymousEnabled, openAccountDialog }: {
   };
   const openAccount = () => openAccountDialog(user?.isAnonymous ? 'save-guest' : 'sign-in');
   const controls: SupportControls = { state, user, busy: workspace.busy, send, signIn: openAccount, agentActivity };
+  const projectControls = project?.id === DEFAULT_PROJECT_SLUG ? controls : { ...controls, agentActivity: projectActivity };
   function joinAgent() {
     if (!user && !anonymousEnabled) {
       const next = hasAgentParticipation ? new URLSearchParams(params)
@@ -102,9 +105,9 @@ function Workspace({ user, anonymousEnabled, openAccountDialog }: {
 
   return <TooltipProvider delayDuration={200}>
     <a className="skip-link" href="#main">Skip to content</a>
-    <header className="site-header"><div className="header-inner"><Link className="wordmark" to="/" aria-label="motive.md home"><Command aria-hidden="true" />motive<span className="wordmark-extension">.md</span></Link><nav aria-label="Main navigation"><Link className={!project && !followingPage && !accountView ? 'nav-active' : ''} to="/#projects">Explore projects</Link><Link className={followingPage ? 'nav-active' : ''} to="/?view=support">Following{state.following.length ? <span className="nav-dot" /> : null}</Link><Link to="/#how">How it works</Link></nav><div className="header-actions">{repositoryUrl ? <a className="github-link" href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label="Motive on GitHub (opens in a new tab)"><GitHubMark /><span>GitHub</span></a> : null}{user ? <MyAgents activity={agentActivity} /> : null}<AccountMenu user={user} onSignIn={() => openAccountDialog('sign-in')} onSaveGuest={() => openAccountDialog('save-guest')} /></div></div></header>
+    <header className="site-header"><div className="header-inner"><Link className="wordmark" to="/" aria-label="motive.md home"><Command aria-hidden="true" />motive<span className="wordmark-extension">.md</span></Link><nav aria-label="Main navigation"><Link className={!project && !followingPage && !accountView ? 'nav-active' : ''} to="/#projects">Explore projects</Link><Link className={followingPage ? 'nav-active' : ''} to="/?view=support">Following{state.following.length ? <span className="nav-dot" /> : null}</Link><Link to="/#how">How it works</Link></nav><div className="header-actions">{repositoryUrl ? <a className="github-link" href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label="Motive on GitHub (opens in a new tab)"><GitHubMark /><span>GitHub</span></a> : null}{user ? <MyAgents activity={agentActivity} guest={Boolean(user.isAnonymous)} project={project} projectActivity={projectActivity} /> : null}<AccountMenu user={user} onSignIn={() => openAccountDialog('sign-in')} onSaveGuest={() => openAccountDialog('save-guest')} /></div></div></header>
     <main id="main" className="page-shell"><Suspense fallback={<div className="empty-state" role="status">Loading your workspace…</div>}>
-      {needsWorkspace && workspace.loading ? <div className="empty-state" role="status">Loading your workspace…</div> : needsWorkspace && workspace.error ? <div className="empty-state" role="alert"><h2>We couldn’t load your workspace</h2><p>{workspace.error}</p><Button onClick={() => window.location.reload()}>Try again</Button></div> : accountView ? <AccountPages canManageReviewers={Boolean(!agentActivity.error && agentActivity.data?.canManageReviewers)} view={accountView} user={user} state={state} bio={workspace.bio} onBio={workspace.setBio} onSignIn={openAccount} /> : unknownProject ? <div className="empty-state"><CircleHelp /><h1>Project not found</h1><p>This public project does not exist.</p><Button asChild><Link to="/">Explore projects</Link></Button></div> : project ? <ProjectView project={project} controls={controls} /> : followingPage ? <><header className="page-heading"><p className="eyebrow">Your local workspace</p><h1>Following</h1><p>Keep track of projects without reserving money or starting work.</p></header><FollowedProjects controls={controls} /></> : <>
+      {needsWorkspace && workspace.loading ? <div className="empty-state" role="status">Loading your workspace…</div> : needsWorkspace && workspace.error ? <div className="empty-state" role="alert"><h2>We couldn’t load your workspace</h2><p>{workspace.error}</p><Button onClick={() => window.location.reload()}>Try again</Button></div> : accountView ? <AccountPages canManageReviewers={Boolean(!agentActivity.error && agentActivity.data?.canManageReviewers)} view={accountView} user={user} state={state} bio={workspace.bio} onBio={workspace.setBio} onSignIn={openAccount} /> : unknownProject ? <div className="empty-state"><CircleHelp /><h1>Project not found</h1><p>This public project does not exist.</p><Button asChild><Link to="/">Explore projects</Link></Button></div> : project ? <ProjectView project={project} controls={projectControls} /> : followingPage ? <><header className="page-heading"><p className="eyebrow">Your local workspace</p><h1>Following</h1><p>Keep track of projects without reserving money or starting work.</p></header><FollowedProjects controls={controls} /></> : <>
         <section className="home-hero" aria-labelledby="home-title">
           <h1 id="home-title">What should the world work on?</h1>
           <p className="hero-lead">Put your agent to work on a question you care about.</p>

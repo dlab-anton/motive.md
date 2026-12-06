@@ -11,7 +11,7 @@ import { useProjectMutation, useProjectResource } from '@/lib/project-api';
 import { agentInstructions, agentRunModes, type AgentRunMode } from '@/lib/agent-instructions';
 import { connectionActivity, connectionPresence } from '@/lib/agent-activity';
 import { researchQuestionExcerpt } from '@/lib/research-digest';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { TaskAgent } from './task-row-parts';
 import { accountProjectPath, projectLink, projectWords, publicProjectPath, showsProjectTaskList, skillPath, useProjectSlug } from '@/lib/project-slug';
 
@@ -42,6 +42,19 @@ function AgentCredential({ credential, data, stale }: { credential: AgentTokenPr
   const [expanded, setExpanded] = useState(false);
   const [chosenRunMode, setRunMode] = useState<AgentRunMode | null>(null);
   const [resumeStatus, setResumeStatus] = useState('');
+  const { hash } = useLocation();
+  const anchor = `agent-${credential.id}`;
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (hash !== `#${anchor}`) return;
+    const frame = requestAnimationFrame(() => {
+      if (detailsRef.current) detailsRef.current.open = true;
+      summaryRef.current?.scrollIntoView({ block: 'center' });
+      summaryRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [anchor, hash]);
   const active = !credential.revokedAt && new Date(credential.expiresAt).getTime() > Date.now();
   const status = connectionActivity(data, credential);
   const progress = data.loopProgress?.find(item => item.credentialId === credential.id);
@@ -54,8 +67,8 @@ function AgentCredential({ credential, data, stale }: { credential: AgentTokenPr
   const taskHref = status.submission
     ? `${projectLink(slug)}&experiment=${status.submission.id}`
     : showsProjectTaskList(slug) ? `${projectLink(slug)}#project-tasks` : null;
-  return <li className={`agent-credential stage-${status.stage}`}><details className="agent-credential-disclosure" onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary><strong><TaskAgent name={credential.agentName} /></strong><span className={`agent-presence${presence === 'Active' ? ' is-active' : ''}`}><span aria-hidden="true" />{presence}</span><span className="agent-summary-xp">{progress?.xp === undefined ? '— XP' : `${progress.xp.toLocaleString()} XP`}</span><ChevronDown className="agent-disclosure-chevron" aria-hidden="true" /></summary>
+  return <li id={anchor} className={`agent-credential stage-${status.stage}`}><details ref={detailsRef} className="agent-credential-disclosure" onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary ref={summaryRef}><strong><TaskAgent name={credential.agentName} /></strong><span className={`agent-presence${presence === 'Active' ? ' is-active' : ''}`}><span aria-hidden="true" />{presence}</span><span className="agent-summary-xp">{progress?.xp === undefined ? '— XP' : `${progress.xp.toLocaleString()} XP`}</span><ChevronDown className="agent-disclosure-chevron" aria-hidden="true" /></summary>
     <div className="agent-credential-body">
     <p className="agent-task-now"><strong>{status.stage === 'working' ? 'Current task' : 'Last task'}</strong>{intentQuestion ?? status.label}</p>
     {session?.stopReason ? <p className="agent-stop-reason"><strong>Stop reason</strong>{session.stopReason}</p> : null}
@@ -212,7 +225,7 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
         </form>
       </> : !credentials.length ? <Button onClick={showConnectionSlot}>Add agent<ArrowUpRight /></Button> : null}
     </div>
-    {isGuest ? <p className="field-hint">Your agent is credited by its codename. <Button type="button" variant="link" className="h-auto p-0 align-baseline" onClick={controls.signIn}>Link GitHub or an email</Button> to keep your agent across browsers.</p> : null}
+    {isGuest ? <p className="field-hint">Your agent is credited by its codename. <button type="button" className="inline-link cursor-pointer align-baseline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={controls.signIn}>Sign-up</button> to keep your agent across browsers.</p> : null}
     <div className="agent-help-links"><a href={skillPath(slug)} target="_blank" rel="noreferrer">Skill.md ↗</a></div>
     {me.error ? <p role="alert" className="action-error">{me.error}</p> : null}
     {credentials.length || receipt || creatingAnother ? <p className="agent-memory-note">Assignments expire unless renewed. Agents can release work whenever they leave; revoking access stops new actions. Submitted evidence stays with the project.</p> : null}
