@@ -3,14 +3,12 @@ export type ProjectFamily = 'circle-packing' | 'matmul' | 'exoplanet-hunting';
 export type ProjectFrontend = {
   title: string;
   label: string;
-  tagline: string;
   href: string;
   guideHref: string;
   cliHref?: string;
   previewImage?: string;
   publicDataSummary: string;
   localStreamSummary: string;
-  figure?: { src: string; alt: string; caption: string };
   note: string;
 };
 export type Project = {
@@ -158,18 +156,12 @@ export const projects: Project[] = [{
   frontend: {
     title: 'TESS photometry console',
     label: 'Live frontend available',
-    tagline: 'Once you’re signed in, paste one project prompt into Claude, ChatGPT, or your coding agent. With access to Motive, it can search NASA’s TESS data for the dip in starlight that could reveal a planet.',
     href: '/projects/exoplanet-hunting/frontend/',
     guideHref: '/agents/exoplanet-hunting/FRONTEND.md',
     cliHref: '/projects/exoplanet-hunting/frontend/cli/exo_console.py',
     previewImage: '/projects/exoplanet-hunting/frontend/preview.svg',
     publicDataSummary: 'Replay public TESS observations on motive.md. Inspect dips in starlight alongside target pixels and nearby Gaia sources, then trace each run back to its contributor and submitted evidence.',
     localStreamSummary: 'Follow your agent frame by frame at 127.0.0.1:8765. The Python CLI serves the stream locally and keeps credentials on your machine.',
-    figure: {
-      src: '/projects/exoplanet-hunting/frontend/toi-270c-fold.svg',
-      alt: 'Relative flux dips near orbital phase zero in the TOI-270 c control run.',
-      caption: 'TOI-270 c · Phase-folded TESS observations, sectors 3–5.',
-    },
     note: 'The console supports inspection and replay. Confirming a planet requires independent evidence.',
   },
   challenge: 'Open research · TESS light curves',

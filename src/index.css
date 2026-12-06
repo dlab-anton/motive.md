@@ -734,17 +734,17 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-ra
 .project-frontend-observations p, .project-frontend-local p { margin: 0; max-width: 58ch; font-size: 13px; line-height: 1.75; color: var(--muted-foreground); }
 .project-frontend-observations .inline-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; font-size: 13px; }
 .project-frontend-observations .inline-link svg { width: 14px; height: 14px; }
-.project-frontend-observations figure { margin: 0; width: 100%; max-width: 360px; }
-.project-frontend-observations img { display: block; width: 100%; height: auto; }
-.project-frontend-observations figcaption, .project-frontend-note { color: var(--muted-foreground); font-size: 11px; line-height: 1.65; }
-.project-frontend-observations figcaption { margin-top: 6px; }
+.project-console-preview { display: block; width: min(248px, 80%); }
+.project-console-preview img { display: block; width: 100%; height: auto; }
+.project-frontend-note { color: var(--muted-foreground); font-size: 11px; line-height: 1.65; }
 .project-frontend-local { display: grid; gap: 4px 16px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
 .project-frontend-local h3 { font-size: 13px; font-weight: 550; line-height: 1.75; }
 .project-frontend-local .about-project-links { margin: 6px 0 0; font-size: 12px; }
 .project-frontend-local a { text-decoration: underline; text-underline-offset: 3px; }
 .project-frontend-note { margin: 14px 0 0; }
 @container (min-width: 550px) {
-  .project-frontend-observations:has(figure) { grid-template-columns: minmax(0, 1fr) minmax(220px, .85fr); }
+  .project-frontend-observations:has(.project-console-preview) { grid-template-columns: minmax(0, 1fr) 248px; }
+  .project-console-preview { width: 100%; }
   .project-frontend-local { grid-template-columns: auto minmax(0, 1fr); }
 }
 
@@ -752,15 +752,12 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-ra
 /* Home Page Full-Width Featured Project Hero */
 .featured-project-hero { display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, 1.15fr); gap:28px; align-items:center; margin:0 0 34px; padding:26px; border:1px solid color-mix(in oklch, var(--primary), var(--border) 68%); border-radius:14px; background:linear-gradient(135deg, color-mix(in oklch, var(--secondary), var(--card) 52%) 0%, var(--card) 65%); box-shadow:0 6px 24px rgb(0 0 0 / .035); overflow:hidden; }
 .featured-hero-copy { min-width:0; display:grid; gap:14px; }
-.featured-hero-copy h2 { margin:0; font-size:clamp(28px, 3.6vw, 42px); text-wrap:balance; font-weight:550; letter-spacing:-.8px; line-height:1.15; }
-.featured-hero-tagline { margin:0; font-size:13px; color:var(--muted-foreground); line-height:1.65; }
-.featured-hero-note { margin:0; font-size:12px; color:var(--muted-foreground); line-height:1.5; }
+.featured-hero-copy h2 { margin:0; font-size:clamp(21px, 2vw, 26px); text-wrap:balance; font-weight:550; letter-spacing:-.45px; line-height:1.25; }
+.featured-hero-compatibility { margin:0; font-size:13px; color:var(--muted-foreground); line-height:1.55; }
 .featured-hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:4px; }
 .featured-hero-media { position:relative; display:block; width:100%; border-radius:10px; overflow:hidden; border:1px solid color-mix(in oklch, var(--foreground), var(--border) 82%); background:#060a10; box-shadow:0 12px 30px rgb(0 0 0 / .16); transition:transform 180ms ease, border-color 180ms ease; }
 .featured-hero-media:hover { transform:translateY(-2px); border-color:var(--primary); }
 .featured-hero-media img { display:block; width:100%; height:auto; }
-.featured-hero-media-badge { position:absolute; right:10px; bottom:10px; display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px; background:rgba(6,10,16,.88); color:#f8fafc; border:1px solid rgba(56,189,248,.5); font-size:11px; font-weight:550; }
-.featured-hero-media-badge svg { width:13px; height:13px; }
 @media (max-width: 860px) {
   .featured-project-hero { grid-template-columns:1fr; padding:20px; gap:20px; }
 }

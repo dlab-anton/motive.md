@@ -11,7 +11,6 @@ describe('project catalog frontend metadata', () => {
     expect(exo?.frontend?.previewImage).toBe('/projects/exoplanet-hunting/frontend/preview.svg');
     expect(exo?.frontend?.publicDataSummary).toContain('motive.md');
     expect(exo?.frontend?.localStreamSummary).toContain('127.0.0.1:8765');
-    expect(exo?.frontend?.figure?.src).toBe('/projects/exoplanet-hunting/frontend/toi-270c-fold.svg');
   });
 
   it('distinguishes projects without a dedicated frontend', () => {
