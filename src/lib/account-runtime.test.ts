@@ -27,22 +27,36 @@ function localClient() {
   };
 }
 
-function supabaseClient(initialSession: Session | null = session) {
-  let current: Session | null = initialSession; let listener: ((event: string, session: Session | null) => void) | null = null;
+function supabaseClient(initialSession: Session | null = session, storage = { session: initialSession }) {
+  let listener: ((event: string, session: Session | null) => void) | null = null;
   const auth = {
     onAuthStateChange: vi.fn(callback => { listener = callback; return { data: { subscription: { unsubscribe() {} } } }; }),
-    getSession: vi.fn(async () => ({ data: { session: current }, error: null })),
+    getSession: vi.fn(async () => ({ data: { session: storage.session }, error: null as { message: string } | null })),
     signUp: vi.fn(async () => ({ data: { user: confirmedUser, session: null }, error: null })),
-    signInWithPassword: vi.fn(async () => ({ data: { user: confirmedUser, session }, error: null })),
+    signInWithPassword: vi.fn(async () => { storage.session = session; return { data: { user: confirmedUser, session }, error: null }; }),
     signInWithOAuth: vi.fn(async () => ({ data: { provider: 'github', url: 'https://project.supabase.co/auth/v1/authorize' }, error: null })),
     signInWithOtp: vi.fn(async () => ({ data: { user: null, session: null }, error: null })),
-    signInAnonymously: vi.fn(async () => { current = guestSession; return { data: { user: guestUser, session: guestSession }, error: null }; }),
+    signInAnonymously: vi.fn(async () => { storage.session = guestSession; return { data: { user: guestUser, session: guestSession }, error: null }; }),
     linkIdentity: vi.fn(async () => ({ data: { provider: 'github', url: 'https://project.supabase.co/auth/v1/authorize' }, error: null })),
     updateUser: vi.fn(async () => ({ data: { user: confirmedUser as typeof confirmedUser | typeof guestUser }, error: null })),
-    signOut: vi.fn(async () => ({ error: null })),
+    signOut: vi.fn(async ({ scope }: { scope: string }) => { if (scope === 'local') storage.session = null; return { error: null }; }),
   };
   return { client: { auth } as unknown as SupabaseClient, auth,
-    emit(next: Session | null) { current = next; listener?.('SIGNED_IN', next); } };
+    emit(next: Session | null) { storage.session = next; listener?.(next ? 'SIGNED_IN' : 'SIGNED_OUT', next); } };
+}
+
+function guestRuntime(supabase: ReturnType<typeof supabaseClient>, overrides: Partial<ConstructorParameters<typeof BrowserAccountRuntime>[0]> = {}) {
+  return new BrowserAccountRuntime({ loadConfig: async () => ({ provider: 'supabase',
+    supabaseUrl: 'https://project.supabase.co', supabasePublishableKey: 'sb_publishable_abcdefghijklmnop' }),
+    localClient: localClient(), createSupabase: () => supabase.client,
+    fetch: vi.fn(async () => Response.json({ external: { github: true, anonymous_users: true } })) as unknown as typeof fetch,
+    browserOrigin: () => 'https://motive.example', browserUrl: () => new URL('https://motive.example/'), ...overrides });
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(complete => { resolve = complete; });
+  return { promise, resolve };
 }
 
 describe('browser account runtime', () => {
@@ -203,19 +217,15 @@ describe('browser account runtime', () => {
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
-  it('discovers anonymous sign-in, starts a guest session, and links GitHub or email in place', async () => {
+  it('starts a guest session automatically and links GitHub or email in place', async () => {
     const supabase = supabaseClient(null);
     supabase.auth.updateUser.mockResolvedValueOnce({ data: { user: { ...guestUser, email: 'guest@example.test', email_confirmed_at: undefined } }, error: null });
-    const fetcher = vi.fn(async () => Response.json({ external: { github: true, anonymous_users: true } })) as unknown as typeof fetch;
-    const runtime = new BrowserAccountRuntime({ loadConfig: async () => ({ provider: 'supabase',
-      supabaseUrl: 'https://project.supabase.co', supabasePublishableKey: 'sb_publishable_abcdefghijklmnop' }),
-      localClient: localClient(), createSupabase: () => supabase.client, fetch: fetcher,
-      browserOrigin: () => 'https://motive.example' });
+    const runtime = guestRuntime(supabase);
     await runtime.initialize();
-    await vi.waitFor(() => expect(runtime.getSnapshot().anonymousEnabled).toBe(true));
-    expect(runtime.getSnapshot().data).toBeNull();
+    await vi.waitFor(() => expect(runtime.getSnapshot().data?.user.id).toBe(guestUser.id));
 
     const guest = await runtime.signInAnonymous();
+    expect(supabase.auth.signInAnonymously).toHaveBeenCalledOnce();
     expect(guest).toMatchObject({ error: null, data: { user: { id: guestUser.id, name: 'Guest', email: '', emailVerified: false, isAnonymous: true } } });
     expect(runtime.getSnapshot().data?.user).toMatchObject({ id: guestUser.id, isAnonymous: true, emailVerified: false });
     expect((await runtime.accountAuthorization()).accessToken).toBe('guest-access-token');
@@ -238,6 +248,133 @@ describe('browser account runtime', () => {
 
     const deletion = await runtime.deleteUser({ password: 'any-password' });
     expect(deletion.error?.message).toContain('Guest sessions do not have a password');
+  });
+
+  it('does not wait for guest creation when browsing and shares an in-flight request with explicit guest sign-in', async () => {
+    const supabase = supabaseClient(null);
+    const guest = deferred<Awaited<ReturnType<typeof supabase.auth.signInAnonymously>>>();
+    supabase.auth.signInAnonymously.mockReturnValueOnce(guest.promise);
+    const runtime = guestRuntime(supabase);
+    await Promise.all([runtime.initialize(), runtime.initialize()]);
+    await vi.waitFor(() => expect(supabase.auth.signInAnonymously).toHaveBeenCalledOnce());
+    expect(runtime.getSnapshot()).toMatchObject({ isPending: false, data: null, error: null });
+
+    const explicit = [runtime.signInAnonymous(), runtime.signInAnonymous()];
+    guest.resolve({ data: { user: guestUser, session: guestSession }, error: null });
+    for (const result of await Promise.all(explicit)) expect(result.data?.user.id).toBe(guestUser.id);
+    expect(supabase.auth.signInAnonymously).toHaveBeenCalledOnce();
+  });
+
+  it.each([session, guestSession])('keeps the restored session %s', async savedSession => {
+    const supabase = supabaseClient(savedSession);
+    const runtime = guestRuntime(supabase);
+    await runtime.initialize();
+    await vi.waitFor(() => expect(runtime.getSnapshot().anonymousEnabled).toBe(true));
+    expect(runtime.getSnapshot().data?.user.id).toBe(savedSession.user.id);
+    expect(supabase.auth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it.each(['/connect/motive?request_id=sample', '/?code=oauth-code', '/?token_hash=confirm',
+    '/#access_token=callback-token', '/#error=access_denied'])('skips automatic guest creation at %s', async path => {
+    const supabase = supabaseClient(null);
+    const runtime = guestRuntime(supabase, { browserUrl: () => new URL(path, 'https://motive.example') });
+    await runtime.initialize();
+    await vi.waitFor(() => expect(runtime.getSnapshot().anonymousEnabled).toBe(true));
+    expect(runtime.getSnapshot().data).toBeNull();
+    expect(supabase.auth.getSession).toHaveBeenCalledOnce();
+    expect(supabase.auth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('creates no guest if either stored-session lookup fails', async () => {
+    const first = supabaseClient(null);
+    first.auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: { message: 'Session lookup failed' } });
+    const firstRuntime = guestRuntime(first);
+    await firstRuntime.initialize();
+    expect(firstRuntime.getSnapshot()).toMatchObject({ isPending: false, data: null });
+    expect(first.auth.signInAnonymously).not.toHaveBeenCalled();
+
+    const second = supabaseClient(null);
+    second.auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null })
+      .mockResolvedValueOnce({ data: { session: null }, error: { message: 'Session lookup failed' } });
+    const secondRuntime = guestRuntime(second);
+    await secondRuntime.initialize();
+    await vi.waitFor(() => expect(second.auth.getSession).toHaveBeenCalledTimes(2));
+    expect(secondRuntime.getSnapshot()).toMatchObject({ isPending: false, data: null, error: null });
+    expect(second.auth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('leaves browsing available and allows manual guest sign-in after a failed background attempt', async () => {
+    const supabase = supabaseClient(null);
+    supabase.auth.signInAnonymously.mockRejectedValueOnce(new Error('Network unavailable'));
+    const runtime = guestRuntime(supabase);
+    await runtime.initialize();
+    await vi.waitFor(() => expect(supabase.auth.signInAnonymously).toHaveBeenCalledOnce());
+    expect(runtime.getSnapshot()).toMatchObject({ isPending: false, data: null, error: null });
+    await expect(runtime.signInAnonymous()).resolves.toMatchObject({ data: { user: { id: guestUser.id } }, error: null });
+    expect(supabase.auth.signInAnonymously).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets an explicit member sign-in replace an already issued guest sign-in', async () => {
+    const supabase = supabaseClient(null);
+    const guest = deferred<Awaited<ReturnType<typeof supabase.auth.signInAnonymously>>>();
+    supabase.auth.signInAnonymously.mockReturnValueOnce(guest.promise);
+    const runtime = guestRuntime(supabase);
+    await runtime.initialize();
+    await vi.waitFor(() => expect(supabase.auth.signInAnonymously).toHaveBeenCalledOnce());
+    const signIn = runtime.signInEmail({ email: confirmedUser.email, password: 'password' });
+    await Promise.resolve();
+    expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
+    guest.resolve({ data: { user: guestUser, session: guestSession }, error: null });
+    await signIn;
+    expect(runtime.getSnapshot().data?.user.id).toBe(confirmedUser.id);
+    expect((await runtime.accountAuthorization()).accessToken).toBe('session-access-token');
+  });
+
+  it('respects a sign-out during guest startup and across reloads while allowing explicit guest sign-in', async () => {
+    const browserState = new Map<string, string>();
+    const guestStorage = () => ({ getItem: (key: string) => browserState.get(key) ?? null,
+      setItem: (key: string, value: string) => { browserState.set(key, value); } });
+    const supabase = supabaseClient(null);
+    const guest = deferred<Awaited<ReturnType<typeof supabase.auth.signInAnonymously>>>();
+    supabase.auth.signInAnonymously.mockReturnValueOnce(guest.promise);
+    const runtime = guestRuntime(supabase, { guestStorage });
+    await runtime.initialize();
+    await vi.waitFor(() => expect(supabase.auth.signInAnonymously).toHaveBeenCalledOnce());
+    const signOut = runtime.signOut();
+    supabase.emit(guestSession);
+    guest.resolve({ data: { user: guestUser, session: guestSession }, error: null });
+    await signOut;
+    await runtime.refreshSession();
+    expect(runtime.getSnapshot().data).toBeNull();
+    await expect(runtime.accountAuthorization()).rejects.toThrow('Sign in');
+
+    const reload = supabaseClient(null);
+    const reloadedRuntime = guestRuntime(reload, { guestStorage });
+    await reloadedRuntime.initialize();
+    await vi.waitFor(() => expect(reload.auth.getSession).toHaveBeenCalledTimes(2));
+    expect(reload.auth.signInAnonymously).not.toHaveBeenCalled();
+    expect(reloadedRuntime.getSnapshot().data).toBeNull();
+    await expect(reloadedRuntime.signInAnonymous()).resolves.toMatchObject({ data: { user: { id: guestUser.id } } });
+  });
+
+  it('shares a guest between tabs when the browser provides a lock and shared auth storage', async () => {
+    const storage = { session: null as Session | null };
+    const first = supabaseClient(null, storage);
+    const second = supabaseClient(null, storage);
+    let unlocked = Promise.resolve();
+    function withSessionLock<T>(operation: () => Promise<T>): Promise<T> {
+      const result = unlocked.then(operation);
+      unlocked = result.then(() => {}, () => {});
+      return result;
+    }
+    const firstRuntime = guestRuntime(first, { withSessionLock });
+    const secondRuntime = guestRuntime(second, { withSessionLock });
+    await Promise.all([firstRuntime.initialize(), secondRuntime.initialize()]);
+    await vi.waitFor(() => {
+      expect(firstRuntime.getSnapshot().data?.user.id).toBe(guestUser.id);
+      expect(secondRuntime.getSnapshot().data?.user.id).toBe(guestUser.id);
+    });
+    expect(first.auth.signInAnonymously.mock.calls.length + second.auth.signInAnonymously.mock.calls.length).toBe(1);
   });
 
   it('refuses anonymous sign-in when disabled on Supabase or using local auth', async () => {

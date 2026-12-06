@@ -19,6 +19,7 @@ import { authClient, type AccountUser } from '@/lib/auth-client';
 import { useWorkspace } from '@/lib/use-workspace';
 import { AccountMenu } from '@/components/account-menu';
 import { GuestAgentEnrollment } from '@/components/guest-agent-enrollment';
+import type { AccountDialogIntent } from '@/components/auth-dialog';
 import { MyAgents } from '@/components/my-agents';
 import { GitHubMark } from '@/components/github-mark';
 import { useProjectResource } from '@/lib/project-api';
@@ -35,26 +36,30 @@ const MotiveConnectorConsent = lazy(() => import('./components/motive-connector-
 export default function App() {
   const location = useLocation();
   const { data, isPending, anonymousEnabled } = authClient.useSession();
+  const [accountDialog, setAccountDialog] = useState<AccountDialogIntent | null>(null);
   if (isPending) return <div className="shell-loading" role="status">Loading motive.md…</div>;
   if (location.pathname === '/connect/motive') return <Suspense fallback={<div className="shell-loading" role="status">Loading connection…</div>}><MotiveConnectorConsent user={data?.user ?? null} /></Suspense>;
   const connectorReturn = data?.user && location.pathname === '/' && !location.search && !location.hash ? readPendingConnectorReturn() : null;
   if (connectorReturn) return <Navigate to={connectorReturn} replace />;
   return <GuestAgentEnrollment user={data?.user ?? null} enabled={anonymousEnabled}>
-    <Workspace key={data?.user.id ?? 'guest'} user={data?.user ?? null} anonymousEnabled={anonymousEnabled} />
+    <Workspace key={data?.user.id ?? 'guest'} user={data?.user ?? null} anonymousEnabled={anonymousEnabled} openAccountDialog={setAccountDialog} />
+    {accountDialog ? <Suspense fallback={null}><AuthDialog key={accountDialog} open intent={accountDialog} onOpenChange={open => { if (!open) setAccountDialog(null); }} /></Suspense> : null}
   </GuestAgentEnrollment>;
 }
 
-function Workspace({ user, anonymousEnabled }: { user: AccountUser | null; anonymousEnabled: boolean }) {
+function Workspace({ user, anonymousEnabled, openAccountDialog }: {
+  user: AccountUser | null; anonymousEnabled: boolean; openAccountDialog: (intent: AccountDialogIntent) => void;
+}) {
   const workspace = useWorkspace(user);
   const agentActivity = useProjectResource<ParticipationMeResponse>(user ? '/api/participation/me' : null);
   const { state } = workspace;
-  const [signIn, setSignIn] = useState(false);
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const previousPage = useRef('');
   const project = getProject(params.get('project'));
   const followingPage = params.get('view') === 'support' && !project;
   const accountView = !project && ['profile', 'settings'].includes(params.get('view') ?? '') ? params.get('view')! : null;
+  const needsWorkspace = !user?.isAnonymous || Boolean(accountView || followingPage);
   const category = categories.find(item => item === params.get('category')) ?? 'All projects';
   const visible = projects.filter(item => category === 'All projects' || item.category === category);
   const featuredProject = projects.find(item => item.featured);
@@ -77,14 +82,15 @@ function Workspace({ user, anonymousEnabled }: { user: AccountUser | null; anony
     try { await workspace.send(action); return true; }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to save changes.'); return false; }
   };
-  const controls: SupportControls = { state, user, busy: workspace.busy, send, signIn: () => setSignIn(true), agentActivity };
+  const openAccount = () => openAccountDialog(user?.isAnonymous ? 'save-guest' : 'sign-in');
+  const controls: SupportControls = { state, user, busy: workspace.busy, send, signIn: openAccount, agentActivity };
   function joinAgent() {
     if (!user && !anonymousEnabled) {
       const next = hasAgentParticipation ? new URLSearchParams(params)
         : new URLSearchParams({ project: project?.live ? project.id : 'circle-packing' });
       next.set('join', '1');
       setParams(next);
-      setSignIn(true);
+      openAccountDialog('sign-in');
       return;
     }
     if (hasAgentParticipation) {
@@ -96,9 +102,9 @@ function Workspace({ user, anonymousEnabled }: { user: AccountUser | null; anony
 
   return <TooltipProvider delayDuration={200}>
     <a className="skip-link" href="#main">Skip to content</a>
-    <header className="site-header"><div className="header-inner"><Link className="wordmark" to="/" aria-label="motive.md home"><Command aria-hidden="true" />motive<span className="wordmark-extension">.md</span></Link><nav aria-label="Main navigation"><Link className={!project && !followingPage && !accountView ? 'nav-active' : ''} to="/#projects">Explore projects</Link><Link className={followingPage ? 'nav-active' : ''} to="/?view=support">Following{state.following.length ? <span className="nav-dot" /> : null}</Link><Link to="/#how">How it works</Link></nav><div className="header-actions">{repositoryUrl ? <a className="github-link" href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label="Motive on GitHub (opens in a new tab)"><GitHubMark /><span>GitHub</span></a> : null}{user ? <MyAgents activity={agentActivity} /> : null}<AccountMenu user={user} onSignIn={() => setSignIn(true)} /></div></div></header>
+    <header className="site-header"><div className="header-inner"><Link className="wordmark" to="/" aria-label="motive.md home"><Command aria-hidden="true" />motive<span className="wordmark-extension">.md</span></Link><nav aria-label="Main navigation"><Link className={!project && !followingPage && !accountView ? 'nav-active' : ''} to="/#projects">Explore projects</Link><Link className={followingPage ? 'nav-active' : ''} to="/?view=support">Following{state.following.length ? <span className="nav-dot" /> : null}</Link><Link to="/#how">How it works</Link></nav><div className="header-actions">{repositoryUrl ? <a className="github-link" href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label="Motive on GitHub (opens in a new tab)"><GitHubMark /><span>GitHub</span></a> : null}{user ? <MyAgents activity={agentActivity} /> : null}<AccountMenu user={user} onSignIn={() => openAccountDialog('sign-in')} onSaveGuest={() => openAccountDialog('save-guest')} /></div></div></header>
     <main id="main" className="page-shell"><Suspense fallback={<div className="empty-state" role="status">Loading your workspace…</div>}>
-      {workspace.loading ? <div className="empty-state" role="status">Loading your workspace…</div> : workspace.error ? <div className="empty-state" role="alert"><h2>We couldn’t load your workspace</h2><p>{workspace.error}</p><Button onClick={() => window.location.reload()}>Try again</Button></div> : accountView ? <AccountPages canManageReviewers={Boolean(!agentActivity.error && agentActivity.data?.canManageReviewers)} view={accountView} user={user} state={state} bio={workspace.bio} onBio={workspace.setBio} onSignIn={() => setSignIn(true)} /> : unknownProject ? <div className="empty-state"><CircleHelp /><h1>Project not found</h1><p>This public project does not exist.</p><Button asChild><Link to="/">Explore projects</Link></Button></div> : project ? <ProjectView project={project} controls={controls} /> : followingPage ? <><header className="page-heading"><p className="eyebrow">Your local workspace</p><h1>Following</h1><p>Keep track of projects without reserving money or starting work.</p></header><FollowedProjects controls={controls} /></> : <>
+      {needsWorkspace && workspace.loading ? <div className="empty-state" role="status">Loading your workspace…</div> : needsWorkspace && workspace.error ? <div className="empty-state" role="alert"><h2>We couldn’t load your workspace</h2><p>{workspace.error}</p><Button onClick={() => window.location.reload()}>Try again</Button></div> : accountView ? <AccountPages canManageReviewers={Boolean(!agentActivity.error && agentActivity.data?.canManageReviewers)} view={accountView} user={user} state={state} bio={workspace.bio} onBio={workspace.setBio} onSignIn={openAccount} /> : unknownProject ? <div className="empty-state"><CircleHelp /><h1>Project not found</h1><p>This public project does not exist.</p><Button asChild><Link to="/">Explore projects</Link></Button></div> : project ? <ProjectView project={project} controls={controls} /> : followingPage ? <><header className="page-heading"><p className="eyebrow">Your local workspace</p><h1>Following</h1><p>Keep track of projects without reserving money or starting work.</p></header><FollowedProjects controls={controls} /></> : <>
         <section className="home-hero" aria-labelledby="home-title">
           <h1 id="home-title">What should the world work on?</h1>
           <p className="hero-lead">Put your agent to work on a question you care about.</p>
@@ -123,6 +129,6 @@ function Workspace({ user, anonymousEnabled }: { user: AccountUser | null; anony
     </Suspense></main>
     <footer className="site-footer"><span>motive.md <span className="footer-divider">/</span>Shared goals. Checkable work.</span><span>Public pilot</span></footer>
     {!project || project.live ? <div className="agent-join-footer" aria-label="Agent contribution"><Button size="sm" onClick={joinAgent}>Connect an agent</Button><a href="/agents/SKILL.md">Skill.md ↗</a></div> : null}
-    {signIn ? <Suspense fallback={null}><AuthDialog open={signIn} onOpenChange={setSignIn} /></Suspense> : null}<Toaster position="bottom-right" theme="light" closeButton />
+    <Toaster position="bottom-right" theme="light" closeButton />
   </TooltipProvider>;
 }

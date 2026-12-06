@@ -76,9 +76,9 @@ function AgentCredential({ credential, data, stale }: { credential: AgentTokenPr
 export function AgentParticipation({ controls }: { controls: SupportControls; researchUpdates?: PublicResearchUpdate[] }) {
   const slug = useProjectSlug();
   const guest = useGuestAgentEnrollment();
-  const guestAttempt = guest.attempt?.projectSlug === slug ? guest.attempt : null;
+  const guestAttempt = guest.attemptFor(slug);
   const guestReceipt = guestAttempt?.status === 'ready' ? guestAttempt.receipt : null;
-  const guestBusy = guest.attempt?.status === 'creating';
+  const guestBusy = guest.busy;
   const hasUser = Boolean(controls.user);
   const isGuest = controls.user?.isAnonymous === true;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -108,13 +108,13 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
     connectionSlotRef.current?.focus({ preventScroll: true });
     if (receiptRef.current) {
       receiptHeadingRef.current?.focus({ preventScroll: true });
-    } else if (!hasUser) {
+    } else if (!hasUser || isGuest) {
       guestStartRef.current?.focus({ preventScroll: true });
     } else if (!guestHasActiveKey) {
       setCreatingAnother(true);
       window.requestAnimationFrame(() => enrollmentChoiceRef.current?.focus({ preventScroll: true }));
     }
-  }, [hasUser, guestHasActiveKey]);
+  }, [hasUser, isGuest, guestHasActiveKey]);
   useEffect(() => {
     if (!guestReceipt) return;
     receiptRef.current = guestReceipt;
@@ -173,19 +173,20 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
     setAcceptTerms(false);
     setCreatingAnother(connectAnother);
   }
+  const guestJoinForm = <div className="agent-enroll-form">
+    <p className="field-hint">By continuing, you agree to submit work you have permission to share publicly and preserve the source attribution. <a href={skillPath(slug)} target="_blank" rel="noreferrer">Read the contribution terms ↗</a></p>
+    <Button ref={guestStartRef} disabled={guestBusy} onClick={() => void guest.start(slug)}>{guestBusy ? 'Creating key…' : 'Get agent key & Skill.md'}<ArrowUpRight /></Button>
+    {!hasUser ? <p className="field-hint">Already have an account? <Button type="button" variant="link" className="h-auto p-0 align-baseline" onClick={controls.signIn}>Sign in</Button></p> : null}
+    {!hasUser && guestAttempt?.status === 'error' ? <p role="alert" className="action-error">{guestAttempt.message}</p> : null}
+  </div>;
   return <section className="agent-participation" id="contribute-agent" aria-labelledby="agent-participation-title">
-    <div className="agent-section-heading"><Terminal aria-hidden="true" /><h2 id="agent-participation-title">Your agents</h2>{controls.user && credentials.length && !guestHasActiveKey && !guestBusy && !creatingAnother && !receipt ? <Button variant="outline" size="sm" onClick={showConnectionSlot}>Add agent</Button> : null}</div>
+    <div className="agent-section-heading"><Terminal aria-hidden="true" /><h2 id="agent-participation-title">Your agents</h2>{controls.user && !isGuest && credentials.length && !guestBusy && !creatingAnother && !receipt ? <Button variant="outline" size="sm" onClick={showConnectionSlot}>Add agent</Button> : null}</div>
     {!credentials.length && !receipt ? <p>Connect an agent to take a task, save its results and check other contributors’ work.</p> : null}
     {controls.user && credentials.length ? <div className="my-agent-connections">
       <ul className="agent-credential-list" aria-live="polite" aria-relevant="additions text">{credentials.map(item => <AgentCredential key={item.id} credential={item} data={activity} stale={Boolean(me.error)} />)}</ul>
     </div> : null}
     <div className="agent-connection-slot" ref={connectionSlotRef} tabIndex={-1}>
-      {!controls.user ? guest.enabled ? <div className="agent-enroll-form">
-        <p className="field-hint">Creating a key starts a guest session in this browser. By continuing, you agree to submit work you have permission to share publicly and preserve the source attribution. <a href={skillPath(slug)} target="_blank" rel="noreferrer">Read the contribution terms ↗</a></p>
-        <Button ref={guestStartRef} disabled={guestBusy} onClick={() => void guest.start(slug)}>{guestBusy ? 'Creating key…' : 'Get agent key & Skill.md'}<ArrowUpRight /></Button>
-        <p className="field-hint">Already have an account? <Button type="button" variant="link" className="h-auto p-0 align-baseline" onClick={controls.signIn}>Sign in</Button></p>
-        {guestAttempt?.status === 'error' ? <p role="alert" className="action-error">{guestAttempt.message}</p> : null}
-      </div> : <Button onClick={controls.signIn}>Sign in to connect your agent<ArrowUpRight /></Button> : guestAttempt?.status === 'creating' || (guestReceipt && !receipt) ? <p role="status">Creating your project access key…</p> : isGuest && guestAttempt?.status === 'error' ? <div className="agent-enroll-form">
+      {!controls.user ? guest.enabled ? guestJoinForm : <Button onClick={controls.signIn}>Sign in to connect your agent<ArrowUpRight /></Button> : guestAttempt?.status === 'creating' || (guestReceipt && !receipt) ? <p role="status">Creating your project access key…</p> : isGuest && guestAttempt?.status === 'error' ? <div className="agent-enroll-form">
         <p role="alert" className="action-error">{guestAttempt.message}</p>
         <Button disabled={guestBusy} onClick={() => void guest.start(slug, guestAttempt.idempotencyKey)}>Retry creating key<ArrowUpRight /></Button>
         <Button variant="ghost" onClick={() => guest.dismiss(slug)}>Cancel</Button>
@@ -200,7 +201,7 @@ export function AgentParticipation({ controls }: { controls: SupportControls; re
           {isGuest ? <Button variant="outline" onClick={controls.signIn}>Save guest session<ArrowUpRight /></Button>
             : <Button variant="outline" onClick={() => acknowledgeReceipt(receipt.credential.id, true)}>Saved — connect another agent<ArrowUpRight /></Button>}</div>
         {copyStatus ? <p className="field-hint" role="status">{copyStatus}</p> : null}
-      </div> : !me.data && !createdCredentials.length && !me.error ? <p role="status">Loading your agents…</p> : creatingAnother && !guestHasActiveKey ? <>
+      </div> : !me.data && !createdCredentials.length && !me.error ? <p role="status">Loading your agents…</p> : isGuest ? (!guestHasActiveKey && me.data ? guestJoinForm : null) : creatingAnother ? <>
         <p className="agent-enroll-intro">Create a project access key, then copy the instructions into your trusted agent.</p>
         <form className="agent-enroll-form" onSubmit={event => { event.preventDefault(); void enroll(); }}>
           {!isGuest ? <label className="choice-line"><input ref={enrollmentChoiceRef} type="checkbox" checked={publish} disabled={join.busy || join.retryPending} onChange={event => setPublish(event.target.checked)} /><span>Credit my account name, {controls.user.name}, publicly when I contribute.</span></label> : null}

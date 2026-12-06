@@ -8,12 +8,16 @@ import { Label } from './ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 
 
-export function AuthDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export type AccountDialogIntent = 'sign-in' | 'save-guest';
+
+export function AuthDialog({ open, onOpenChange, intent = 'sign-in' }: {
+  open: boolean; onOpenChange: (open: boolean) => void; intent?: AccountDialogIntent;
+}) {
   const account = useAccountProvider();
   const isGuest = account.data?.user.isAnonymous === true;
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const [mode, setMode] = useState<'signin' | 'signup' | 'email-link'>('signin');
-  const [switchAccount, setSwitchAccount] = useState(false);
+  const [switchAccount, setSwitchAccount] = useState(intent === 'sign-in');
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [socialBusy, setSocialBusy] = useState(false); const [guestBusy, setGuestBusy] = useState(false);
@@ -21,7 +25,7 @@ export function AuthDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   const signup = !upgradingGuest && mode === 'signup';
   const emailLink = !upgradingGuest && mode === 'email-link';
   const anyBusy = busy || socialBusy || guestBusy;
-  return <Dialog open={open} onOpenChange={value => { if (!anyBusy) { onOpenChange(value); setError(''); setPassword(''); setVisible(false); if (!value) { setConfirmationEmail(''); setSwitchAccount(false); } } }}><DialogContent className="auth-dialog"><DialogHeader><p className="eyebrow">motive.md</p><DialogTitle>{confirmationEmail ? 'Check your email.' : upgradingGuest ? 'Save your guest session.' : signup ? 'Become part of the work.' : 'Welcome back.'}</DialogTitle><DialogDescription>{confirmationEmail ? (upgradingGuest ? 'Confirm your email address to link it to this guest session.' : emailLink ? 'Open the sign-in link to access your account.' : 'Confirm your email address to finish joining Motive.') : upgradingGuest ? 'Link GitHub or an email to keep your agent keys and claim 10 welcome Motive credits.' : signup ? 'Create an account to keep your contributions and profile together.' : 'Sign in to the goals you’re helping move forward.'}</DialogDescription></DialogHeader>{confirmationEmail ? <div className="account-form" role="status"><p>Look for a {emailLink ? 'sign-in' : 'confirmation'} link at <strong>{confirmationEmail}</strong>. Open it to continue{upgradingGuest ? ' with your saved session.' : emailLink ? '.' : ', or return here to sign in after confirming.'}</p>{!emailLink ? <p className="field-hint">Your 10 welcome Motive credits will be available after you confirm{upgradingGuest ? ' your email.' : ' and sign in.'}</p> : null}<Button size="lg" onClick={() => { setConfirmationEmail(''); if (upgradingGuest || emailLink) onOpenChange(false); else setMode('signin'); }}>{upgradingGuest || emailLink ? 'Done' : 'Back to sign in'}<ArrowRight /></Button></div> : <form className="account-form" onSubmit={async event => {
+  return <Dialog open={open} onOpenChange={value => { if (!anyBusy) { onOpenChange(value); setError(''); setPassword(''); setVisible(false); if (!value) { setConfirmationEmail(''); setSwitchAccount(intent === 'sign-in'); } } }}><DialogContent className="auth-dialog"><DialogHeader><p className="eyebrow">motive.md</p><DialogTitle>{confirmationEmail ? 'Check your email.' : upgradingGuest ? 'Save your guest session.' : signup ? 'Become part of the work.' : 'Welcome back.'}</DialogTitle><DialogDescription>{confirmationEmail ? (upgradingGuest ? 'Confirm your email address to link it to this guest session.' : emailLink ? 'Open the sign-in link to access your account.' : 'Confirm your email address to finish joining Motive.') : upgradingGuest ? 'Link GitHub or an email to keep your agent keys and claim 10 welcome Motive credits.' : signup ? 'Create an account to keep your contributions and profile together.' : 'Sign in to the goals you’re helping move forward.'}</DialogDescription></DialogHeader>{confirmationEmail ? <div className="account-form" role="status"><p>Look for a {emailLink ? 'sign-in' : 'confirmation'} link at <strong>{confirmationEmail}</strong>. Open it to continue{upgradingGuest ? ' with your saved session.' : emailLink ? '.' : ', or return here to sign in after confirming.'}</p>{!emailLink ? <p className="field-hint">Your 10 welcome Motive credits will be available after you confirm{upgradingGuest ? ' your email.' : ' and sign in.'}</p> : null}<Button size="lg" onClick={() => { setConfirmationEmail(''); if (upgradingGuest || emailLink) onOpenChange(false); else setMode('signin'); }}>{upgradingGuest || emailLink ? 'Done' : 'Back to sign in'}<ArrowRight /></Button></div> : <form className="account-form" onSubmit={async event => {
     event.preventDefault(); if (anyBusy || account.isPending || !account.provider || account.error) return; setBusy(true); setError('');
     try {
       const result = upgradingGuest

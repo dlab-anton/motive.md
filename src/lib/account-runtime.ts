@@ -41,7 +41,19 @@ type RuntimeDependencies = {
   createSupabase: (url: string, key: string) => SupabaseClient;
   fetch: typeof globalThis.fetch;
   browserOrigin: () => string;
+  browserUrl?: () => URL;
+  guestStorage?: () => Pick<Storage, 'getItem' | 'setItem'>;
+  withSessionLock?: <T>(operation: () => Promise<T>) => Promise<T>;
 };
+
+type GuestSignInResult = AccountActionResult<{ user: AccountUser }>;
+type GuestAttempt = { automatic: boolean };
+
+const GUEST_BOOTSTRAP_STORAGE = 'motive:guest-bootstrap-complete';
+const guestUnavailable = (): GuestSignInResult => ({ data: null,
+  error: { message: 'Guest access is unavailable. Sign in with an account instead.' } });
+const guestNotStarted = (): GuestSignInResult => ({ data: null,
+  error: { message: 'Guest session could not be started. Please try again.' } });
 
 const unavailable = (): AccountActionResult => ({ data: null, error: { message: 'The account service is unavailable. Please try again.' } });
 const actionError = (error: unknown): AccountAuthError | null => {
@@ -49,6 +61,13 @@ const actionError = (error: unknown): AccountAuthError | null => {
   return { message: typeof (error as { message?: unknown }).message === 'string'
     ? (error as { message: string }).message : 'The account request could not be completed.' };
 };
+
+function isAccountReturn(url: URL): boolean {
+  if (url.pathname === '/connect/motive' || url.pathname === '/connect/motive/') return true;
+  const hash = new URLSearchParams(url.hash.slice(1));
+  return ['code', 'access_token', 'refresh_token', 'token_hash', 'error', 'error_code', 'error_description']
+    .some(key => url.searchParams.has(key) || hash.has(key));
+}
 
 function localUser(value: unknown): AccountUser | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -115,6 +134,8 @@ export class BrowserAccountRuntime {
   private initialization: Promise<void> | null = null;
   private refresh: Promise<void> | null = null;
   private sessionGeneration = 0;
+  private autoGuestBlocked = false;
+  private guestSignIn: { attempt: GuestAttempt; pending: Promise<GuestSignInResult> } | null = null;
   private config: AccountRuntimeConfig | null = null;
   private supabase: SupabaseClient | null = null;
 
@@ -134,7 +155,10 @@ export class BrowserAccountRuntime {
   async initialize(): Promise<void> {
     if (this.initialization) return this.initialization;
     this.initialization = (async () => {
+      const initialGeneration = this.sessionGeneration;
       try {
+        const entryUrl = this.dependencies.browserUrl?.();
+        if (entryUrl && isAccountReturn(entryUrl)) this.autoGuestBlocked = true;
         this.config = await this.dependencies.loadConfig();
         if (this.config.provider === 'local-better-auth') {
           const generation = this.sessionGeneration;
@@ -155,8 +179,10 @@ export class BrowserAccountRuntime {
         if (generation === this.sessionGeneration) this.publishSupabaseSession(result.data.session);
         void this.discoverOAuthProviders(this.config);
       } catch {
-        this.publish({ provider: this.config?.provider ?? null, data: null, isPending: false,
-          error: new Error('The account service is unavailable. Please try again.') });
+        if (initialGeneration === this.sessionGeneration) {
+          this.publish({ provider: this.config?.provider ?? null, data: null, isPending: false,
+            error: new Error('The account service is unavailable. Please try again.') });
+        }
       }
     })();
     return this.initialization;
@@ -172,6 +198,7 @@ export class BrowserAccountRuntime {
   }
 
   private publishSupabaseSession(session: Session | null): void {
+    if (session) this.rememberGuestBootstrap();
     const user = userFromSupabase(session?.user);
     this.publish({ provider: 'supabase', data: user ? { user } : null, isPending: false, error: null });
   }
@@ -195,6 +222,9 @@ export class BrowserAccountRuntime {
       const anonymousEnabled = externalRecord?.anonymous_users === true;
       if (this.config === config && this.snapshot.provider === 'supabase') {
         this.publish({ ...this.snapshot, oauthProviders: providers, anonymousEnabled });
+        if (anonymousEnabled && !this.autoGuestBlocked && !this.snapshot.data && !this.snapshot.error) {
+          void this.startGuestSignIn(true);
+        }
       }
     } catch { /* Availability discovery does not affect email authentication. */ }
     finally { clearTimeout(timer); }
@@ -203,6 +233,59 @@ export class BrowserAccountRuntime {
   private async ready(): Promise<boolean> {
     await this.initialize();
     return Boolean(this.config && !this.snapshot.error);
+  }
+
+  private canAutoStartGuest(): boolean {
+    if (this.autoGuestBlocked || this.snapshot.error || this.snapshot.data) return false;
+    try { return this.dependencies.guestStorage?.().getItem(GUEST_BOOTSTRAP_STORAGE) !== '1'; }
+    catch { return true; }
+  }
+
+  private rememberGuestBootstrap(): void {
+    this.autoGuestBlocked = true;
+    try { this.dependencies.guestStorage?.().setItem(GUEST_BOOTSTRAP_STORAGE, '1'); }
+    catch { /* Keep the preference in memory when browser storage is unavailable. */ }
+  }
+
+  private withSessionLock<T>(operation: () => Promise<T>): Promise<T> {
+    return this.dependencies.withSessionLock ? this.dependencies.withSessionLock(operation) : operation();
+  }
+
+  private async changeSupabaseSession<T>(operation: () => Promise<T>): Promise<T> {
+    // The SDK writes sessions itself. Let an issued guest request finish before a manual change.
+    await this.guestSignIn?.pending;
+    return this.withSessionLock(operation);
+  }
+
+  private startGuestSignIn(automatic: boolean): Promise<GuestSignInResult> {
+    if (this.guestSignIn) {
+      if (!automatic) this.guestSignIn.attempt.automatic = false;
+      return this.guestSignIn.pending;
+    }
+    const attempt = { automatic };
+    const pending = Promise.resolve().then(() => this.withSessionLock(async () => {
+      if (attempt.automatic && this.autoGuestBlocked) return guestUnavailable();
+      const generation = this.sessionGeneration;
+      const existing = await this.bounded(this.supabase!.auth.getSession());
+      if (existing.error) return { data: null, error: actionError(existing.error) };
+      if (existing.data.session || generation !== this.sessionGeneration && this.snapshot.data) {
+        if (generation === this.sessionGeneration) this.publishSupabaseSession(existing.data.session);
+        const user = this.snapshot.data?.user;
+        return user?.isAnonymous ? { data: { user }, error: null }
+          : { data: null, error: { message: 'You already have an active account session.' } };
+      }
+      if (attempt.automatic && !this.canAutoStartGuest()) return guestUnavailable();
+      const result = await this.supabase!.auth.signInAnonymously();
+      if (result.error) return { data: null, error: actionError(result.error) };
+      const session = result.data.session;
+      const user = userFromSupabase(session?.user);
+      if (!user?.isAnonymous || !session) return guestNotStarted();
+      this.sessionGeneration += 1;
+      this.publishSupabaseSession(session);
+      return { data: { user }, error: null };
+    })).catch(() => guestNotStarted()).finally(() => { this.guestSignIn = null; });
+    this.guestSignIn = { attempt, pending };
+    return pending;
   }
 
   private async refreshLocal(generation = this.sessionGeneration): Promise<void> {
@@ -234,53 +317,50 @@ export class BrowserAccountRuntime {
   }
 
   async signInEmail(input: { email: string; password: string }): Promise<AccountActionResult> {
+    this.autoGuestBlocked = true;
     if (!await this.ready()) return unavailable();
     if (this.config?.provider === 'local-better-auth') {
       const result = await this.dependencies.localClient.signIn.email(input); const error = actionError(result.error);
       if (!error) { const generation = ++this.sessionGeneration; await this.refreshLocal(generation); }
       return { data: result.data ?? null, error };
     }
-    const result = await this.supabase!.auth.signInWithPassword(input); const error = actionError(result.error);
-    if (!error) { this.sessionGeneration += 1; this.publishSupabaseSession(result.data.session); }
-    return { data: result.data, error };
+    return this.changeSupabaseSession(async () => {
+      const result = await this.supabase!.auth.signInWithPassword(input); const error = actionError(result.error);
+      if (!error) { this.sessionGeneration += 1; this.publishSupabaseSession(result.data.session); }
+      return { data: result.data, error };
+    });
   }
 
   async signInEmailLink(email: string): Promise<AccountActionResult> {
+    this.autoGuestBlocked = true;
     if (!await this.ready() || this.config?.provider !== 'supabase') return unavailable();
-    const result = await this.supabase!.auth.signInWithOtp({ email, options: {
-      emailRedirectTo: new URL('/', this.dependencies.browserOrigin()).toString(),
-      shouldCreateUser: false,
-    } });
-    return { data: result.data, error: actionError(result.error) };
+    return this.changeSupabaseSession(async () => {
+      const result = await this.supabase!.auth.signInWithOtp({ email, options: {
+        emailRedirectTo: new URL('/', this.dependencies.browserOrigin()).toString(),
+        shouldCreateUser: false,
+      } });
+      return { data: result.data, error: actionError(result.error) };
+    });
   }
 
   async signInSocial(input: { provider: AccountOAuthProvider }): Promise<AccountActionResult> {
+    this.autoGuestBlocked = true;
     if (!await this.ready() || this.config?.provider !== 'supabase'
         || !this.snapshot.oauthProviders.includes(input.provider)) {
       return { data: null, error: { message: 'This sign-in provider is unavailable.' } };
     }
-    const result = await this.supabase!.auth.signInWithOAuth({ provider: input.provider,
-      options: { redirectTo: new URL('/', this.dependencies.browserOrigin()).toString() } });
-    return { data: result.data, error: actionError(result.error) };
+    return this.changeSupabaseSession(async () => {
+      const result = await this.supabase!.auth.signInWithOAuth({ provider: input.provider,
+        options: { redirectTo: new URL('/', this.dependencies.browserOrigin()).toString() } });
+      return { data: result.data, error: actionError(result.error) };
+    });
   }
 
-  async signInAnonymous(): Promise<AccountActionResult<{ user: AccountUser }>> {
+  async signInAnonymous(): Promise<GuestSignInResult> {
     if (!await this.ready() || this.config?.provider !== 'supabase' || !this.snapshot.anonymousEnabled) {
-      return { data: null, error: { message: 'Guest access is unavailable. Sign in with an account instead.' } };
+      return guestUnavailable();
     }
-    const currentUser = this.snapshot.data?.user;
-    if (currentUser?.isAnonymous) return { data: { user: currentUser }, error: null };
-    if (currentUser) return { data: null, error: { message: 'You already have an active account session.' } };
-    const result = await this.supabase!.auth.signInAnonymously();
-    const error = actionError(result.error);
-    if (error) return { data: null, error };
-    const user = userFromSupabase(result.data.session?.user ?? result.data.user);
-    if (!user?.isAnonymous || !result.data.session) {
-      return { data: null, error: { message: 'Guest session could not be started. Please try again.' } };
-    }
-    this.sessionGeneration += 1;
-    this.publishSupabaseSession(result.data.session);
-    return { data: { user }, error: null };
+    return this.startGuestSignIn(false);
   }
 
   async linkSocial(input: { provider: AccountOAuthProvider }): Promise<AccountActionResult> {
@@ -316,28 +396,38 @@ export class BrowserAccountRuntime {
   }
 
   async signUpEmail(input: { name: string; email: string; password: string }): Promise<AccountSignUpResult> {
+    this.autoGuestBlocked = true;
     if (!await this.ready()) return { ...unavailable(), requiresEmailConfirmation: false };
     if (this.config?.provider === 'local-better-auth') {
       const result = await this.dependencies.localClient.signUp.email(input); const error = actionError(result.error);
       if (!error) { const generation = ++this.sessionGeneration; await this.refreshLocal(generation); }
       return { data: result.data ?? null, error, requiresEmailConfirmation: false };
     }
-    const redirect = new URL('/', this.dependencies.browserOrigin()).toString();
-    const result = await this.supabase!.auth.signUp({ email: input.email, password: input.password,
-      options: { data: { name: input.name }, emailRedirectTo: redirect } });
-    const error = actionError(result.error);
-    if (!error) { this.sessionGeneration += 1; this.publishSupabaseSession(result.data.session); }
-    return { data: result.data, error, requiresEmailConfirmation: !error && result.data.session === null };
+    return this.changeSupabaseSession(async () => {
+      const redirect = new URL('/', this.dependencies.browserOrigin()).toString();
+      const result = await this.supabase!.auth.signUp({ email: input.email, password: input.password,
+        options: { data: { name: input.name }, emailRedirectTo: redirect } });
+      const error = actionError(result.error);
+      if (!error) { this.sessionGeneration += 1; this.publishSupabaseSession(result.data.session); }
+      return { data: result.data, error, requiresEmailConfirmation: !error && result.data.session === null };
+    });
   }
 
   async signOut(): Promise<AccountActionResult> {
+    this.autoGuestBlocked = true;
     if (!await this.ready()) return unavailable();
-    const result = this.config?.provider === 'local-better-auth'
-      ? await this.dependencies.localClient.signOut() : await this.supabase!.auth.signOut({ scope: 'local' });
-    const error = actionError(result.error);
-    if (!error) { this.sessionGeneration += 1;
-      this.publish({ provider: this.config!.provider, data: null, isPending: false, error: null }); }
-    return { data: 'data' in result ? result.data ?? null : null, error };
+    const signOut = async () => {
+      const result = this.config?.provider === 'local-better-auth'
+        ? await this.dependencies.localClient.signOut() : await this.supabase!.auth.signOut({ scope: 'local' });
+      const error = actionError(result.error);
+      if (!error) {
+        if (this.config?.provider === 'supabase') this.rememberGuestBootstrap();
+        this.sessionGeneration += 1;
+        this.publish({ provider: this.config!.provider, data: null, isPending: false, error: null });
+      }
+      return { data: 'data' in result ? result.data ?? null : null, error };
+    };
+    return this.config?.provider === 'supabase' ? this.changeSupabaseSession(signOut) : signOut();
   }
 
   async updateUser(input: { name: string }): Promise<AccountActionResult> {
@@ -428,4 +518,7 @@ export const accountRuntime = new BrowserAccountRuntime({
   } }),
   fetch: globalThis.fetch.bind(globalThis),
   browserOrigin: () => window.location.origin,
+  browserUrl: () => new URL(window.location.href),
+  guestStorage: () => window.localStorage,
+  withSessionLock: operation => navigator.locks ? navigator.locks.request('motive:browser-account', operation) : operation(),
 });

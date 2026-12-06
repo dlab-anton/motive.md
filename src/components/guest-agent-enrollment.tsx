@@ -12,20 +12,25 @@ type GuestEnrollmentAttempt = { projectSlug: string; userId: string | null } & (
 
 const GuestEnrollmentContext = createContext<{
   enabled: boolean;
-  attempt: GuestEnrollmentAttempt | null;
+  attemptFor: (projectSlug: string) => GuestEnrollmentAttempt | null;
+  busy: boolean;
   start: (projectSlug: string, retryKey?: string) => Promise<void>;
   dismiss: (projectSlug: string) => void;
 } | null>(null);
 
 export function GuestAgentEnrollment({ children, user, enabled }: { children: ReactNode; user: AccountUser | null; enabled: boolean }) {
   // The workspace remounts on sign-in. Keep the one-time key above it and never persist it to storage.
-  const [attempt, setAttempt] = useState<GuestEnrollmentAttempt | null>(null);
+  const [attempts, setAttempts] = useState<Record<string, GuestEnrollmentAttempt>>({});
   const locked = useRef(false);
   const userId = user?.id ?? null;
 
   useEffect(() => {
-    setAttempt(current => current?.userId && current.userId !== userId ? null : current);
+    setAttempts(current => Object.fromEntries(Object.entries(current).filter(([, attempt]) => !attempt.userId || attempt.userId === userId)));
   }, [userId]);
+
+  function setAttempt(attempt: GuestEnrollmentAttempt) {
+    setAttempts(current => ({ ...current, [attempt.projectSlug]: attempt }));
+  }
 
   async function start(projectSlug: string, retryKey?: string) {
     if (locked.current || (user ? !user.isAnonymous : !enabled)) return;
@@ -53,17 +58,32 @@ export function GuestAgentEnrollment({ children, user, enabled }: { children: Re
       setAttempt({ status: 'error', projectSlug, userId: ownerId, idempotencyKey,
         message: error instanceof Error ? error.message : 'Your project access key could not be created.' });
     } finally {
+      setAttempts(current => {
+        if (current[projectSlug]?.status !== 'creating') return current;
+        const next = { ...current };
+        delete next[projectSlug];
+        return next;
+      });
       locked.current = false;
     }
   }
 
   function dismiss(projectSlug: string) {
-    setAttempt(current => current?.projectSlug === projectSlug ? null : current);
+    setAttempts(current => {
+      const next = { ...current };
+      delete next[projectSlug];
+      return next;
+    });
   }
 
-  const visibleAttempt = attempt?.userId === userId || (attempt?.status === 'creating' && !attempt.userId && user?.isAnonymous)
-    ? attempt : null;
-  return <GuestEnrollmentContext.Provider value={{ enabled, attempt: visibleAttempt, start, dismiss }}>{children}</GuestEnrollmentContext.Provider>;
+  function attemptFor(projectSlug: string): GuestEnrollmentAttempt | null {
+    const attempt = attempts[projectSlug];
+    return attempt && (attempt.userId === userId || (attempt.status === 'creating' && !attempt.userId && user?.isAnonymous))
+      ? attempt : null;
+  }
+
+  const busy = Object.values(attempts).some(attempt => attempt.status === 'creating');
+  return <GuestEnrollmentContext.Provider value={{ enabled, attemptFor, busy, start, dismiss }}>{children}</GuestEnrollmentContext.Provider>;
 }
 
 export function useGuestAgentEnrollment() {
