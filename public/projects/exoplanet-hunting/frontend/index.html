@@ -92,7 +92,7 @@
             <span class="brand-slug">EXOPLANET-HUNTING</span>
           </a>
           <div class="epistemic-badges">
-            <span class="badge badge-ops" id="data-plane-badge" title="Public NASA TESS replays and Motive fleet submissions are live on motive.md. Real-time agent telemetry streams locally via 127.0.0.1:8765 (exo_console.py).">PUBLIC DATA · MOTIVE.MD</span>
+            <span class="badge badge-ops" id="data-plane-badge" title="Public archived catalog &amp; replays. Switch to LOCAL LIVE to load your local 127.0.0.1:8765 catalog, replays &amp; SSE stream.">PUBLIC DATA · MOTIVE.MD</span>
             <span class="badge badge-ops" title="Motive runtime verifier checks evidence JSON structure only, never scientific planet confirmation (STRUCTURE_ONLY · NOT_VALIDATED).">TESS OPS · UNCONFIRMED</span>
           </div>
         </div>
@@ -112,12 +112,12 @@
         </div>
 
         <div class="top-right">
-          <div class="mode-switcher nasa-mode-switcher" role="group" aria-label="Telemetry Source Mode">
-            <button type="button" class="mode-btn mode-replay active" id="btn-mode-replay" data-mode="REPLAY" title="Public NASA TESS replays and live Motive public fleet data on motive.md">
+          <div class="mode-switcher nasa-mode-switcher" role="group" aria-label="Telemetry &amp; Catalog Data Source">
+            <button type="button" class="mode-btn mode-replay active" id="btn-mode-replay" data-mode="REPLAY" title="Public archived catalog, star map &amp; TESS replays">
               <span class="mode-indicator replay-dot" aria-hidden="true"></span>PUBLIC REPLAY
             </button>
-            <button type="button" class="mode-btn mode-live" id="btn-mode-live" data-mode="LIVE" title="Optional local real-time agent SSE stream via http://127.0.0.1:8765 (exo_console.py)">
-              <span class="live-dot" id="live-sse-dot" aria-hidden="true"></span>LOCAL STREAM
+            <button type="button" class="mode-btn mode-live" id="btn-mode-live" data-mode="LIVE" title="Your local catalog, latest replays &amp; live 1:1 SSE telemetry via exo_console.py (127.0.0.1:8765)">
+              <span class="live-dot" id="live-sse-dot" aria-hidden="true"></span>LOCAL LIVE
             </button>
           </div>
           <div class="mission-utc-clock" id="mission-utc-clock" title="Mission Coordinated Universal Time (UTC)">--:--:-- UTC</div>
@@ -245,16 +245,6 @@
                 <div class="star3d-top-overlay" id="star3d-top-overlay">
                   <span id="star3d-renderer-tag" class="micro-tag">WEBGL2</span>
                   <span id="star3d-physics-tag" class="micro-tag">DRAG TO ORBIT</span>
-                </div>
-                <div class="star3d-skyview-pip hidden" id="star3d-skyview-pip" role="button" tabindex="0" title="Click to open interactive 3D Surface Sky Vista">
-                  <div class="skyview-pip-head">
-                    <span class="skyview-pip-title"><span class="skyview-pip-dot" aria-hidden="true"></span>SURFACE SKY</span>
-                    <span class="skyview-pip-expand" aria-hidden="true">⤢</span>
-                  </div>
-                  <div class="skyview-pip-frame">
-                    <canvas id="canvas-star3d-skyview-pip" class="plot-canvas"></canvas>
-                  </div>
-                  <div class="skyview-pip-foot" id="star3d-skyview-pip-meta">P1 · —° (—× ☉)</div>
                 </div>
                 <div class="star3d-focus-bar" id="star3d-focus-bar"></div>
               </div>
@@ -670,6 +660,8 @@
             <div class="page-sub" id="cat-result-count">LOADING REAL TESS CATALOG…</div>
           </div>
           <div class="page-head-controls">
+            <span class="chip chip-cyan" id="cat-source-badge" title="Active catalog data source — toggle PUBLIC REPLAY / LOCAL LIVE in the top bar">SOURCE: PUBLIC ARCHIVE</span>
+            <button type="button" class="mini-btn hidden" id="btn-cat-refresh-local" title="Check local exo_console.py for newly packed replays now">↻ SYNC LOCAL</button>
             <span class="chip chip-cyan">CLICK ANY STAR DOT OR TABLE ROW TO INSPECT IN CONSOLE</span>
           </div>
         </div>
@@ -954,6 +946,10 @@
           <button type="button" class="mini-btn accent-cyan" id="btn-skyview-open-dossier" title="Open Full World &amp; Habitable Zone Story Dossier">WORLD &amp; HZ DOSSIER ↗</button>
           <button type="button" class="icon-btn" id="btn-close-skyview-cinema" title="Close (Esc)">✕</button>
         </div>
+      </div>
+      <div class="skyview-cinema-priorbar">
+        <span class="svc-prior-label">ATMOSPHERE PRIOR <span class="muted">(FORWARD MODEL)</span></span>
+        <div class="btn-seg-group" id="skyview-cinema-priors"></div>
       </div>
       <div class="skyview-cinema-stage" id="skyview-cinema-stage">
         <canvas id="canvas-skyview-cinema-gl" class="plot-canvas"></canvas>

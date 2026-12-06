@@ -38,7 +38,12 @@ const IS_LOCAL_HOST = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window
 class ExoplanetConsoleApp {
   constructor() {
     this.activeView = 'console';
-    this.mode = 'REPLAY'; // 'REPLAY' | 'LIVE'
+    this.dataSource = 'PUBLIC'; // 'PUBLIC' | 'LOCAL'
+    this.mode = 'REPLAY'; // Console feed: 'REPLAY' | 'LIVE'
+    this._pinnedLocalReplay = false;
+    this._localDataConnected = false;
+    this._localPollTimer = null;
+    this._switchingSource = false;
     this.activeSectorIdx = 0;
     this.selectedPassIdx = null;
     this.lastTargetKey = '';
@@ -97,11 +102,19 @@ class ExoplanetConsoleApp {
 
     this.liveSse = new LiveSSEClient({
       onUpdate: (snap) => {
+        if (this.dataSource === 'LOCAL' && !this._pinnedLocalReplay && this.liveSse.hasTelemetryEvents() && this.mode !== 'LIVE') {
+          this._setConsoleFeed('LIVE');
+        }
         if (this.mode === 'LIVE' && this.activeView === 'console') {
           this._renderSnapshot(snap, 16);
         }
       },
       onStatus: (st) => this._updateLiveIndicators(st),
+      onCatalogChange: () => {
+        if (this.dataSource === 'LOCAL') {
+          this._refreshLocalData({ force: false });
+        }
+      },
     });
 
     // Modals & Drawers
@@ -118,7 +131,6 @@ class ExoplanetConsoleApp {
     this.evidenceModal = new EvidenceModal(getCtx);
     this.hzDossierModal = new HzDossierModal(getCtx, (opts) => this.buildShareUrl(opts));
     this.skyviewCinemaModal = new SkyViewCinemaModal(
-      getCtx,
       () => this.hzDossierModal.getViewContext(),
       (context) => this.hzDossierModal.open(context)
     );
@@ -136,7 +148,10 @@ class ExoplanetConsoleApp {
     this.catalogView = new CatalogView(
       this.store,
       (runId, ticId) => this.openInConsole(runId, ticId),
-      (opts) => this.buildShareUrl(opts)
+      (opts) => this.buildShareUrl(opts),
+      {
+        onRefreshLocal: () => this._refreshLocalData({ force: true, notifyButton: true }),
+      }
     );
     this.briefingView = new BriefingView(this.store, {
       onNavigate: (v) => this.setView(v),
@@ -159,6 +174,7 @@ class ExoplanetConsoleApp {
     this.elRailGlyph = document.getElementById('rail-toggle-glyph');
 
     this.elTopBar = document.getElementById('top-bar');
+    this.elDataPlaneBadge = document.getElementById('data-plane-badge');
     this.elHudModeTag = document.getElementById('hud-mode-tag');
     this.elUtcClock = document.getElementById('mission-utc-clock');
     this.elGlobalLed = document.getElementById('global-status-led');
@@ -212,6 +228,7 @@ class ExoplanetConsoleApp {
     }
     this._startUtcClock();
     this.briefingView.updateStats();
+    this._updateSourceHud();
 
     const route = this._parseLocationRoute();
     await this._applyRoute(route, { fromBoot: true });
@@ -227,6 +244,7 @@ class ExoplanetConsoleApp {
     const params = new URLSearchParams(window.location.search || '');
     const view = (params.get('view') || '').trim().toLowerCase();
     const mode = (params.get('mode') || '').trim().toUpperCase();
+    const source = (params.get('source') || '').trim().toUpperCase();
     const run = (params.get('run') || '').trim();
     const tic = (params.get('tic') || '').trim();
     const slug = (params.get('slug') || '').trim().toLowerCase();
@@ -239,6 +257,7 @@ class ExoplanetConsoleApp {
     return {
       view: VIEW_IDS.includes(view) ? view : '',
       mode: mode === 'LIVE' || mode === 'REPLAY' ? mode : '',
+      source: source === 'LOCAL' || source === 'PUBLIC' ? source : '',
       run,
       tic,
       slug,
@@ -275,6 +294,16 @@ class ExoplanetConsoleApp {
   async _applyRoute(route, { fromBoot = false, fromPopstate = false } = {}) {
     this._suppressUrlSync = true;
     try {
+      const wantsLocal = route.source === 'LOCAL' || route.mode === 'LIVE';
+      if (wantsLocal && this.dataSource !== 'LOCAL') {
+        await this.setDataSource('LOCAL', {
+          preferReplay: Boolean(route.run || route.tic || route.slug || route.source === 'LOCAL'),
+          keepConsoleTarget: Boolean(route.run || route.tic || route.slug),
+        });
+      } else if (!wantsLocal && this.dataSource !== 'PUBLIC') {
+        await this.setDataSource('PUBLIC', { keepConsoleTarget: Boolean(route.run || route.tic || route.slug) });
+      }
+
       let runId = route.run;
       let ticId = route.tic;
 
@@ -302,6 +331,8 @@ class ExoplanetConsoleApp {
       });
 
       if (validRun) {
+        if (this.dataSource === 'LOCAL') this._pinnedLocalReplay = true;
+        this._setConsoleFeed('REPLAY');
         await this.replay.init(runId);
         if (this.elRunSelector) this.elRunSelector.value = runId;
         const targets = this.replay.currentRun?.targets || [];
@@ -327,7 +358,11 @@ class ExoplanetConsoleApp {
         this._renderScrubTicks();
       }
 
-      this.setMode(route.mode || 'REPLAY');
+      if (route.mode === 'LIVE' && !validRun && !ticId) {
+        await this.setDataSource('LOCAL', { preferReplay: false });
+      } else if (route.mode === 'REPLAY' && this.dataSource !== 'PUBLIC' && route.source !== 'LOCAL') {
+        await this.setDataSource('PUBLIC');
+      }
 
       if (route.view) {
         await this.setView(route.view);
@@ -336,7 +371,7 @@ class ExoplanetConsoleApp {
       }
 
       if (fromPopstate) {
-        this.skyviewCinemaModal.close();
+        this.skyviewCinemaModal?.close();
         this.hzDossierModal.close();
         this.atmosLabModal.close();
       }
@@ -361,10 +396,11 @@ class ExoplanetConsoleApp {
     const snap = this.getActiveSnapshot();
     const rid = runId || snap?.run?.runId || (this.replay.selectedScope !== 'ALL' ? this.replay.selectedScope : '');
     const tid = ticId !== null && ticId !== undefined ? String(ticId) : (snap?.target?.ticId ? String(snap.target.ticId) : '');
-    const base = this._getAppBaseUrl();
+    const isLocalOnly = this.dataSource === 'LOCAL' || IS_LOCAL_HOST;
+    const base = isLocalOnly ? this.store.getLocalConsoleUrl() : this._getAppBaseUrl();
     const isHttp = base.protocol === 'http:' || base.protocol === 'https:';
 
-    if (usePretty && isHttp && rid) {
+    if (usePretty && isHttp && rid && !isLocalOnly) {
       const discMap = this.store.manifest?.discoverySlugs || {};
       const disc = tid ? discMap[tid] : null;
       const meta = this.store.getRunsMeta().find((r) => r.runId === rid);
@@ -379,7 +415,7 @@ class ExoplanetConsoleApp {
         if (tid && (meta.targetCount || 0) > 1) attachTic = true;
       }
 
-      if (chosenPath) {
+      if (/^r\/[a-z0-9_-]+\/$/.test(chosenPath)) {
         const u = new URL(chosenPath, base);
         if (attachTic) u.searchParams.set('tic', tid);
         if (play) u.searchParams.set('play', '1');
@@ -389,6 +425,7 @@ class ExoplanetConsoleApp {
     }
 
     const u = new URL(base.toString());
+    if (isLocalOnly) u.searchParams.set('source', 'local');
     if (rid) u.searchParams.set('run', rid);
     if (tid) u.searchParams.set('tic', tid);
     if (play) u.searchParams.set('play', '1');
@@ -420,13 +457,17 @@ class ExoplanetConsoleApp {
 
     if (this.activeView !== 'console') {
       u.searchParams.set('view', this.activeView);
+      if (this.dataSource === 'LOCAL') u.searchParams.set('source', 'local');
     } else if (this.mode === 'LIVE') {
       u.searchParams.set('mode', 'LIVE');
     } else {
+      if (this.dataSource === 'LOCAL') u.searchParams.set('source', 'local');
       const runId = this.replay.currentRun?.runId || '';
       const ticId = this.replay.currentTarget?.ticId ? String(this.replay.currentTarget.ticId) : '';
-      if (runId) u.searchParams.set('run', runId);
-      if (ticId) u.searchParams.set('tic', ticId);
+      if (this.dataSource === 'PUBLIC' || IS_LOCAL_HOST) {
+        if (runId) u.searchParams.set('run', runId);
+        if (ticId) u.searchParams.set('tic', ticId);
+      }
     }
 
     const nextStr = u.pathname + u.search;
@@ -493,7 +534,15 @@ class ExoplanetConsoleApp {
   }
 
   async openInConsole(runId, ticId) {
-    if (this.mode !== 'REPLAY') this.setMode('REPLAY');
+    if (this.dataSource === 'LOCAL') {
+      this._pinnedLocalReplay = true;
+      if (this.mode === 'LIVE') {
+        this._setConsoleFeed('REPLAY');
+        if (this.liveSse.active) this.liveSse.setPaused(true);
+      }
+    } else if (this.mode !== 'REPLAY') {
+      this._setConsoleFeed('REPLAY');
+    }
     await this.setView('console', { syncUrl: false });
     const targetArg = ticId ? String(ticId) : 0;
     const resolvedRun = runId || this.replay.currentRun?.runId;
@@ -506,19 +555,26 @@ class ExoplanetConsoleApp {
       if (hasOpt) this.elRunSelector.value = resolvedRun;
     }
     this._renderScrubTicks();
+    this._syncLiveBehindPill();
     this._syncUrl(true);
   }
 
   _populateRunSelector(manifest) {
     if (!this.elRunSelector) return;
+    const prevValue = this.elRunSelector.value;
     const runs = manifest?.runs || [];
     const totalTargets = manifest?.totalTargets ?? runs.reduce((a, r) => a + (r.targetCount || 0), 0);
-    let html = `<option value="ALL">ALL RUNS · CONTINUOUS MISSION (${runs.length} runs · ${totalTargets} stars)</option>`;
+    const scopePrefix = this.dataSource === 'LOCAL' ? 'LOCAL · ' : '';
+    let html = `<option value="ALL">${scopePrefix}ALL RUNS · CONTINUOUS MISSION (${runs.length} runs · ${totalTargets} stars)</option>`;
     for (const r of runs) {
       const ord = String(r.order ?? 0).padStart(2, '0');
-      html += `<option value="${escapeHtml(r.runId)}">[${ord}] ${escapeHtml(r.title)} (${r.targetCount ?? '?'}★)</option>`;
+      const localTag = this.store.isLocalOnlyRun(r.runId) ? ' ★LOCAL' : '';
+      html += `<option value="${escapeHtml(r.runId)}">[${ord}] ${escapeHtml(r.title)} (${r.targetCount ?? '?'}★)${localTag}</option>`;
     }
     this.elRunSelector.innerHTML = html;
+    if (prevValue && Array.from(this.elRunSelector.options).some((o) => o.value === prevValue)) {
+      this.elRunSelector.value = prevValue;
+    }
   }
 
   _buildStageScrubber() {
@@ -541,32 +597,42 @@ class ExoplanetConsoleApp {
 
   _bindControls() {
     this.btnModeReplay?.addEventListener('click', () => {
-      this.setMode('REPLAY');
-      this.setView('console');
+      this.setDataSource('PUBLIC');
     });
     this.btnModeLive?.addEventListener('click', () => {
-      this.setMode('LIVE');
-      this.setView('console');
+      this.setDataSource('LOCAL');
     });
-    this.btnLiveCatchup?.addEventListener('click', () => this.liveSse.catchUp());
+    this.btnLiveCatchup?.addEventListener('click', () => this._resumeLiveStream());
 
     this.elRunSelector?.addEventListener('change', async () => {
-      if (this.mode !== 'REPLAY') this.setMode('REPLAY');
+      if (this.dataSource === 'LOCAL') {
+        this._pinnedLocalReplay = true;
+        if (this.mode === 'LIVE') {
+          this._setConsoleFeed('REPLAY');
+          if (this.liveSse.active) this.liveSse.setPaused(true);
+        }
+      } else if (this.mode !== 'REPLAY') {
+        this._setConsoleFeed('REPLAY');
+      }
       await this.replay.setScope(this.elRunSelector.value);
       this._renderScrubTicks();
+      this._syncLiveBehindPill();
       this._syncUrl(true);
     });
 
     this.btnShareReplay?.addEventListener('click', async () => {
+      const snap = this.getActiveSnapshot();
+      const rid = snap?.run?.runId || (this.replay.selectedScope !== 'ALL' ? this.replay.selectedScope : '');
+      const isLocalOnly = Boolean(rid && this.store.isLocalOnlyRun(rid));
       const url = this.buildShareUrl();
       const ok = await copyToClipboard(url);
       if (ok && this.btnShareReplay) {
-        this.btnShareReplay.textContent = 'COPIED ✓';
+        this.btnShareReplay.textContent = isLocalOnly ? 'LOCAL LINK ✓' : 'COPIED ✓';
         this.btnShareReplay.classList.add('is-copied');
         setTimeout(() => {
           this.btnShareReplay.textContent = 'SHARE ↗';
           this.btnShareReplay.classList.remove('is-copied');
-        }, 1600);
+        }, 1800);
       }
     });
 
@@ -683,8 +749,8 @@ class ExoplanetConsoleApp {
       } else if (e.key === ']') {
         if (this.mode === 'REPLAY') this.replay.stepForward();
       } else if (e.key === 'l' || e.key === 'L') {
-        if (this.mode === 'LIVE') this.liveSse.catchUp();
-        else this.setMode('LIVE');
+        if (this.dataSource === 'LOCAL') this._resumeLiveStream();
+        else this.setDataSource('LOCAL');
       } else if (e.key === 'p' || e.key === 'P') {
         this.star3dPanel.togglePixelCrt();
       } else if (e.key === 's' || e.key === 'S') {
@@ -709,42 +775,286 @@ class ExoplanetConsoleApp {
     }
   }
 
-  setMode(newMode) {
-    if (this.mode === newMode) return;
-    this.mode = newMode;
-    const dataBadge = document.getElementById('data-plane-badge');
-    const noticeEl = document.getElementById('global-notice');
-    this.btnModeReplay?.classList.toggle('active', newMode === 'REPLAY');
-    this.btnModeLive?.classList.toggle('active', newMode === 'LIVE');
-    if (this.elTopBar) this.elTopBar.dataset.mode = newMode;
-    if (this.elHudModeTag) {
-      this.elHudModeTag.textContent = newMode === 'LIVE' ? '● LOCAL STREAM' : 'PUBLIC REPLAY';
-      this.elHudModeTag.classList.toggle('is-live', newMode === 'LIVE');
-    }
-
-    if (newMode === 'LIVE') {
+  _setConsoleFeed(feed) {
+    const next = feed === 'LIVE' ? 'LIVE' : 'REPLAY';
+    this.mode = next;
+    if (next === 'LIVE') {
       this.replay.setPlaying(false);
-      const sseUrl = IS_LOCAL_HOST ? '/api/events' : 'http://127.0.0.1:8765/api/events';
-      if (dataBadge) dataBadge.textContent = IS_LOCAL_HOST ? 'LOCAL STREAM · 127.0.0.1' : 'LOCAL STREAM · CONNECTING';
-      if (noticeEl) noticeEl.classList.add('hidden');
-      this.liveSse.connect(sseUrl);
-    } else {
-      this.liveSse.disconnect();
-      if (dataBadge) dataBadge.textContent = 'PUBLIC DATA · MOTIVE.MD';
-      if (noticeEl) noticeEl.classList.add('hidden');
-      this.elLiveBehindPill?.classList.add('hidden');
+    } else if (this.activeView === 'console') {
       this._renderSnapshot(this.replay.getSnapshot(), 16);
     }
-    this._syncUrl(false);
+    this._updateSourceHud();
+    this._syncPlayButton();
+    this._syncLiveBehindPill();
+  }
+
+  _resumeLiveStream() {
+    if (this.dataSource !== 'LOCAL') {
+      this.setDataSource('LOCAL');
+      return;
+    }
+    this._pinnedLocalReplay = false;
+    this.liveSse.catchUp();
+    if (this.liveSse.hasTelemetryEvents()) {
+      this._setConsoleFeed('LIVE');
+      this._renderSnapshot(this.liveSse.getSnapshot(), 16);
+    }
+    this._syncLiveBehindPill();
+  }
+
+  _updateSourceHud() {
+    const isLocal = this.dataSource === 'LOCAL';
+    this.btnModeReplay?.classList.toggle('active', !isLocal);
+    this.btnModeLive?.classList.toggle('active', isLocal);
+    if (this.elTopBar) this.elTopBar.dataset.mode = isLocal ? 'LIVE' : 'REPLAY';
+
+    if (this.elHudModeTag) {
+      if (!isLocal) {
+        this.elHudModeTag.textContent = 'PUBLIC REPLAY';
+        this.elHudModeTag.classList.remove('is-live');
+      } else if (this.mode === 'LIVE') {
+        this.elHudModeTag.textContent = '● LOCAL LIVE';
+        this.elHudModeTag.classList.add('is-live');
+      } else {
+        this.elHudModeTag.textContent = 'LOCAL REPLAY';
+        this.elHudModeTag.classList.add('is-live');
+      }
+    }
+
+    if (this.elDataPlaneBadge) {
+      if (!isLocal) {
+        this.elDataPlaneBadge.textContent = 'PUBLIC DATA · MOTIVE.MD';
+      } else if (!this._localDataConnected && !this.store.isSameOriginLocal()) {
+        this.elDataPlaneBadge.textContent = 'LOCAL · OFFLINE';
+      } else if (this.liveSse.connectionState === 'CONNECTED' && this.liveSse.hasTelemetryEvents()) {
+        this.elDataPlaneBadge.textContent = `LOCAL · LIVE + ${this.store.getRunsMeta().length} RUNS`;
+      } else {
+        this.elDataPlaneBadge.textContent = `LOCAL · ${this.store.getRunsMeta().length} RUNS`;
+      }
+    }
+    this.catalogView?.updateSourceBanner?.({
+      connected: this._localDataConnected || !isLocal,
+      sseState: this.liveSse.connectionState,
+    });
+  }
+
+  _showLocalOfflineNotice(errMsg = '') {
+    if (!this.elNotice) return;
+    const origin = this.store.getLocalDisplayOrigin();
+    const detail = errMsg ? ` (${escapeHtml(errMsg)})` : '';
+    this.elNotice.classList.remove('hidden');
+    this.elNotice.innerHTML =
+      `<span>LOCAL CONSOLE NOT DETECTED AT <code>${escapeHtml(origin)}</code>${detail} — RUN <code>exo_console.py</code> LOCALLY FOR LATEST CATALOG, REPLAYS &amp; LIVE STREAM</span>` +
+      `<span class="notice-actions">` +
+      `<button type="button" class="mini-btn accent-cyan" id="btn-notice-retry-local">RETRY LOCAL</button>` +
+      `<button type="button" class="mini-btn" id="btn-notice-switch-public">SWITCH TO PUBLIC</button>` +
+      `</span>`;
+    document.getElementById('btn-notice-retry-local')?.addEventListener('click', () => {
+      this.setDataSource('LOCAL', { force: true });
+    });
+    document.getElementById('btn-notice-switch-public')?.addEventListener('click', () => {
+      this.setDataSource('PUBLIC');
+    });
+  }
+
+  _hideNotice() {
+    if (this.elNotice) {
+      this.elNotice.classList.add('hidden');
+    }
+  }
+
+  _startLocalAutoRefresh() {
+    this._stopLocalAutoRefresh();
+    this._localPollTimer = setInterval(() => {
+      if (this.dataSource !== 'LOCAL') return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      this._refreshLocalData({ force: false });
+    }, 15000);
+  }
+
+  _stopLocalAutoRefresh() {
+    if (this._localPollTimer) {
+      clearInterval(this._localPollTimer);
+      this._localPollTimer = null;
+    }
+  }
+
+  async _refreshLocalData({ force = false, notifyButton = false } = {}) {
+    if (this.dataSource !== 'LOCAL' || this._switchingSource) return;
+    const res = force
+      ? await this.store.setDataSource('LOCAL', { force: true })
+      : await this.store.checkForUpdates();
+
+    if (!res.ok) {
+      this._localDataConnected = false;
+      this._updateSourceHud();
+      if (notifyButton) this._showLocalOfflineNotice(res.error || '');
+      return;
+    }
+
+    this._localDataConnected = true;
+    this._hideNotice();
+
+    if (res.updated || res.changed || force) {
+      this._populateRunSelector(res.manifest);
+      this.briefingView.updateStats();
+      if (this.catalogView._loaded || this.activeView === 'catalog') {
+        await this.catalogView.reload();
+      } else {
+        this.catalogView.invalidate();
+      }
+      if (this.replay.selectedScope === 'ALL') {
+        const curRunId = this.replay.currentRun?.runId;
+        const curTicId = this.replay.currentTarget?.ticId;
+        const runs = this.store.getRunsMeta();
+        if (!curRunId || !runs.some((r) => r.runId === curRunId)) {
+          await this.replay.init('ALL');
+        } else {
+          this.replay.runOrder = runs.map((m) => m.runId);
+          const idx = this.replay.runOrder.indexOf(curRunId);
+          if (idx >= 0) this.replay.runIdx = idx;
+        }
+        if (curTicId && this.replay.currentRun) {
+          this._renderScrubTicks();
+        }
+      }
+    }
+    this._updateSourceHud();
+  }
+
+  async setDataSource(nextSource, { force = false, preferReplay = false, keepConsoleTarget = false } = {}) {
+    const target = nextSource === 'LOCAL' ? 'LOCAL' : 'PUBLIC';
+    if (this._switchingSource) return;
+    if (target === this.dataSource && !force && (target === 'PUBLIC' || this._localDataConnected)) {
+      if (target === 'LOCAL' && !preferReplay && this.liveSse.hasTelemetryEvents()) {
+        this._resumeLiveStream();
+      }
+      return;
+    }
+
+    this._switchingSource = true;
+    try {
+      this.dataSource = target;
+
+      if (target === 'LOCAL') {
+        this._pinnedLocalReplay = Boolean(preferReplay);
+        this._updateSourceHud();
+        if (!this.liveSse.active) {
+          this.liveSse.connect(this.store.getLocalSseUrl());
+        }
+        this._startLocalAutoRefresh();
+
+        const res = await this.store.setDataSource('LOCAL', { force: true });
+        if (!res.ok) {
+          this._localDataConnected = false;
+          this._showLocalOfflineNotice(res.error || '');
+          this._updateSourceHud();
+          return;
+        }
+
+        this._localDataConnected = true;
+        this._hideNotice();
+        this._populateRunSelector(res.manifest);
+        this.briefingView.updateStats();
+
+        if (this.catalogView._loaded || this.activeView === 'catalog') {
+          await this.catalogView.reload();
+        } else {
+          this.catalogView.invalidate();
+        }
+
+        if (!keepConsoleTarget) {
+          const runs = res.manifest?.runs || [];
+          const latestRun = runs.length ? runs[runs.length - 1] : null;
+          if (!preferReplay && this.liveSse.hasTelemetryEvents()) {
+            this._setConsoleFeed('LIVE');
+          } else {
+            this._setConsoleFeed('REPLAY');
+            if (latestRun) {
+              await this.replay.init(latestRun.runId);
+              if (this.elRunSelector) this.elRunSelector.value = latestRun.runId;
+            } else {
+              await this.replay.init('ALL');
+              if (this.elRunSelector) this.elRunSelector.value = 'ALL';
+            }
+            this._renderScrubTicks();
+            if (this.activeView === 'console') {
+              this._renderSnapshot(this.replay.getSnapshot(), 16);
+            }
+          }
+        }
+        this._updateSourceHud();
+        this._syncLiveBehindPill();
+        this._syncUrl(false);
+      } else {
+        this._stopLocalAutoRefresh();
+        this._pinnedLocalReplay = false;
+        this._localDataConnected = false;
+        this.liveSse.disconnect();
+        this.elLiveBehindPill?.classList.add('hidden');
+        this._hideNotice();
+
+        const res = await this.store.setDataSource('PUBLIC', { force: true });
+        if (res.ok && res.manifest) {
+          this._populateRunSelector(res.manifest);
+          this.briefingView.updateStats();
+          if (this.catalogView._loaded || this.activeView === 'catalog') {
+            await this.catalogView.reload();
+          } else {
+            this.catalogView.invalidate();
+          }
+        }
+
+        this._setConsoleFeed('REPLAY');
+        if (!keepConsoleTarget) {
+          const curRun = this.replay.currentRun?.runId;
+          const stillExists = curRun && this.store.getRunsMeta().some((r) => r.runId === curRun);
+          const nextScope = stillExists ? (this.replay.selectedScope === 'ALL' ? 'ALL' : curRun) : 'ALL';
+          await this.replay.init(nextScope);
+          if (this.elRunSelector) this.elRunSelector.value = nextScope;
+          this._renderScrubTicks();
+          if (this.activeView === 'console') {
+            this._renderSnapshot(this.replay.getSnapshot(), 16);
+          }
+        }
+        this._updateSourceHud();
+        this._syncUrl(false);
+      }
+    } finally {
+      this._switchingSource = false;
+    }
+  }
+
+  setMode(newMode) {
+    if (newMode === 'LIVE') {
+      this.setDataSource('LOCAL');
+    } else {
+      this.setDataSource('PUBLIC');
+    }
   }
 
   getActiveSnapshot() {
     return this.mode === 'LIVE' ? this.liveSse.getSnapshot() : this.replay.getSnapshot();
   }
 
+  _syncLiveBehindPill() {
+    if (!this.elLiveBehindPill || !this.elLiveBehindText) return;
+    const st = this.liveSse.getStatus();
+    if (this.dataSource === 'LOCAL' && this.mode === 'REPLAY' && st.hasTelemetry) {
+      this.elLiveBehindPill.classList.remove('hidden');
+      this.elLiveBehindText.textContent = `LOCAL REPLAY · LIVE STREAM ACTIVE`;
+      if (this.btnLiveCatchup) this.btnLiveCatchup.textContent = 'LIVE STREAM';
+      return;
+    }
+    const show = this.mode === 'LIVE' && st.active && st.paused;
+    this.elLiveBehindPill.classList.toggle('hidden', !show);
+    if (show) {
+      this.elLiveBehindText.textContent = `PAUSED · +${st.behindCount} BEHIND`;
+      if (this.btnLiveCatchup) this.btnLiveCatchup.textContent = 'CATCH UP';
+    }
+  }
+
   _updateLiveIndicators(st) {
-    const noticeEl = document.getElementById('global-notice');
-    const dataBadge = document.getElementById('data-plane-badge');
     if (this.elLiveDot) {
       this.elLiveDot.className = 'live-dot';
       if (st.active) {
@@ -753,25 +1063,11 @@ class ExoplanetConsoleApp {
         else if (st.connectionState === 'ERROR') this.elLiveDot.classList.add('error');
       }
     }
-    if (st.active && this.mode === 'LIVE') {
-      if (st.connectionState === 'CONNECTED') {
-        if (noticeEl) noticeEl.classList.add('hidden');
-        if (dataBadge) dataBadge.textContent = 'LOCAL STREAM · CONNECTED';
-      } else if (st.connectionState === 'ERROR' || st.connectionState === 'RECONNECTING') {
-        if (dataBadge) dataBadge.textContent = 'LOCAL STREAM · OFFLINE';
-        if (noticeEl) {
-          noticeEl.textContent = 'Local stream not detected on 127.0.0.1:8765 — start your local stream server or switch back to PUBLIC REPLAY.';
-          noticeEl.classList.remove('hidden');
-        }
-      }
+    if (this.dataSource === 'LOCAL' && st.connectionState === 'CONNECTED' && !this._localDataConnected) {
+      this._refreshLocalData({ force: true });
     }
-    if (this.elLiveBehindPill && this.elLiveBehindText) {
-      const show = st.active && st.paused;
-      this.elLiveBehindPill.classList.toggle('hidden', !show);
-      if (show) {
-        this.elLiveBehindText.textContent = `PAUSED · +${st.behindCount} BEHIND`;
-      }
-    }
+    this._updateSourceHud();
+    this._syncLiveBehindPill();
     this._syncPlayButton();
   }
 
@@ -863,7 +1159,6 @@ class ExoplanetConsoleApp {
 
     this.skyPanel.render(snap, this.activeSectorIdx, dtMs);
     this.star3dPanel.render(snap, this.selectedPassIdx, dtMs);
-    this.skyviewCinemaModal.updateThumbnail(snap?.target, this.selectedPassIdx);
     this.oscPanel.render(snap, this.activeSectorIdx, this.selectedPassIdx);
     this.blsPanel.render(snap, this.selectedPassIdx);
     this.vetPanel.render(snap, this.selectedPassIdx);

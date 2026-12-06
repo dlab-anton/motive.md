@@ -12,6 +12,7 @@ import json
 import mimetypes
 import os
 import queue
+import re
 import secrets
 import signal
 import sys
@@ -36,6 +37,12 @@ MOTIVE_BRIEF_URL = f"{MOTIVE_BASE}/api/public/projects/exoplanet-hunting/researc
 MOTIVE_UPDATES_URL = f"{MOTIVE_BASE}/api/public/projects/exoplanet-hunting/research-updates"
 MOTIVE_TIMEOUT_SEC = 15.0
 MOTIVE_CACHE_TTL_SEC = 15.0
+HOSTED_UI_ORIGINS = {MOTIVE_BASE, "https://motive-md.vercel.app"}
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+HOSTED_DATA_PATH = re.compile(
+    r"/data/(?:manifest\.json|catalog-index\.json|fleet\.json|runs/[a-zA-Z0-9_-]+\.json|figures/tic_\d+_vetting\.png)"
+)
+TELEMETRY_KEYS_IN_TEXT = re.compile(r"\b(?:motive_agent_[A-Za-z0-9_-]+|exo_local_[a-fA-F0-9]{24})\b")
 
 SECRET_KEY_FRAGMENTS = (
     "token",
@@ -66,6 +73,8 @@ def scrub_secrets(obj: Any) -> Any:
         return clean
     if isinstance(obj, list):
         return [scrub_secrets(x) for x in obj]
+    if isinstance(obj, str):
+        return TELEMETRY_KEYS_IN_TEXT.sub("[redacted]", obj)
     return obj
 
 
@@ -324,12 +333,52 @@ class ExoRequestHandler(BaseHTTPRequestHandler):
         except OSError:
             pass
 
+    def _is_local_host(self) -> bool:
+        host = self.headers.get("Host", "")
+        try:
+            authority = urllib.parse.urlsplit("//" + host)
+            return (
+                authority.netloc == host
+                and authority.hostname in LOOPBACK_HOSTS
+                and authority.username is None
+                and (authority.port or 80) == self.server.server_address[1]
+            )
+        except ValueError:
+            return False
+
+    def _is_local_request(self, origin: str | None) -> bool:
+        if not self._is_local_host() or self.client_address[0] not in LOOPBACK_HOSTS:
+            return False
+        if origin is None:
+            return self.headers.get("Sec-Fetch-Site") in (None, "same-origin", "none")
+        return origin == f"http://{self.headers['Host']}"
+
+    def _is_allowed_origin(self, method: str) -> bool:
+        origin = self.headers.get("Origin")
+        if self._is_local_request(origin):
+            return True
+        path = urllib.parse.urlsplit(self.path).path
+        return (
+            method == "GET"
+            and origin in HOSTED_UI_ORIGINS
+            and self._is_local_host()
+            and self.client_address[0] in LOOPBACK_HOSTS
+            and (path == "/api/events" or HOSTED_DATA_PATH.fullmatch(path) is not None)
+        )
+
+    def _deny_browser_request(self) -> None:
+        self.close_connection = True
+        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Origin not allowed"})
+
     def _send_cors(self) -> None:
         origin = self.headers.get("Origin")
-        self.send_header("Access-Control-Allow-Origin", origin if origin else "*")
+        method = self.headers.get("Access-Control-Request-Method", "") if self.command == "OPTIONS" else self.command
         self.send_header("Vary", "Origin")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Last-Event-ID, Authorization")
+        if origin is None or not self._is_allowed_origin(method):
+            return
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS" if origin in HOSTED_UI_ORIGINS else "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Last-Event-ID, Authorization, Cache-Control, Pragma")
         self.send_header("Access-Control-Allow-Private-Network", "true")
 
     def _send_json(self, status: int, obj: Any) -> None:
@@ -343,12 +392,19 @@ class ExoRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_OPTIONS(self) -> None:
+        method = self.headers.get("Access-Control-Request-Method", "GET")
+        if self.headers.get("Origin") is not None and not self._is_allowed_origin(method):
+            self._deny_browser_request()
+            return
         self.send_response(HTTPStatus.NO_CONTENT)
         self._send_cors()
         self.send_header("Content-Length", "0")
         self.end_headers()
 
     def do_GET(self) -> None:
+        if self.headers.get("Origin") is not None and not self._is_allowed_origin("GET"):
+            self._deny_browser_request()
+            return
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
 
@@ -364,7 +420,6 @@ class ExoRequestHandler(BaseHTTPRequestHandler):
                     "motiveBase": MOTIVE_BASE,
                     "requireKey": bool(self.server.require_key),  # type: ignore[attr-defined]
                     "uptimeSec": self.server.hub.uptime_sec,  # type: ignore[attr-defined]
-                    "webDir": str(self.server.web_dir),  # type: ignore[attr-defined]
                     **st,
                 },
             )
@@ -384,8 +439,8 @@ class ExoRequestHandler(BaseHTTPRequestHandler):
                 return
             try:
                 data = json.loads(manifest_path.read_text(encoding="utf-8"))
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            except (OSError, ValueError):
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": "Could not read the replay manifest."})
                 return
             self._send_json(HTTPStatus.OK, data)
             return
@@ -398,6 +453,11 @@ class ExoRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
+        origin = self.headers.get("Origin")
+        is_browser_request = origin is not None or self.headers.get("Sec-Fetch-Site") is not None
+        if (is_browser_request or parsed.path == "/api/keys/local") and not self._is_local_request(origin):
+            self._deny_browser_request()
+            return
 
         if parsed.path == "/api/keys/local":
             rotate = False

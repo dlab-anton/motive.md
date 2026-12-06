@@ -4,6 +4,22 @@
 
 const MAX_CACHED_RUNS = 12;
 
+function resolveDefaultLocalOrigin() {
+  if (typeof window === 'undefined') return 'http://127.0.0.1:8765';
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const override = (params.get('local') || '').trim();
+    if (/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(override)) {
+      return override.replace(/\/+$/, '');
+    }
+  } catch (_) {}
+  const host = String(window.location.hostname || '').toLowerCase();
+  if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1') {
+    return '';
+  }
+  return 'http://127.0.0.1:8765';
+}
+
 export class DataStore {
   constructor() {
     this.manifest = null;
@@ -11,36 +27,165 @@ export class DataStore {
     this.fleet = null;
     this.runCache = new Map(); // runId -> normalized run JSON (LRU order)
     this.usingFallback = false;
+
+    this.dataSource = 'PUBLIC'; // 'PUBLIC' | 'LOCAL'
+    this.localOrigin = resolveDefaultLocalOrigin();
+    this.lastLocalError = null;
+    this.lastManifestSig = '';
   }
 
-  async loadManifest() {
+  isLocalMode() {
+    return this.dataSource === 'LOCAL';
+  }
+
+  isSameOriginLocal() {
+    return this.localOrigin === '';
+  }
+
+  getDataBaseUrl(source = this.dataSource) {
+    if (source === 'LOCAL') {
+      return this.localOrigin ? `${this.localOrigin}/data` : './data';
+    }
+    return './data';
+  }
+
+  getLocalConsoleUrl() {
+    return new URL(this.localOrigin || './', window.location.href);
+  }
+
+  getLocalSseUrl() {
+    return this.localOrigin ? `${this.localOrigin}/api/events` : '/api/events';
+  }
+
+  getLocalDisplayOrigin() {
+    if (this.localOrigin) return this.localOrigin.replace(/^https?:\/\//i, '');
+    if (typeof window !== 'undefined' && window.location?.host) return window.location.host;
+    return '127.0.0.1:8765';
+  }
+
+  isLocalOnlyRun(runId) {
+    return Boolean(runId && (this.dataSource === 'LOCAL' || this.isSameOriginLocal()));
+  }
+
+  _manifestSignature(m) {
+    if (!m || typeof m !== 'object') return '';
+    const runs = Array.isArray(m.runs) ? m.runs : [];
+    const lastId = runs.length ? String(runs[runs.length - 1].runId || '') : '';
+    return `${m.generatedUtc || ''}|${m.totalRuns ?? runs.length}|${m.totalTargets ?? ''}|${lastId}`;
+  }
+
+  async _fetchJson(url, { timeoutMs = 8000 } = {}) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl && timeoutMs > 0 ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
     try {
-      const res = await fetch('./data/manifest.json', { cache: 'no-cache' });
+      const res = await fetch(url, {
+        cache: 'no-store',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        signal: ctrl ? ctrl.signal : undefined,
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
+      return await res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async loadManifest({ force = false, source = this.dataSource, allowFallback = true } = {}) {
+    if (!force && this.manifest && source === this.dataSource && !this.usingFallback) {
+      return this.manifest;
+    }
+    const base = this.getDataBaseUrl(source);
+    const url = `${base}/manifest.json`;
+    try {
+      const json = await this._fetchJson(url, { timeoutMs: source === 'LOCAL' ? 4000 : 10000 });
       if (!json || !Array.isArray(json.runs) || json.runs.length === 0) {
         throw new Error('Empty or invalid manifest.json');
       }
       json.runs.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       this.manifest = json;
       this.usingFallback = false;
+      this.lastLocalError = null;
+      this.lastManifestSig = this._manifestSignature(json);
       return this.manifest;
     } catch (err) {
-      console.warn('[DataStore] Failed to load ./data/manifest.json, using built-in fallback:', err.message);
+      const msg = err?.name === 'AbortError' ? 'Timed out connecting to local server' : (err?.message || String(err));
+      if (!allowFallback) {
+        this.lastLocalError = msg;
+        throw new Error(msg);
+      }
+      console.warn(`[DataStore] Failed to load ${url}, using built-in fallback:`, msg);
       this.usingFallback = true;
       this.manifest = buildFallbackManifest();
       const fbRun = buildFallbackRun();
       this.runCache.set(fbRun.runId, fbRun);
+      this.lastManifestSig = this._manifestSignature(this.manifest);
       return this.manifest;
     }
   }
 
-  async loadCatalogIndex() {
-    if (this.catalogIndex) return this.catalogIndex;
+  async setDataSource(source, { force = false } = {}) {
+    const next = source === 'LOCAL' ? 'LOCAL' : 'PUBLIC';
+    if (next === this.dataSource && !force && this.manifest && !this.lastLocalError) {
+      return { ok: true, changed: false, manifest: this.manifest };
+    }
+    const prevManifest = this.manifest;
+    const prevSig = this.lastManifestSig;
+    const prevFallback = this.usingFallback;
     try {
-      const res = await fetch('./data/catalog-index.json', { cache: 'no-cache' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
+      const nextManifest = await this.loadManifest({
+        force: true,
+        source: next,
+        allowFallback: next === 'PUBLIC',
+      });
+      this.dataSource = next;
+      this.catalogIndex = null;
+      this.fleet = null;
+      this.runCache.clear();
+      return { ok: true, changed: true, manifest: nextManifest };
+    } catch (err) {
+      this.manifest = prevManifest;
+      this.lastManifestSig = prevSig;
+      this.usingFallback = prevFallback;
+      this.lastLocalError = err?.message || 'Unable to reach local console';
+      return { ok: false, changed: false, error: this.lastLocalError };
+    }
+  }
+
+  async checkForUpdates() {
+    const base = this.getDataBaseUrl(this.dataSource);
+    const url = `${base}/manifest.json`;
+    try {
+      const json = await this._fetchJson(url, { timeoutMs: 3500 });
+      if (!json || !Array.isArray(json.runs) || json.runs.length === 0) {
+        return { ok: false, updated: false, error: 'Empty manifest' };
+      }
+      json.runs.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const nextSig = this._manifestSignature(json);
+      this.lastLocalError = null;
+      if (nextSig === this.lastManifestSig) {
+        return { ok: true, updated: false, manifest: this.manifest };
+      }
+      this.manifest = json;
+      this.lastManifestSig = nextSig;
+      this.usingFallback = false;
+      this.catalogIndex = null;
+      this.fleet = null;
+      this.runCache.clear();
+      return { ok: true, updated: true, manifest: this.manifest };
+    } catch (err) {
+      const msg = err?.name === 'AbortError' ? 'Timed out' : (err?.message || String(err));
+      this.lastLocalError = msg;
+      return { ok: false, updated: false, error: msg };
+    }
+  }
+
+  async loadCatalogIndex({ force = false } = {}) {
+    if (this.catalogIndex && !force) return this.catalogIndex;
+    try {
+      const json = await this._fetchJson(`${this.getDataBaseUrl()}/catalog-index.json`, {
+        timeoutMs: this.dataSource === 'LOCAL' ? 6000 : 12000,
+      });
       if (!json || !Array.isArray(json.targets)) throw new Error('Invalid catalog-index.json');
       this.catalogIndex = json;
       return this.catalogIndex;
@@ -111,12 +256,12 @@ export class DataStore {
     }
   }
 
-  async loadFleet() {
-    if (this.fleet) return this.fleet;
+  async loadFleet({ force = false } = {}) {
+    if (this.fleet && !force) return this.fleet;
     try {
-      const res = await fetch('./data/fleet.json', { cache: 'no-cache' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
+      const json = await this._fetchJson(`${this.getDataBaseUrl()}/fleet.json`, {
+        timeoutMs: this.dataSource === 'LOCAL' ? 4000 : 10000,
+      });
       if (!json || !Array.isArray(json.contributors)) throw new Error('Invalid fleet.json');
       this.fleet = json;
       return this.fleet;
@@ -184,14 +329,19 @@ export class DataStore {
     }
 
     const meta = this.getRunsMeta().find((r) => r.runId === runId);
-    const filePath = meta?.file
-      ? (meta.file.startsWith('./') || meta.file.startsWith('/') ? meta.file : `./data/${meta.file.replace(/^data\//, '')}`)
-      : `./data/runs/${encodeURIComponent(runId)}.json`;
-
+    const dataBase = this.getDataBaseUrl();
     try {
-      const res = await fetch(filePath, { cache: 'no-cache' });
-      if (!res.ok) throw new Error(`HTTP ${res.status} loading ${filePath}`);
-      const raw = await res.json();
+      const baseUrl = new URL(`${dataBase}/`, window.location.href);
+      const defaultPath = `runs/${encodeURIComponent(runId)}.json`;
+      const declaredPath = typeof meta?.file === 'string' ? meta.file.replace(/^\.?\/?data\//, '') : defaultPath;
+      const filePath = new URL(declaredPath, baseUrl);
+      if (filePath.origin !== baseUrl.origin || filePath.username || filePath.password ||
+          !filePath.pathname.startsWith(baseUrl.pathname)) {
+        throw new Error('Invalid replay data path');
+      }
+      const raw = await this._fetchJson(filePath, {
+        timeoutMs: this.dataSource === 'LOCAL' ? 8000 : 15000,
+      });
       const normalized = normalizeRun(raw, meta);
       this._putCache(runId, normalized);
       return normalized;

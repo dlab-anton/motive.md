@@ -19,15 +19,18 @@ import {
 } from '../constants.js';
 
 export class CatalogView {
-  constructor(dataStore, onOpenTarget, buildShareUrl = null) {
+  constructor(dataStore, onOpenTarget, buildShareUrl = null, opts = {}) {
     this.store = dataStore;
     this.onOpenTarget = onOpenTarget || (() => {});
     this.buildShareUrl = buildShareUrl;
+    this.onRefreshLocal = opts.onRefreshLocal || null;
 
     this.hrCanvas = document.getElementById('canvas-catalog-hr');
     this.skyCanvas = document.getElementById('canvas-catalog-sky');
     this.vetoBarsEl = document.getElementById('catalog-veto-bars');
     this.tooltipEl = document.getElementById('catalog-plot-tooltip');
+    this.sourceBadgeEl = document.getElementById('cat-source-badge');
+    this.btnRefreshLocal = document.getElementById('btn-cat-refresh-local');
 
     this.searchInput = document.getElementById('cat-search');
     this.btnToggleMine = document.getElementById('btn-cat-toggle-mine');
@@ -106,6 +109,18 @@ export class CatalogView {
       this.render();
     });
 
+    this.btnRefreshLocal?.addEventListener('click', async () => {
+      if (!this.onRefreshLocal || !this.btnRefreshLocal) return;
+      this.btnRefreshLocal.textContent = 'SYNCING…';
+      this.btnRefreshLocal.disabled = true;
+      try {
+        await this.onRefreshLocal();
+      } finally {
+        this.btnRefreshLocal.textContent = '↻ SYNC LOCAL';
+        this.btnRefreshLocal.disabled = false;
+      }
+    });
+
     // Interactive hover + click on HR Diagram and All-Sky Canvas
     this._bindCanvasInteraction(this.hrCanvas, () => this._hrHits);
     this._bindCanvasInteraction(this.skyCanvas, () => this._skyHits);
@@ -137,10 +152,11 @@ export class CatalogView {
           this.tooltipEl.classList.remove('hidden');
           this.tooltipEl.style.left = `${Math.min(window.innerWidth - 230, e.clientX + 12)}px`;
           this.tooltipEl.style.top = `${Math.max(8, e.clientY - 46)}px`;
+          const localSuffix = this.store.isLocalOnlyRun(hit.runId) ? ' · LOCAL ONLY' : '';
           this.tooltipEl.innerHTML =
             `<div style="color:${COLORS.cyan};font-weight:700">${escapeHtml(hit.label)}</div>` +
             `<div>${escapeHtml(inferSpectralClass(hit.teff, hit.spectralClass))} · ${fmtNum(hit.teff, 0, 'K')} · ${fmtNum(hit.radiusRsun, 3, ' R☉')}</div>` +
-            `<div>STATUS ${escapeHtml(hit.status)} · SNR ${fmtNum(hit.snr, 1)} · CLICK TO OPEN</div>`;
+            `<div>STATUS ${escapeHtml(hit.status)} · SNR ${fmtNum(hit.snr, 1)}${localSuffix} · CLICK TO OPEN</div>`;
         } else {
           this.tooltipEl.classList.add('hidden');
         }
@@ -160,7 +176,44 @@ export class CatalogView {
     });
   }
 
+  invalidate() {
+    this._loaded = false;
+    this.updateSourceBanner();
+  }
+
+  updateSourceBanner({ connected = true } = {}) {
+    const isLocal = this.store.isLocalMode();
+    const runCount = this.store.getRunsMeta().length;
+    if (this.sourceBadgeEl) {
+      if (!isLocal) {
+        this.sourceBadgeEl.className = 'chip chip-cyan';
+        this.sourceBadgeEl.textContent = `SOURCE: PUBLIC ARCHIVE (${runCount} RUNS)`;
+      } else if (!connected && !this.store.isSameOriginLocal()) {
+        this.sourceBadgeEl.className = 'chip chip-amber';
+        this.sourceBadgeEl.textContent = `LOCAL OFFLINE · ${this.store.getLocalDisplayOrigin()}`;
+      } else {
+        this.sourceBadgeEl.className = 'chip chip-green';
+        this.sourceBadgeEl.textContent = `SOURCE: LOCAL (${this.store.getLocalDisplayOrigin()} · ${runCount} RUNS · AUTO-SYNC)`;
+      }
+    }
+    if (this.btnRefreshLocal) {
+      this.btnRefreshLocal.classList.toggle('hidden', !isLocal);
+    }
+  }
+
+  async reload() {
+    this._loaded = false;
+    const idx = await this.store.loadCatalogIndex({ force: true });
+    this.allTargets = Array.isArray(idx?.targets) ? idx.targets : [];
+    this._populateFlagDropdown();
+    this._updateStatusPillCounts();
+    this._loaded = true;
+    this.updateSourceBanner({ connected: !this.store.lastLocalError });
+    requestAnimationFrame(() => this.render());
+  }
+
   async ensureLoaded() {
+    this.updateSourceBanner({ connected: !this.store.lastLocalError });
     if (this._loaded) {
       requestAnimationFrame(() => this.render());
       return;
@@ -170,6 +223,7 @@ export class CatalogView {
     this._populateFlagDropdown();
     this._updateStatusPillCounts();
     this._loaded = true;
+    this.updateSourceBanner({ connected: !this.store.lastLocalError });
     requestAnimationFrame(() => this.render());
   }
 
@@ -196,8 +250,15 @@ export class CatalogView {
       for (const f of (t.edgeCaseFlags || [])) set.add(String(f));
     }
     const sorted = Array.from(set).sort();
+    const prevFlag = this.filters.flag;
     this.flagSelect.innerHTML = `<option value="ALL">EDGE FLAG: ALL (${sorted.length})</option>` +
       sorted.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+    if (prevFlag && prevFlag !== 'ALL' && set.has(prevFlag)) {
+      this.flagSelect.value = prevFlag;
+    } else {
+      this.filters.flag = 'ALL';
+      this.flagSelect.value = 'ALL';
+    }
   }
 
   _enrichMeta(t) {
@@ -259,7 +320,15 @@ export class CatalogView {
   render() {
     const filtered = this._getFiltered();
     if (this.countEl) {
-      this.countEl.textContent = `SHOWING ${filtered.length} / ${this.allTargets.length} REAL TESS TARGETS`;
+      const isLocal = this.store.isLocalMode();
+      let suffix = 'PUBLIC ARCHIVE';
+      if (isLocal) {
+        const localOnlyCount = this.allTargets.reduce((acc, t) => acc + (this.store.isLocalOnlyRun(t.runId) ? 1 : 0), 0);
+        suffix = localOnlyCount > 0
+          ? `LOCAL (${localOnlyCount} UNPUBLISHED)`
+          : 'LOCAL DATA';
+      }
+      this.countEl.textContent = `SHOWING ${filtered.length} / ${this.allTargets.length} REAL TESS TARGETS · ${suffix}`;
     }
     this._renderHrDiagram(filtered);
     this._renderAllSky(filtered);
@@ -458,15 +527,23 @@ export class CatalogView {
       const stCls = statusCssClass(t.status);
       const meta = this._enrichMeta(t);
       const flags = (t.edgeCaseFlags || []).slice(0, 2).map((f) => `<span class="edge-flag-pill">${escapeHtml(f)}</span>`).join(' ');
+      const isLocalOnly = this.store.isLocalOnlyRun(t.runId);
+      const localTag = isLocalOnly
+        ? '<span class="chip chip-local" title="Saved locally only — not yet published to Motive public archive">LOCAL</span> '
+        : '';
       const dvTag = t.hasTpf ? '<span class="chip chip-cyan">TPF</span> ' : (t.hasDeepVet ? '<span class="chip chip-amber">DV</span> ' : '');
       const kindTag = meta.isControl
         ? '<span class="chip chip-amber" title="Known NASA benchmark control target">CTRL</span>'
         : '<span class="chip chip-green" title="Blind uncatalogued search target">BLIND</span>';
       const mineTag = meta.isMine ? '<span class="chip" title="Scanned by your agent (Gentle Zebra / anton)">YOU</span>' : '';
+      const shareLabel = isLocalOnly ? 'LOCAL' : 'LINK';
+      const shareTitle = isLocalOnly
+        ? `Copy local-only link for ${t.label} (works locally while exo_console.py is running; publish/push to share publicly)`
+        : `Copy direct shareable URL for ${t.label}`;
       return `
         <tr data-open-run="${escapeHtml(t.runId)}" data-open-tic="${escapeHtml(t.ticId)}">
           <td style="color:${COLORS.cyan};font-weight:700">${escapeHtml(t.ticId)}</td>
-          <td>${dvTag}${escapeHtml(t.label)}</td>
+          <td>${localTag}${dvTag}${escapeHtml(t.label)}</td>
           <td style="white-space:nowrap">${escapeHtml(meta.agent)} ${mineTag} ${kindTag}</td>
           <td>${escapeHtml(sp)}</td>
           <td>${fmtNum(t.teff, 0)}</td>
@@ -480,7 +557,7 @@ export class CatalogView {
           <td>
             <span class="ledger-status-tag ${stCls}">${escapeHtml(shortStatus(t.status))}</span>
             ${flags}
-            <button type="button" class="mini-btn cat-share-btn" data-share-run="${escapeHtml(t.runId)}" data-share-tic="${escapeHtml(t.ticId)}" title="Copy direct shareable URL for ${escapeHtml(t.label)}">LINK</button>
+            <button type="button" class="mini-btn cat-share-btn" data-share-run="${escapeHtml(t.runId)}" data-share-tic="${escapeHtml(t.ticId)}" data-share-local="${isLocalOnly ? '1' : '0'}" title="${escapeHtml(shareTitle)}">${shareLabel}</button>
           </td>
         </tr>`;
     }).join('');
@@ -490,17 +567,18 @@ export class CatalogView {
         e.stopPropagation();
         const runId = btn.dataset.shareRun;
         const ticId = btn.dataset.shareTic;
+        const isLocalOnly = btn.dataset.shareLocal === '1';
         const url = this.buildShareUrl
           ? this.buildShareUrl({ runId, ticId })
-          : `${window.location.origin}${window.location.pathname}?run=${encodeURIComponent(runId)}&tic=${encodeURIComponent(ticId)}`;
+          : `${window.location.origin}${window.location.pathname}?${isLocalOnly ? 'source=local&' : ''}run=${encodeURIComponent(runId)}&tic=${encodeURIComponent(ticId)}`;
         const ok = await copyToClipboard(url);
         if (ok) {
-          btn.textContent = 'COPIED ✓';
+          btn.textContent = isLocalOnly ? 'LOCAL ✓' : 'COPIED ✓';
           btn.classList.add('is-copied');
           setTimeout(() => {
-            btn.textContent = 'LINK';
+            btn.textContent = isLocalOnly ? 'LOCAL' : 'LINK';
             btn.classList.remove('is-copied');
-          }, 1400);
+          }, 1500);
         }
       });
     });

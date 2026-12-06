@@ -20,6 +20,7 @@
 // ============================================================================
 
 import { computeStarTelemetry } from './astro-calc.js';
+import { evaluatePlanetPhysicalModel } from './planet-physics.js';
 import {
   COLORS,
   clamp,
@@ -82,6 +83,7 @@ uniform float uBodyRpEarth[3];
 uniform float uBodyTidal[3];
 uniform float uBodySeed[3];
 uniform float uBodyOrbitR[3];
+uniform vec4 uBodyPhys[3]; // x=ringStrength, y=ringIsIcy, z=atmoRetained, w=photoEvap
 
 const vec3 RING_NORM = vec3(0.1818, 0.9495, -0.2545); // normalized tilted ring plane normal
 
@@ -448,10 +450,10 @@ vec3 shadeCoronaVolumetric(
   return accum;
 }
 
-// 3D Sweeping Photoevaporation Atmospheric Escape Comet Tail on Hot Worlds (Teq > 720 K)
-vec3 shadeEscapeTail(vec3 ro, vec3 rd, vec3 bPos, vec3 bVel, float bRad, float teq, float rpEarth, float bestT) {
-  if (teq < 720.0) return vec3(0.0);
-  float hotFrac = clamp((teq - 720.0) / 850.0, 0.0, 1.0);
+// 3D Sweeping Photoevaporation Atmospheric Escape Comet Tail (driven by physical photoEvap)
+vec3 shadeEscapeTail(vec3 ro, vec3 rd, vec3 bPos, vec3 bVel, float bRad, float teq, float rpEarth, float photoEvap, float bestT) {
+  if (photoEvap < 0.05) return vec3(0.0);
+  float hotFrac = clamp(photoEvap, 0.0, 1.0);
   float bDist = length(bPos);
   if (bDist < 0.1) return vec3(0.0);
 
@@ -620,9 +622,9 @@ float ringOpticalDensity(float dist, float bRad) {
   return clamp(edgeFade * gap * encke * (0.28 + 0.42 * ringlets * fineBands), 0.0, 0.80);
 }
 
-// Tilted Raytraced Planetary Ring System (with Cassini/Encke gaps, planet shadow & forward scatter)
-vec4 shadePlanetRing(vec3 ro, vec3 rd, vec3 bPos, float bRad, float rpEarth, float bestT) {
-  if (rpEarth < 2.25) return vec4(0.0);
+// Tilted Raytraced Planetary Ring System (Hill-sphere & temperature validated: icy vs dark silicate dust)
+vec4 shadePlanetRing(vec3 ro, vec3 rd, vec3 bPos, float bRad, float ringStrength, float ringIsIcy, float bestT) {
+  if (ringStrength < 0.05) return vec4(0.0);
   float denom = dot(rd, RING_NORM);
   if (abs(denom) < 1e-4) return vec4(0.0);
   float tRing = dot(bPos - ro, RING_NORM) / denom;
@@ -631,7 +633,7 @@ vec4 shadePlanetRing(vec3 ro, vec3 rd, vec3 bPos, float bRad, float rpEarth, flo
   vec3 hp = ro + rd * tRing;
   vec3 rel = hp - bPos;
   float dist = length(rel);
-  float alpha = ringOpticalDensity(dist, bRad);
+  float alpha = ringOpticalDensity(dist, bRad) * clamp(ringStrength, 0.0, 1.0);
   if (alpha <= 0.005) return vec4(0.0);
 
   float u = clamp((dist - bRad * 1.30) / max(1e-4, bRad * 1.08), 0.0, 1.0);
@@ -643,28 +645,30 @@ vec4 shadePlanetRing(vec3 ro, vec3 rd, vec3 bPos, float bRad, float rpEarth, flo
     ringLit = smoothstep(bRad * 0.90, bRad * 1.12, perp);
   }
 
-  float fwdScatter = pow(clamp(dot(rd, L), 0.0, 1.0), 4.0) * 0.48;
-  vec3 ringTint = mix(vec3(0.76, 0.82, 0.92), vec3(0.94, 0.82, 0.66), u * 0.65);
-  vec3 ringCol = mix(ringTint, uStarColor, 0.36) * (0.12 + 0.90 * ringLit + fwdScatter * ringLit);
+  float fwdScatter = pow(clamp(dot(rd, L), 0.0, 1.0), 4.0) * mix(0.28, 0.52, ringIsIcy);
+  vec3 icyTint = mix(vec3(0.82, 0.88, 0.96), vec3(0.96, 0.88, 0.74), u * 0.55);
+  vec3 silicateTint = mix(vec3(0.46, 0.36, 0.28), vec3(0.68, 0.50, 0.36), u * 0.60);
+  vec3 ringTint = mix(silicateTint, icyTint, ringIsIcy);
+  vec3 ringCol = mix(ringTint, uStarColor, 0.34) * (0.12 + 0.90 * ringLit + fwdScatter * ringLit);
   return vec4(ringCol, alpha);
 }
 
 // Compute crisp Cassini-style striped ring shadow cast onto the ringed planet's own cloud tops!
-float ringShadowOnPlanet(vec3 hp, vec3 bPos, float bRad, float rpEarth, vec3 L) {
-  if (rpEarth < 2.25) return 1.0;
+float ringShadowOnPlanet(vec3 hp, vec3 bPos, float bRad, float ringStrength, vec3 L) {
+  if (ringStrength < 0.05) return 1.0;
   float denom = dot(L, RING_NORM);
   if (abs(denom) < 1e-4) return 1.0;
   float tHit = dot(bPos - hp, RING_NORM) / denom;
   if (tHit <= 0.0) return 1.0;
   vec3 ringP = hp + L * tHit;
-  float optD = ringOpticalDensity(length(ringP - bPos), bRad);
+  float optD = ringOpticalDensity(length(ringP - bPos), bRad) * clamp(ringStrength, 0.0, 1.0);
   return 1.0 - optD * 0.78;
 }
 
-// Volumetric Raytraced Outer Atmospheric Halo Shell (1.00..1.20 * bRad)
-vec3 shadePlanetAtmosphere(vec3 ro, vec3 rd, vec3 bPos, float bRad, float teq, float rpEarth, float bestT) {
-  if (rpEarth < 0.85 && teq > 950.0) return vec3(0.0);
-  float atmoScale = (rpEarth > 1.95) ? 1.19 : (teq > 185.0 && teq < 365.0) ? 1.18 : 1.13;
+// Volumetric Raytraced Outer Atmospheric Halo Shell (1.00..1.20 * bRad, gated by Cosmic Shoreline)
+vec3 shadePlanetAtmosphere(vec3 ro, vec3 rd, vec3 bPos, float bRad, float teq, float rpEarth, float atmoRetained, float bestT) {
+  if (atmoRetained < 0.05) return vec3(0.0);
+  float atmoScale = (rpEarth > 1.95) ? 1.19 : (teq > 185.0 && teq < 365.0) ? 1.18 : 1.14;
   float outerR = bRad * atmoScale;
   vec2 ah = hitSphere(ro, rd, bPos, outerR);
   if (ah.y <= 0.0) return vec3(0.0);
@@ -688,19 +692,21 @@ vec3 shadePlanetAtmosphere(vec3 ro, vec3 rd, vec3 bPos, float bRad, float teq, f
   float sunLit = smoothstep(-0.28, 0.55, dot(radialN, L));
   float fwdPhase = 0.35 + 0.65 * pow(clamp(dot(rd, L) * 0.5 + 0.5, 0.0, 1.0), 3.0);
 
-  vec3 rayleighCol = (teq > 185.0 && teq < 365.0)
-    ? vec3(0.22, 0.72, 1.0)
-    : (teq > 620.0)
-    ? mix(vec3(1.0, 0.45, 0.18), uStarColor, 0.45)
+  vec3 rayleighCol = (rpEarth > 1.95 && teq > 850.0)
+    ? vec3(0.46, 0.28, 0.92) // Na/K alkali cobalt-violet hot giant halo
     : (rpEarth > 1.95)
-    ? vec3(0.32, 0.78, 0.98)
-    : vec3(0.45, 0.74, 0.96);
+    ? vec3(0.24, 0.78, 0.96) // H2/He + CH4 cerulean halo
+    : (teq > 185.0 && teq < 365.0)
+    ? vec3(0.22, 0.72, 1.0)  // Temperate Rayleigh blue
+    : (teq > 880.0)
+    ? vec3(1.0, 0.38, 0.12)  // Volcanic SiO/SO2 outgassing plume
+    : vec3(0.92, 0.64, 0.24); // Venusian H2SO4 golden haze
 
   vec3 twilightCol = vec3(1.0, 0.48, 0.22);
   float twilightBand = exp(-pow((dot(radialN, L) - 0.02) / 0.24, 2.0));
   vec3 atmoTint = mix(rayleighCol, twilightCol, twilightBand * 0.44);
 
-  return atmoTint * density * chord * (0.14 + 0.96 * sunLit) * fwdPhase * 0.98;
+  return atmoTint * density * chord * (0.14 + 0.96 * sunLit) * fwdPhase * 0.98 * atmoRetained;
 }
 
 float planetElevation(vec3 p, float seed, float teq, float rpEarth) {
@@ -727,8 +733,11 @@ vec3 shadePlanet(
   float rpEarth,
   float tidalLock,
   float seed,
+  vec4 bodyPhys,
   bool starBehind
 ) {
+  float ringStrength = bodyPhys.x;
+  float atmoRetained = bodyPhys.z;
   vec3 L = normalize(-hitPos);
   float ndotlGeom = dot(n, L);
 
@@ -768,19 +777,42 @@ vec3 shadePlanet(
     float jet = sin(lat * 16.5 + swirl * 3.1) * 0.5 + 0.5;
     float fineBand = sin(lat * 36.0 - eddy * 2.2) * 0.5 + 0.5;
 
-    vec3 bandCol1 = mix(baseCol * 0.72, vec3(0.14, 0.46, 0.74), 0.38);
-    vec3 bandCol2 = mix(baseCol * 1.28, vec3(0.90, 0.95, 1.0), 0.32);
-    vec3 beltWarm = mix(vec3(0.76, 0.58, 0.44), baseCol, 0.45);
+    vec3 bandCol1;
+    vec3 bandCol2;
+    vec3 beltWarm;
+    if (teq >= 880.0) {
+      // Hot / Ultra-Hot Giant: very low geometric albedo (Na/K alkali absorption) dark indigo-charcoal + hot silicate streaks
+      bandCol1 = vec3(0.06, 0.045, 0.12);
+      bandCol2 = vec3(0.24, 0.14, 0.28);
+      beltWarm = vec3(0.58, 0.22, 0.10);
+    } else if (teq >= 620.0) {
+      // Warm Hazy Sub-Neptune / Giant: photochemical amber-ochre & tan belts
+      bandCol1 = vec3(0.32, 0.22, 0.12);
+      bandCol2 = vec3(0.76, 0.62, 0.42);
+      beltWarm = vec3(0.62, 0.40, 0.22);
+    } else {
+      // Cool/Warm Methane Ice Giant / Sub-Neptune: cerulean-teal bands + pale cream ammonia zones
+      bandCol1 = mix(baseCol * 0.62, vec3(0.08, 0.42, 0.72), 0.52);
+      bandCol2 = mix(baseCol * 1.24, vec3(0.84, 0.94, 0.98), 0.40);
+      beltWarm = vec3(0.22, 0.58, 0.68);
+    }
     albedo = mix(bandCol1, bandCol2, jet * 0.72 + fineBand * 0.28);
-    albedo = mix(albedo, beltWarm, smoothstep(0.12, 0.42, abs(lat)) * (1.0 - jet) * 0.38);
+    albedo = mix(albedo, beltWarm, smoothstep(0.12, 0.42, abs(lat)) * (1.0 - jet) * 0.42);
 
     vec3 stormCenter = normalize(vec3(0.72, 0.26, 0.64));
     float dStorm = length((ns - stormCenter) * vec3(1.0, 2.3, 1.0));
     float stormRing = smoothstep(0.24, 0.06, dStorm);
     float stormEye = smoothstep(0.09, 0.02, dStorm);
-    albedo = mix(albedo, vec3(0.96, 0.84, 0.70), stormRing * 0.48);
-    albedo = mix(albedo, vec3(0.84, 0.54, 0.38), stormEye * 0.42);
+    albedo = mix(albedo, teq >= 880.0 ? vec3(0.88, 0.42, 0.24) : vec3(0.94, 0.86, 0.76), stormRing * 0.46);
+    albedo = mix(albedo, teq >= 880.0 ? vec3(0.42, 0.12, 0.08) : vec3(0.74, 0.48, 0.36), stormEye * 0.42);
     bumpStrength = 0.14;
+  } else if (atmoRetained < 0.05) {
+    // Airless stripped cratered rock (Mercury/Moon regolith)
+    elevC = planetElevation(ns, seed, teq, rpEarth);
+    float craters = smoothstep(0.72, 0.92, ridgedGranules(ns * 12.5 + vec3(seed * 4.0)));
+    albedo = mix(vec3(0.14, 0.135, 0.145), vec3(0.42, 0.40, 0.41), elevC);
+    albedo = mix(albedo, vec3(0.07, 0.068, 0.075), craters * 0.52);
+    bumpStrength = 0.78;
   } else if (teq > 185.0 && teq < 365.0) {
     elevC = planetElevation(ns, seed, teq, rpEarth);
     oceanMask = smoothstep(0.50, 0.42, elevC);
@@ -833,6 +865,12 @@ vec3 shadePlanet(
     albedo = mix(vec3(0.62, 0.80, 0.96), vec3(0.93, 0.97, 1.0), elevC);
     albedo = mix(albedo, vec3(0.44, 0.58, 0.74), lineae * 0.58);
     bumpStrength = 0.54;
+  } else if (teq >= 365.0 && teq < 900.0 && atmoRetained > 0.45) {
+    // Venusian golden-ochre sulfuric cloud shroud (thick swirling chevrons)
+    float swirl = fbm3(ns * 5.0 + vec3(uTime * 0.08 + seed * 2.0, 0.0, 0.0));
+    float chev = sin(ns.y * 12.0 + swirl * 3.6) * 0.5 + 0.5;
+    albedo = mix(vec3(0.46, 0.30, 0.12), vec3(0.92, 0.74, 0.40), chev * 0.72 + swirl * 0.28);
+    bumpStrength = 0.16;
   } else {
     elevC = planetElevation(ns, seed, teq, rpEarth);
     float craters = smoothstep(0.76, 0.92, ridgedGranules(ns * 11.5 + vec3(seed * 4.0)));
@@ -852,8 +890,8 @@ vec3 shadePlanet(
     nLit = normalize(n - (T * dT + B * dB) * (0.28 * bumpStrength));
   }
 
-  // Real Cassini-style striped ring shadows cast across the planet's sunlit clouds!
-  float ringShad = ringShadowOnPlanet(hitPos, bPos, bRad, rpEarth, L);
+  // Real Cassini-style striped ring shadows cast across the ringed planet's sunlit clouds!
+  float ringShad = ringShadowOnPlanet(hitPos, bPos, bRad, ringStrength, L);
 
   float ndotlBump = dot(nLit, L);
   float geomMask = smoothstep(-0.10, 0.14, ndotlGeom);
@@ -862,11 +900,17 @@ vec3 shadePlanet(
   vec3 starLight = mix(vec3(1.0), uStarColor, 0.42);
   vec3 dayColor = albedo * starLight * (0.10 + 1.10 * day);
 
-  // Subtle Rayleigh front-hemisphere atmospheric haze softening the sunlit limb (like NASA orbital photography)
+  // Subtle Rayleigh front-hemisphere atmospheric haze softening the sunlit limb (gated by retention!)
   float muView = clamp(dot(n, viewDir), 0.0, 1.0);
-  if (rpEarth > 1.05 || teq < 650.0) {
-    float limbHaze = pow(1.0 - muView, 2.2) * clamp(ndotlGeom + 0.15, 0.0, 1.0) * ringShad;
-    vec3 veilCol = (teq > 185.0 && teq < 365.0) ? vec3(0.28, 0.68, 1.0) : mix(vec3(0.32, 0.70, 0.96), uStarColor, 0.25);
+  if (atmoRetained > 0.08) {
+    float limbHaze = pow(1.0 - muView, 2.2) * clamp(ndotlGeom + 0.15, 0.0, 1.0) * ringShad * atmoRetained;
+    vec3 veilCol = (rpEarth > 1.95 && teq > 850.0)
+      ? vec3(0.46, 0.28, 0.90)
+      : (teq > 185.0 && teq < 365.0)
+      ? vec3(0.28, 0.68, 1.0)
+      : (rpEarth <= 1.95 && teq >= 365.0 && teq < 900.0)
+      ? vec3(0.92, 0.66, 0.26)
+      : mix(vec3(0.28, 0.72, 0.96), uStarColor, 0.25);
     dayColor = mix(dayColor, veilCol, limbHaze * 0.38);
   }
 
@@ -878,14 +922,14 @@ vec3 shadePlanet(
 
   vec3 nightColor = vec3(0.011, 0.017, 0.029);
 
-  // Soft warm ring-shine bounced onto the dark nightside of ringed worlds
-  if (rpEarth >= 2.25) {
-    float ringBounce = smoothstep(-0.35, 0.65, abs(dot(n, RING_NORM))) * (1.0 - day) * 0.055;
+  // Soft warm ring-shine bounced onto the dark nightside of physically ringed worlds
+  if (ringStrength > 0.05) {
+    float ringBounce = smoothstep(-0.35, 0.65, abs(dot(n, RING_NORM))) * (1.0 - day) * 0.055 * ringStrength;
     nightColor += mix(vec3(0.75, 0.82, 0.94), uStarColor, 0.40) * ringBounce;
   }
 
-  // Shimmering Magnetospheric Polar Auroral Ovals on nightside poles (emerald-cyan & violet!)
-  if ((rpEarth > 1.15 || (teq > 180.0 && teq < 420.0)) && teq < 880.0) {
+  // Shimmering Magnetospheric Polar Auroral Ovals on magnetized atmospheric worlds (zero on airless rock!)
+  if (atmoRetained > 0.30 && (rpEarth > 1.15 || (teq > 180.0 && teq < 420.0)) && teq < 880.0) {
     float absLat = abs(n.y);
     float oval = exp(-pow((absLat - 0.915) / 0.042, 2.0));
     float nightSide = smoothstep(0.18, -0.22, ndotlGeom);
@@ -898,9 +942,9 @@ vec3 shadePlanet(
     }
   }
 
-  // Hot Lava Worlds (Teq > 620 K): Sub-stellar magma ocean + glowing tectonic fissures
-  if (teq > 620.0 && rpEarth <= 1.95) {
-    float hotFrac = clamp((teq - 620.0) / 720.0, 0.0, 1.0);
+  // Hot Lava Worlds (Teq > 900 K): Sub-stellar magma ocean + glowing tectonic fissures
+  if (teq >= 900.0 && rpEarth <= 1.95) {
+    float hotFrac = clamp((teq - 880.0) / 720.0, 0.15, 1.0);
     float ridge = 1.0 - abs(fbm3(ns * 8.6 + vec3(uTime * 0.025 + seed * 4.0)) - 0.5) * 2.0;
     float fissures = smoothstep(0.79, 0.96, ridge);
     float calderas = smoothstep(0.74, 0.89, fbm3(ns * 14.0 + vec3(seed * 2.0)));
@@ -969,6 +1013,7 @@ void main() {
   float hitBodyRp = 1.5;
   float hitBodyTidal = 0.0;
   float hitBodySeed = 0.0;
+  vec4 hitBodyPhys = vec4(0.0, 0.0, 1.0, 0.0);
 
   for (int i = 0; i < 3; i++) {
     float kind = uBodyKind[i];
@@ -985,6 +1030,7 @@ void main() {
       hitBodyRp = uBodyRpEarth[i];
       hitBodyTidal = uBodyTidal[i];
       hitBodySeed = uBodySeed[i];
+      hitBodyPhys = uBodyPhys[i];
     }
   }
 
@@ -993,7 +1039,7 @@ void main() {
   if (bestType == 0) {
     // Check if any planet passes directly in front of the star limb for chromatic JWST transmission halo
     for (int i = 0; i < 3; i++) {
-      if (uBodyKind[i] > 0.5 && uBodyKind[i] < 1.5) {
+      if (uBodyKind[i] > 0.5 && uBodyKind[i] < 1.5 && uBodyPhys[i].z > 0.08) {
         vec3 oc = uBodyPos[i] - ro;
         float pr = dot(oc, rd);
         if (pr > 0.0 && pr < starHit.x) {
@@ -1001,7 +1047,7 @@ void main() {
           if (dLimb >= 1.0 && dLimb < 1.36) {
             float innerHalo = exp(-(dLimb - 1.0) * 16.0);
             float outerHalo = exp(-(dLimb - 1.0) * 7.8);
-            atmoTransitRim += vec3(1.0, 0.62, 0.24) * innerHalo * 0.50 + vec3(0.22, 0.78, 1.0) * outerHalo * 0.44;
+            atmoTransitRim += (vec3(1.0, 0.62, 0.24) * innerHalo * 0.50 + vec3(0.22, 0.78, 1.0) * outerHalo * 0.44) * uBodyPhys[i].z;
           }
         }
       }
@@ -1026,7 +1072,7 @@ void main() {
       }
       vec3 plCol = shadePlanet(
         hp, hitBodyPos, hitBodyRad, n, -rd,
-        hitBodyCol, hitBodyTeq, hitBodyRp, hitBodyTidal, hitBodySeed, hitCentral
+        hitBodyCol, hitBodyTeq, hitBodyRp, hitBodyTidal, hitBodySeed, hitBodyPhys, hitCentral
       );
       float edgeAA = smoothstep(0.0, 0.20, clamp(dot(n, -rd), 0.0, 1.0));
       col = mix(bgCol, plCol, edgeAA);
@@ -1065,11 +1111,12 @@ void main() {
       coronaCol += shadeCoronaVolumetric(ro, rd, bPos, bRad, uBodyColor[i], 0.36, -uStarSpin * 1.4, bestT, false) * 0.72;
       bridgeAccum += shadeRocheBridge(ro, rd, bPos, bRad, uBodyColor[i], bestT);
     } else {
-      // Volumetric outer atmosphere halo, sweeping photoevaporation tail, and tilted rings
-      atmoShellAccum += shadePlanetAtmosphere(ro, rd, bPos, bRad, uBodyTeq[i], uBodyRpEarth[i], bestT);
-      tailAccum += shadeEscapeTail(ro, rd, bPos, uBodyVel[i], bRad, uBodyTeq[i], uBodyRpEarth[i], bestT);
-      if (uBodyRpEarth[i] >= 2.25) {
-        vec4 rCol = shadePlanetRing(ro, rd, bPos, bRad, uBodyRpEarth[i], bestT);
+      // Volumetric outer atmosphere halo, sweeping photoevaporation tail, and Hill-validated rings
+      vec4 bp = uBodyPhys[i];
+      atmoShellAccum += shadePlanetAtmosphere(ro, rd, bPos, bRad, uBodyTeq[i], uBodyRpEarth[i], bp.z, bestT);
+      tailAccum += shadeEscapeTail(ro, rd, bPos, uBodyVel[i], bRad, uBodyTeq[i], uBodyRpEarth[i], bp.w, bestT);
+      if (bp.x > 0.05) {
+        vec4 rCol = shadePlanetRing(ro, rd, bPos, bRad, bp.x, bp.y, bestT);
         if (rCol.a > 0.01) {
           ringAccum = vec4(mix(ringAccum.rgb, rCol.rgb, rCol.a), max(ringAccum.a, rCol.a));
         }
@@ -1244,6 +1291,7 @@ export class Star3DStage {
         uBodyTidal: gl.getUniformLocation(prog, 'uBodyTidal[0]'),
         uBodySeed: gl.getUniformLocation(prog, 'uBodySeed[0]'),
         uBodyOrbitR: gl.getUniformLocation(prog, 'uBodyOrbitR[0]'),
+        uBodyPhys: gl.getUniformLocation(prog, 'uBodyPhys[0]'),
       };
       this.useWebGL = true;
       if (this.rendererTag) this.rendererTag.textContent = 'WEBGL2 VOLUMETRIC';
@@ -1727,20 +1775,19 @@ export class Star3DStage {
         const rpRatio = Math.sqrt(Math.max(150, depthPpm) * 1e-6);
         const plRad = clamp(dispStarR * rpRatio * 2.40, 0.078, 0.23);
         const pNum = b.pass ?? origIdx + 1;
-        const tidalLock = pDays < 14.0 ? 1.0 : 0.0;
         const seed = ((ticNum * 0.0173 + idx * 0.371) % 1 + 1) % 1;
 
-        const worldClass = rpEarth >= 2.25
-          ? (teq > 720 ? 'HOT RINGED SUB-NEPTUNE' : 'RINGED SUB-NEPTUNE')
-          : rpEarth > 1.95
-          ? (teq > 720 ? 'EVAPORATING SUB-NEPTUNE' : 'SUB-NEPTUNE')
-          : (teq > 185 && teq < 365)
-          ? (tidalLock > 0.5 ? 'EYEBALL HZ WORLD' : 'TEMPERATE WORLD')
-          : teq > 620
-          ? 'LAVA WORLD'
-          : teq <= 185
-          ? 'CRYOGENIC ICE'
-          : 'ROCKY SUPER-EARTH';
+        const pm = evaluatePlanetPhysicalModel({
+          rp: rpEarth,
+          teq,
+          seff,
+          periodDays: pDays,
+          aAu,
+          mStar,
+          seed: ticNum + idx * 17,
+        });
+        const tidalLock = pm.tidallyLocked ? 1.0 : 0.0;
+        const worldClass = pm.worldClass;
 
         bodies.push({
           kind: 1,
@@ -1756,6 +1803,12 @@ export class Star3DStage {
           rpEarth,
           tidalLock,
           seed,
+          bodyPhys: [
+            pm.ringStrength,
+            pm.ringType === 'icy' ? 1.0 : 0.0,
+            pm.atmoRetained,
+            pm.photoEvap,
+          ],
           aAu,
           vOrbKms,
           worldClass,
@@ -1984,6 +2037,7 @@ export class Star3DStage {
     const tidalArr = new Float32Array(3);
     const seedArr = new Float32Array(3);
     const orbitRArr = new Float32Array(3);
+    const physArr = new Float32Array(12);
 
     for (let i = 0; i < 3; i++) {
       const b = bodies[i];
@@ -2004,6 +2058,11 @@ export class Star3DStage {
       tidalArr[i] = b.tidalLock ?? 0.0;
       seedArr[i] = b.seed ?? (i * 0.37);
       orbitRArr[i] = b.orbitR ?? 0.0;
+      const bp = b.bodyPhys || [0, 0, 1, 0];
+      physArr[i * 4] = bp[0];
+      physArr[i * 4 + 1] = bp[1];
+      physArr[i * 4 + 2] = bp[2];
+      physArr[i * 4 + 3] = bp[3];
     }
 
     gl.viewport(0, 0, pw, ph);
@@ -2049,6 +2108,7 @@ export class Star3DStage {
     gl.uniform1fv(this.uniforms.uBodyTidal, tidalArr);
     gl.uniform1fv(this.uniforms.uBodySeed, seedArr);
     gl.uniform1fv(this.uniforms.uBodyOrbitR, orbitRArr);
+    gl.uniform4fv(this.uniforms.uBodyPhys, physArr);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

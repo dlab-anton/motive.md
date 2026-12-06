@@ -9,7 +9,8 @@
 
 import { computeStarTelemetry } from './astro-calc.js';
 import { COLORS, clamp, copyToClipboard, escapeHtml, fmtNum, getBestPass, safeNum, setupHiDPICanvas, starColorFromTeff } from './constants.js';
-import { WebGLSkyViewRenderer } from './webgl-skyview3d.js';
+import { evaluatePlanetPhysicalModel } from './planet-physics.js';
+import { SKY_ATMOS_PRIORS, WebGLSkyViewRenderer } from './webgl-skyview3d.js';
 
 export function computePlanetHabitability(target, selectedPassIdx = null) {
   const star = target?.star || {};
@@ -78,7 +79,8 @@ export function computePlanetHabitability(target, selectedPassIdx = null) {
       estGravityG = estMassEarth / Math.max(0.05, rp * rp);
     }
 
-    const likelyTidallyLocked = periodDays !== null && (periodDays < 35 && mStar < 0.75);
+    const lockPeriodCutoff = mStar < 0.60 ? 35 : (mStar < 0.85 ? 22 : 13);
+    const likelyTidallyLocked = periodDays !== null && periodDays < lockPeriodCutoff;
     return {
       idx,
       passNum: p.pass ?? idx + 1,
@@ -471,31 +473,51 @@ export class HzDossierModal {
     const rp = clamp(planet?.rp || 1.2, 0.35, 8.0);
     const maxR = Math.max(3.88, rp);
     const pxPerRe = Math.min((h * 0.27) / maxR, 26);
+    const seed = (Number(String(info.target?.ticId || '2457').replace(/\D/g, '')) || 2457) % 997;
+    const worldPm = evaluatePlanetPhysicalModel({
+      rp: planet?.rp || 1.2,
+      teq: planet?.teq ?? 450,
+      seff: planet?.seff ?? null,
+      periodDays: planet?.periodDays ?? null,
+      aAu: planet?.aAu ?? null,
+      mStar: info.mStar || 0.55,
+      massEarth: planet?.estMassEarth ?? null,
+      gEarth: planet?.estGravityG ?? null,
+      seed,
+    });
 
     const drawTexturedGlobe = (cx, cy, rPx, style, highlight = false, teqVal = 300, rpVal = 1.0) => {
       const r = Math.max(4, rPx);
 
-      // Optional rear ring arc for ringed sub-Neptunes / Neptune
-      const hasRing = (style === 'world' && rpVal >= 2.25) || style === 'neptune';
+      // Optional rear ring arc: ONLY when Hill sphere & temperature support rings (or Solar System Neptune reference!)
+      const hasRing = (style === 'world' && worldPm.ringType !== 'none') || style === 'neptune';
+      const isSilicateRing = style === 'world' && worldPm.ringType === 'silicate';
       if (hasRing && r >= 10) {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(-0.26);
-        ctx.strokeStyle = style === 'neptune' ? 'rgba(125, 211, 252, 0.22)' : 'rgba(226, 206, 172, 0.42)';
-        ctx.lineWidth = Math.max(1.2, r * 0.12);
+        ctx.strokeStyle = style === 'neptune'
+          ? 'rgba(125, 211, 252, 0.22)'
+          : isSilicateRing
+          ? 'rgba(168, 134, 102, 0.34)'
+          : 'rgba(226, 236, 248, 0.48)';
+        ctx.lineWidth = Math.max(1.2, r * (isSilicateRing ? 0.09 : 0.12));
         ctx.beginPath();
         ctx.ellipse(0, 0, r * 1.75, r * 0.36, 0, Math.PI, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
-      // Soft outer atmospheric bloom
-      if (style === 'earth' || style === 'neptune' || (style === 'world' && (rpVal > 1.3 || teqVal < 650))) {
+      // Soft outer atmospheric bloom (suppressed on airless stripped rocky worlds!)
+      const showAtmoGlow = style === 'earth' || style === 'neptune' || (style === 'world' && worldPm.atmoRetained > 0.15);
+      if (showAtmoGlow) {
         const atmoCol = style === 'earth' ? 'rgba(56, 189, 248, 0.28)'
           : style === 'neptune' ? 'rgba(56, 189, 248, 0.24)'
-          : teqVal > 620 ? 'rgba(249, 115, 22, 0.24)'
+          : (rpVal > 1.95 && teqVal >= 880) ? 'rgba(139, 92, 246, 0.30)'
+          : teqVal >= 900 ? 'rgba(249, 115, 22, 0.24)'
           : (teqVal >= 185 && teqVal <= 365) ? 'rgba(52, 211, 153, 0.28)'
-          : 'rgba(147, 197, 253, 0.22)';
+          : (rpVal <= 1.95 && teqVal > 365) ? 'rgba(245, 158, 11, 0.26)'
+          : 'rgba(56, 189, 248, 0.24)';
         const glow = ctx.createRadialGradient(cx, cy, r * 0.86, cx, cy, r * 1.30);
         glow.addColorStop(0, atmoCol);
         glow.addColorStop(1, 'rgba(6, 9, 15, 0)');
@@ -510,7 +532,7 @@ export class HzDossierModal {
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.clip();
 
-      // Base illuminated sphere fill
+      // Base illuminated sphere fill (chemically & thermally accurate!)
       const baseGrad = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.30, r * 0.06, cx, cy, r * 1.05);
       if (style === 'mars') {
         baseGrad.addColorStop(0, '#FDBA74');
@@ -524,9 +546,25 @@ export class HzDossierModal {
         baseGrad.addColorStop(0, '#67E8F9');
         baseGrad.addColorStop(0.5, '#0284C7');
         baseGrad.addColorStop(1, '#082F49');
+      } else if (rpVal > 1.95 && teqVal >= 880) {
+        // Dark low-albedo Na/K hot giant with warm thermal glow
+        baseGrad.addColorStop(0, '#6D28D9');
+        baseGrad.addColorStop(0.52, '#2E1065');
+        baseGrad.addColorStop(1, '#090612');
+      } else if (rpVal > 1.95 && teqVal >= 620) {
+        // Warm hazy sub-Neptune / giant
+        baseGrad.addColorStop(0, '#FDE68A');
+        baseGrad.addColorStop(0.52, '#B45309');
+        baseGrad.addColorStop(1, '#291508');
       } else if (rpVal > 1.95) {
-        baseGrad.addColorStop(0, '#BAE6FD');
-        baseGrad.addColorStop(0.52, '#2563EB');
+        // Cool/warm methane sub-Neptune / ice giant
+        baseGrad.addColorStop(0, '#A5F3FC');
+        baseGrad.addColorStop(0.52, '#0284C7');
+        baseGrad.addColorStop(1, '#082F49');
+      } else if (worldPm.isAirlessStripped) {
+        // Stripped bare cratered lunar/Mercury regolith
+        baseGrad.addColorStop(0, '#94A3B8');
+        baseGrad.addColorStop(0.55, '#475569');
         baseGrad.addColorStop(1, '#0F172A');
       } else if (teqVal <= 185) {
         baseGrad.addColorStop(0, '#F0F9FF');
@@ -536,7 +574,7 @@ export class HzDossierModal {
         baseGrad.addColorStop(0, '#38BDF8');
         baseGrad.addColorStop(0.55, '#0F5288');
         baseGrad.addColorStop(1, '#071B33');
-      } else if (teqVal <= 620) {
+      } else if (teqVal < 900) {
         baseGrad.addColorStop(0, '#FDE68A');
         baseGrad.addColorStop(0.55, '#B45309');
         baseGrad.addColorStop(1, '#2D1004');
@@ -549,7 +587,15 @@ export class HzDossierModal {
       ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
 
       // Procedural surface detail inside clipped globe
-      if (style === 'earth' || (style === 'world' && rpVal <= 1.95 && teqVal > 185 && teqVal <= 365)) {
+      if (style === 'world' && worldPm.isAirlessStripped) {
+        // Airless cratered regolith (Mercury/Moon craters)
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+        for (const [px, py, cr] of [[-0.28, -0.14, 0.22], [0.24, 0.16, 0.18], [-0.08, 0.34, 0.14], [0.18, -0.32, 0.12]]) {
+          ctx.beginPath();
+          ctx.arc(cx + px * r, cy + py * r, cr * r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (style === 'earth' || (style === 'world' && rpVal <= 1.95 && teqVal > 185 && teqVal <= 365)) {
         // Continents + emerald vegetation
         ctx.fillStyle = style === 'earth' ? 'rgba(34, 160, 88, 0.78)' : 'rgba(16, 185, 129, 0.76)';
         const patches = style === 'earth'
@@ -572,12 +618,18 @@ export class HzDossierModal {
         ctx.ellipse(cx + r * 0.18, cy + r * 0.18, r * 0.48, r * 0.09, 0.12, 0, Math.PI * 2);
         ctx.fill();
       } else if (style === 'neptune' || (style === 'world' && rpVal > 1.95)) {
-        // Zonal jet bands + anticyclonic storm oval
+        // Zonal jet bands + storm oval (tinted by chemistry: hot Na/K vs warm haze vs methane!)
+        const isHotGiant = style === 'world' && teqVal >= 880;
+        const isWarmHaze = style === 'world' && teqVal >= 620 && teqVal < 880;
         for (let b = -3; b <= 3; b++) {
-          ctx.fillStyle = b % 2 === 0 ? 'rgba(224, 242, 254, 0.18)' : 'rgba(12, 74, 110, 0.28)';
+          ctx.fillStyle = isHotGiant
+            ? (b % 2 === 0 ? 'rgba(249, 115, 22, 0.24)' : 'rgba(15, 6, 32, 0.44)')
+            : isWarmHaze
+            ? (b % 2 === 0 ? 'rgba(254, 243, 199, 0.20)' : 'rgba(120, 53, 15, 0.30)')
+            : (b % 2 === 0 ? 'rgba(224, 242, 254, 0.18)' : 'rgba(12, 74, 110, 0.28)');
           ctx.fillRect(cx - r, cy + (b * 0.24 - 0.06) * r, r * 2, r * 0.13);
         }
-        ctx.fillStyle = style === 'neptune' ? 'rgba(14, 116, 144, 0.65)' : 'rgba(253, 224, 171, 0.45)';
+        ctx.fillStyle = style === 'neptune' ? 'rgba(14, 116, 144, 0.65)' : (isHotGiant ? 'rgba(251, 146, 60, 0.55)' : 'rgba(253, 224, 171, 0.45)');
         ctx.beginPath();
         ctx.ellipse(cx - r * 0.18, cy + r * 0.18, r * 0.24, r * 0.11, -0.1, 0, Math.PI * 2);
         ctx.fill();
@@ -590,7 +642,7 @@ export class HzDossierModal {
         ctx.beginPath();
         ctx.ellipse(cx, cy - r * 0.88, r * 0.32, r * 0.12, 0, 0, Math.PI * 2);
         ctx.fill();
-      } else if (style === 'world' && teqVal > 620) {
+      } else if (style === 'world' && teqVal >= 900) {
         // Glowing incandescent lava fissures
         ctx.strokeStyle = 'rgba(251, 146, 60, 0.88)';
         ctx.lineWidth = Math.max(1, r * 0.07);
@@ -630,8 +682,12 @@ export class HzDossierModal {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(-0.26);
-        ctx.strokeStyle = style === 'neptune' ? 'rgba(125, 211, 252, 0.35)' : 'rgba(241, 224, 194, 0.72)';
-        ctx.lineWidth = Math.max(1.2, r * 0.12);
+        ctx.strokeStyle = style === 'neptune'
+          ? 'rgba(125, 211, 252, 0.35)'
+          : isSilicateRing
+          ? 'rgba(186, 148, 112, 0.56)'
+          : 'rgba(232, 240, 252, 0.78)';
+        ctx.lineWidth = Math.max(1.2, r * (isSilicateRing ? 0.09 : 0.12));
         ctx.beginPath();
         ctx.ellipse(0, 0, r * 1.75, r * 0.36, 0, 0, Math.PI);
         ctx.stroke();
@@ -1297,21 +1353,12 @@ export class HzDossierModal {
 }
 
 // ============================================================================
-// Panel B Top-Left Live PiP Thumbnail + Fullscreen 3D Surface Sky Vista Modal
+// Fullscreen 3D Surface Sky Vista Cinema Modal (launched from Dossier ⤢)
 // ============================================================================
 export class SkyViewCinemaModal {
-  constructor(getContext, getDossierContext, onOpenDossier) {
-    this.getContext = getContext;
+  constructor(getDossierContext, onOpenDossier) {
     this.getDossierContext = getDossierContext;
     this.onOpenDossier = onOpenDossier;
-
-    // Panel B Top-Left PiP Thumbnail
-    this.pipEl = document.getElementById('star3d-skyview-pip');
-    this.pipCanvas = document.getElementById('canvas-star3d-skyview-pip');
-    this.pipMetaEl = document.getElementById('star3d-skyview-pip-meta');
-    this.pipRenderer = null;
-    this._lastPipKey = '';
-    this._lastPipInfo = null;
 
     // Fullscreen Cinema Modal
     this.modalEl = document.getElementById('modal-skyview-cinema');
@@ -1322,6 +1369,7 @@ export class SkyViewCinemaModal {
     this.titleEl = document.getElementById('skyview-cinema-title');
     this.subEl = document.getElementById('skyview-cinema-sub');
     this.passesEl = document.getElementById('skyview-cinema-passes');
+    this.priorsEl = document.getElementById('skyview-cinema-priors');
     this.stageEl = document.getElementById('skyview-cinema-stage');
     this.glCanvas = document.getElementById('canvas-skyview-cinema-gl');
     this.hudCanvas = document.getElementById('canvas-skyview-cinema-hud');
@@ -1331,44 +1379,21 @@ export class SkyViewCinemaModal {
     this._viewContext = null;
     this._open = false;
     this._activePassIdx = null;
+    this._activePrior = 'auto';
     this._bindEvents();
   }
 
   _bindEvents() {
-    if (this.pipEl) {
-      // Stop Panel B 3D orbit drag when interacting with the PiP thumbnail
-      this.pipEl.addEventListener('pointerdown', (e) => e.stopPropagation());
-      this.pipEl.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.open();
-      });
-      this.pipEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          this.open();
-        }
-      });
-      // Animate live smoothly on hover, idle at 0% GPU otherwise
-      this.pipEl.addEventListener('pointerenter', () => {
-        if (this.pipRenderer?.ready && this._lastPipInfo && !this._open) {
-          this.pipRenderer.start();
-        }
-      });
-      this.pipEl.addEventListener('pointerleave', () => {
-        this.pipRenderer?.stop();
-      });
-    }
-
     this.btnClose?.addEventListener('click', () => this.close());
     this.backdropEl?.addEventListener('click', () => this.close());
     this.btnOpenDossier?.addEventListener('click', () => {
-      const context = this._viewContext;
-      const passIdx = this._activePassIdx;
+      const context = { ...this._viewContext, passIdx: this._activePassIdx };
       this.close();
-      this.onOpenDossier({ ...context, passIdx });
+      this.onOpenDossier(context);
     });
-    this.btnExpandFromDossier?.addEventListener('click', () => {
-      this.open(this.getDossierContext());
+    this.btnExpandFromDossier?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.open();
     });
   }
 
@@ -1376,61 +1401,14 @@ export class SkyViewCinemaModal {
     return this._open;
   }
 
-  updateThumbnail(target, selectedPassIdx = null) {
-    if (!this.pipEl || !this.pipCanvas) return;
-    if (!target) {
-      this.pipEl.classList.add('hidden');
-      this.pipRenderer?.stop();
-      this._lastPipKey = '';
-      return;
-    }
-
-    const passes = Array.isArray(target.passes) ? target.passes : [];
-    const key = `${target.ticId}|${selectedPassIdx ?? 'auto'}|${passes.length}|${target.star?.teff ?? ''}|${target.star?.radiusRsun ?? ''}`;
-    if (key === this._lastPipKey) return;
-    this._lastPipKey = key;
-
-    const info = computePlanetHabitability(target, selectedPassIdx);
-    this._lastPipInfo = info;
-
-    if (!this.pipRenderer && this.pipCanvas) {
-      this.pipRenderer = new WebGLSkyViewRenderer(this.pipCanvas, null, this.pipEl, {
-        interactive: false,
-        hudMode: 'thumb',
-      });
-    }
-
-    if (this.pipRenderer?.ready) {
-      this.pipEl.classList.remove('hidden');
-      const desc = this.pipRenderer.describeScene(info);
-      if (this.pipMetaEl) {
-        const prefix = desc.pl ? `P${desc.pl.passNum}` : 'HZ';
-        this.pipMetaEl.textContent = `${prefix} · ${desc.angDiamDeg.toFixed(1)}° (${desc.ratioVsSun.toFixed(1)}× ☉)`;
-      }
-      const drawThumb = () => {
-        if (!this.pipRenderer?.ready || !this._lastPipInfo) return;
-        const r = this.pipCanvas.getBoundingClientRect();
-        if (r.width > 4 && r.height > 4) {
-          this.pipRenderer.renderOnce(this._lastPipInfo);
-        } else {
-          requestAnimationFrame(() => {
-            if (this.pipRenderer?.ready && this._lastPipInfo) {
-              this.pipRenderer.renderOnce(this._lastPipInfo);
-            }
-          });
-        }
-      };
-      drawThumb();
-    }
-  }
-
-  open(context = this.getContext()) {
+  open() {
+    const context = this.getDossierContext();
     if (!this.modalEl || !context?.target) return;
 
     this._open = true;
     this._viewContext = context;
     this._activePassIdx = context.selectedPassIdx ?? null;
-    this.pipRenderer?.stop();
+    this._activePrior = 'auto';
     this.modalEl.classList.remove('hidden');
 
     requestAnimationFrame(() => this._renderCinema());
@@ -1458,16 +1436,31 @@ export class SkyViewCinemaModal {
       });
     }
 
-    const desc = this.cinemaRenderer?.describeScene(info);
+    const desc = this.cinemaRenderer?.describeScene(info, this._activePrior);
 
     if (this.titleEl) {
       const name = target.label || `TIC ${target.ticId}`;
       this.titleEl.textContent = `3D SURFACE SKY VISTA // ${name}`;
     }
     if (this.subEl && desc) {
+      const hNote = desc.scaleHeightKm > 0.5 ? `H ≈ ${Math.round(desc.scaleHeightKm)} km` : 'VACUUM (H ≈ 0 km)';
       this.subEl.textContent = pl
-        ? `FROM P${pl.passNum} AT ${desc.aAu.toFixed(4)} AU · ${desc.biomeTag} · ${pl.likelyTidallyLocked ? 'PERMANENT TWILIGHT' : 'DIURNAL SUNRISE'}`
-        : `FROM CONSERVATIVE HABITABLE ZONE (${desc.aAu.toFixed(3)} AU) · ${desc.biomeTag}`;
+        ? `FROM P${pl.passNum} AT ${desc.aAu.toFixed(4)} AU · ${desc.biomeTag} · ${desc.atmosLabel} (${hNote})`
+        : `FROM CONSERVATIVE HABITABLE ZONE (${desc.aAu.toFixed(3)} AU) · ${desc.biomeTag} · ${desc.atmosLabel}`;
+    }
+
+    // Atmosphere forward-model prior selector pills
+    if (this.priorsEl) {
+      this.priorsEl.innerHTML = SKY_ATMOS_PRIORS.map((pr) => {
+        const active = pr.id === this._activePrior ? 'active' : '';
+        return `<button type="button" class="mini-btn ${active}" data-sky-prior="${pr.id}">${escapeHtml(pr.label)}</button>`;
+      }).join('');
+      this.priorsEl.querySelectorAll('button[data-sky-prior]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this._activePrior = btn.dataset.skyPrior;
+          this._renderCinema();
+        });
+      });
     }
 
     // Multi-planet switcher pills (e.g., TOI-270 b / c / d)
@@ -1481,6 +1474,7 @@ export class SkyViewCinemaModal {
         this.passesEl.querySelectorAll('button[data-cinema-pass]').forEach((btn) => {
           btn.addEventListener('click', () => {
             this._activePassIdx = Number(btn.dataset.cinemaPass);
+            this._activePrior = 'auto';
             this._renderCinema();
           });
         });
@@ -1491,35 +1485,37 @@ export class SkyViewCinemaModal {
     }
 
     if (this.cinemaRenderer?.ready) {
-      this.cinemaRenderer.setScene(info);
+      this.cinemaRenderer.setScene(info, this._activePrior);
     }
 
-    // Compact 5-column telemetry footer strip beneath the 3D vista
+    // Compact 5-column physics telemetry footer strip beneath the 3D vista
     if (this.metricsEl && desc) {
       const teqStr = pl?.teq != null ? `${Math.round(pl.teq)} K (${Math.round(pl.teq - 273.15)}°C)` : '—';
-      const seffStr = pl?.seff != null ? `${pl.seff >= 10 ? pl.seff.toFixed(0) : pl.seff.toFixed(2)}× S⊕` : '—';
       const rpStr = pl?.rp != null ? `${pl.rp.toFixed(2)} R⊕` : 'HZ MODEL';
-      const lockStr = pl ? (pl.likelyTidallyLocked ? 'TIDALLY LOCKED' : 'DIURNAL CYCLE') : 'HZ REFERENCE';
+      const hStr = desc.scaleHeightKm > 0.5 ? `H ≈ ${Math.round(desc.scaleHeightKm)} km` : 'VACUUM';
+      const ringNote = desc.ringType === 'icy' ? ' · ICY RING'
+        : desc.ringType === 'silicate' ? ' · DUST RING'
+        : '';
       this.metricsEl.innerHTML = `
         <div class="svc-metric">
           <span class="svc-k">APPARENT STAR SIZE</span>
           <span class="svc-v cyan">${desc.angDiamDeg.toFixed(2)}° <small>(${desc.ratioVsSun.toFixed(1)}× SUN)</small></span>
         </div>
         <div class="svc-metric">
-          <span class="svc-k">ORBIT · INSOLATION</span>
-          <span class="svc-v">${desc.aAu.toFixed(4)} AU <small>· ${seffStr}</small></span>
+          <span class="svc-k">ATMOSPHERE · SCALE H</span>
+          <span class="svc-v">${escapeHtml(desc.atmosLabel)} <small>· ${hStr}</small></span>
+        </div>
+        <div class="svc-metric">
+          <span class="svc-k">RETENTION · SHORELINE</span>
+          <span class="svc-v">${escapeHtml(desc.retentionTag)} <small>· v_esc ${desc.vEscKms.toFixed(1)} km/s</small></span>
         </div>
         <div class="svc-metric">
           <span class="svc-k">EQUILIBRIUM TEMP</span>
           <span class="svc-v amber">${escapeHtml(teqStr)}</span>
         </div>
         <div class="svc-metric">
-          <span class="svc-k">BIOME · RADIUS</span>
-          <span class="svc-v">${escapeHtml(desc.biomeTag)} <small>· ${escapeHtml(rpStr)}</small></span>
-        </div>
-        <div class="svc-metric">
-          <span class="svc-k">ROTATION STATE</span>
-          <span class="svc-v">${escapeHtml(lockStr)}</span>
+          <span class="svc-k">WORLD ARCHETYPE</span>
+          <span class="svc-v">${escapeHtml(desc.biomeTag)}${ringNote} <small>· ${escapeHtml(rpStr)}</small></span>
         </div>
       `;
     }

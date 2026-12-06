@@ -11,6 +11,7 @@ export class LiveSSEClient {
   constructor(callbacks = {}) {
     this.onUpdate = callbacks.onUpdate || (() => {});
     this.onStatus = callbacks.onStatus || (() => {});
+    this.onCatalogChange = callbacks.onCatalogChange || (() => {});
 
     this.active = false;
     this.paused = false;
@@ -114,6 +115,13 @@ export class LiveSSEClient {
     return Math.max(0, (this.eventLog.length - 1) - this.playheadIdx);
   }
 
+  hasTelemetryEvents() {
+    return this.liveTargetsMap.size > 0 || this.eventLog.some((e) => {
+      const t = String(e?.type || '');
+      return t && t !== 'heartbeat' && t !== 'replay.packed' && t !== 'catalog.updated';
+    });
+  }
+
   getStatus() {
     return {
       active: this.active,
@@ -121,6 +129,7 @@ export class LiveSSEClient {
       connectionState: this.connectionState,
       behindCount: this.getBehindCount(),
       totalEvents: this.eventLog.length,
+      hasTelemetry: this.hasTelemetryEvents(),
       lastSeq: this.lastSeq,
     };
   }
@@ -145,6 +154,17 @@ export class LiveSSEClient {
       const drop = this.eventLog.length - MAX_EVENT_BUFFER;
       this.eventLog.splice(0, drop);
       this.playheadIdx = Math.max(-1, this.playheadIdx - drop);
+    }
+
+    const evType = String(ev.type || '');
+    if (
+      evType === 'replay.packed' ||
+      evType === 'catalog.updated' ||
+      evType === 'session.finished' ||
+      evType === 'run.completed' ||
+      evType === 'run.finished'
+    ) {
+      this.onCatalogChange(ev);
     }
 
     if (!this.paused) {
