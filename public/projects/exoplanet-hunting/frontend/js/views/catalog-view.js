@@ -166,8 +166,25 @@ export class CatalogView {
     const idx = await this.store.loadCatalogIndex();
     this.allTargets = Array.isArray(idx?.targets) ? idx.targets : [];
     this._populateFlagDropdown();
+    this._updateStatusPillCounts();
     this._loaded = true;
     requestAnimationFrame(() => this.render());
+  }
+
+  _updateStatusPillCounts() {
+    if (!this.statusPillsEl) return;
+    const counts = { ALL: this.allTargets.length, CANDIDATE: 0, PROMISING: 0, MARGINAL: 0, FALSE_POSITIVE: 0, INCONCLUSIVE: 0, NULL: 0 };
+    for (const t of this.allTargets) {
+      const st = String(t.status || 'NULL').toUpperCase();
+      if (st in counts) counts[st] += 1;
+      else if (st === 'KNOWN_ALIAS') counts.NULL += 1;
+      else counts.INCONCLUSIVE += 1;
+    }
+    const labels = { ALL: 'ALL', CANDIDATE: 'CAND', PROMISING: 'PROM', MARGINAL: 'MARG', FALSE_POSITIVE: 'FP', INCONCLUSIVE: 'INCONC', NULL: 'NULL' };
+    this.statusPillsEl.querySelectorAll('button[data-cat-status]').forEach((btn) => {
+      const k = btn.dataset.catStatus || 'ALL';
+      if (k in labels) btn.textContent = `${labels[k]} (${counts[k] ?? 0})`;
+    });
   }
 
   _populateFlagDropdown() {

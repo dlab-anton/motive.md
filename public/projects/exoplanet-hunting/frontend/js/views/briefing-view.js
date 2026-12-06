@@ -36,11 +36,32 @@ export class BriefingView {
     const m = this.store.manifest;
     const runs = m?.totalRuns ?? (m?.runs?.length || 10);
     const targets = m?.totalTargets ?? 58;
-    this.statsEl.innerHTML = `
-      <div class="bstat"><span class="bstat-num" style="color:${COLORS.green}">${targets}+</span><span class="bstat-lbl">REAL NASA TESS STARS</span></div>
-      <div class="bstat"><span class="bstat-num" style="color:${COLORS.cyan}">${runs}</span><span class="bstat-lbl">CHRONOLOGICAL RUNS</span></div>
-      <div class="bstat"><span class="bstat-num" style="color:${COLORS.amber}">200+</span><span class="bstat-lbl">VERIFIED SPOC FITS</span></div>
-      <div class="bstat"><span class="bstat-num" style="color:${COLORS.ink}">8-GATE</span><span class="bstat-lbl">AUTOMATED VETTING</span></div>`;
+    let candCnt = 0;
+    let promCnt = 0;
+    for (const r of (m?.runs || [])) {
+      candCnt += Number(r.counts?.CANDIDATE || 0);
+      promCnt += Number(r.counts?.PROMISING || 0);
+    }
+    const renderStrip = (liveSubs = null) => {
+      const subsLabel = liveSubs !== null ? `${liveSubs} LIVE` : `${runs}`;
+      this.statsEl.innerHTML = `
+        <div class="bstat"><span class="bstat-num" style="color:${COLORS.green}">${candCnt} CAND · ${promCnt} PROM</span><span class="bstat-lbl">VETTED SIGNALS (UNCONFIRMED)</span></div>
+        <div class="bstat"><span class="bstat-num" style="color:${COLORS.cyan}">${targets}</span><span class="bstat-lbl">REAL NASA TESS STARS</span></div>
+        <div class="bstat"><span class="bstat-num" style="color:${COLORS.amber}">${subsLabel}</span><span class="bstat-lbl">${liveSubs !== null ? 'MOTIVE SUBMISSIONS' : 'ARCHIVED RUNS'}</span></div>
+        <div class="bstat"><span class="bstat-num" style="color:${COLORS.ink}">8-GATE</span><span class="bstat-lbl">AUTOMATED VETTING</span></div>`;
+    };
+    renderStrip(null);
+
+    // Non-blocking live Motive API count refresh so Briefing never looks stale between static packs
+    const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
+    const url = isLocalHost ? '/api/motive-fleet' : '/api/public/projects/exoplanet-hunting/research-brief';
+    fetch(url, { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const subs = d?.totalSubmissions ?? d?.brief?.totalSubmissions ?? null;
+        if (typeof subs === 'number' && subs > 0) renderStrip(subs);
+      })
+      .catch(() => {});
   }
 
   renderFrame(dtMs = 16) {

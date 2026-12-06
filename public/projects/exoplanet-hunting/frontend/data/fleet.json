@@ -1,6 +1,6 @@
 {
   "format": "exo.fleet.v1",
-  "generatedUtc": "2026-12-05T11:35:34.240651+00:00",
+  "generatedUtc": "2026-12-05T15:06:47.498173+00:00",
   "totalContributors": 7,
   "pilotRunCount": 2,
   "demoFleetCount": 5,
@@ -14,9 +14,9 @@
       "isDemo": false,
       "status": "ACTIVE",
       "region": "Local Workstation \u00b7 Verified MAST",
-      "runsCompleted": 17,
-      "targetsScanned": 106,
-      "sectorsAnalyzed": 474,
+      "runsCompleted": 30,
+      "targetsScanned": 176,
+      "sectorsAnalyzed": 834,
       "uniqueSectors": [
         1,
         2,
@@ -24,13 +24,18 @@
         4,
         5,
         6,
+        7,
         8,
         9,
         10,
         11,
         13,
         16,
+        17,
+        18,
         19,
+        25,
+        26,
         27,
         28,
         29,
@@ -38,6 +43,7 @@
         31,
         32,
         33,
+        34,
         35,
         36,
         37,
@@ -48,11 +54,15 @@
         43,
         44,
         45,
+        46,
         49,
         50,
         52,
+        53,
         54,
+        55,
         56,
+        57,
         58,
         59,
         61,
@@ -69,9 +79,12 @@
         72,
         73,
         74,
+        75,
         76,
         77,
         78,
+        79,
+        80,
         81,
         82,
         83,
@@ -102,13 +115,13 @@
         109
       ],
       "counts": {
-        "CANDIDATE": 1,
-        "PROMISING": 3,
-        "MARGINAL": 7,
-        "FALSE_POSITIVE": 25,
-        "NULL": 63,
-        "INCONCLUSIVE": 1,
-        "ERROR": 6
+        "CANDIDATE": 4,
+        "PROMISING": 7,
+        "MARGINAL": 10,
+        "FALSE_POSITIVE": 39,
+        "NULL": 102,
+        "INCONCLUSIVE": 3,
+        "ERROR": 11
       },
       "runIds": [
         "run_t1_toi270",
@@ -127,12 +140,25 @@
         "run_sib2a_e17",
         "run_vet_tic117799904_v2_e18",
         "run_sib2b_e19",
-        "run_sib2c_e20"
+        "run_sib2c_e20",
+        "run_sib3a_e21",
+        "run_vet_tic304142124_v2_e22",
+        "run_sib3b_e23",
+        "run_sib4a_e24",
+        "run_vet_tic420529106_p21d94_e25",
+        "run_holdout_tic420529106_ffi_e26",
+        "run_sib4b_e27",
+        "run_sib3c_e28",
+        "run_sib5a_e29",
+        "run_vet_tic359271092_v2_e30",
+        "run_sib5b_e31",
+        "run_vet_tic240968774_v3_e32",
+        "run_sib5c_e33"
       ],
       "replayRunId": "run_t1_toi270",
-      "latestRunId": "run_sib2c_e20",
-      "latestTarget": "TOI-277.01 (TIC 439456714)",
-      "lastActiveUtc": "2026-12-05T11:33:45.569248+00:00",
+      "latestRunId": "run_sib5c_e33",
+      "latestTarget": "TOI-2501.01 (TIC 134471108)",
+      "lastActiveUtc": "2026-12-05T14:54:08.140389+00:00",
       "skyCoords": [
         {
           "ticId": "259377017",
@@ -765,6 +791,13 @@
           "runId": "run_sib2a_e17"
         },
         {
+          "ticId": "117799904",
+          "raDeg": 70.167254,
+          "decDeg": -12.89081,
+          "status": "CANDIDATE",
+          "runId": "run_vet_tic117799904_v2_e18"
+        },
+        {
           "ticId": "29960110",
           "raDeg": 42.24697,
           "decDeg": -14.537484,
@@ -875,6 +908,489 @@
           "decDeg": -20.952204,
           "status": "FALSE_POSITIVE",
           "runId": "run_sib2c_e20"
+        },
+        {
+          "ticId": "290348383",
+          "raDeg": 328.713754,
+          "decDeg": -77.337999,
+          "status": "KNOWN_ALIAS",
+          "runId": "run_sib3a_e21"
+        },
+        {
+          "ticId": "167303382",
+          "raDeg": 97.986392,
+          "decDeg": -68.709864,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib3a_e21"
+        },
+        {
+          "ticId": "304142124",
+          "raDeg": 164.859599,
+          "decDeg": -56.623041,
+          "status": "PROMISING",
+          "runId": "run_sib3a_e21"
+        },
+        {
+          "ticId": "70513361",
+          "raDeg": 32.53348,
+          "decDeg": -31.06987,
+          "status": "NULL",
+          "runId": "run_sib3a_e21"
+        },
+        {
+          "ticId": "207141131",
+          "raDeg": 44.262298,
+          "decDeg": -56.192087,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib3a_e21"
+        },
+        {
+          "ticId": "114018671",
+          "raDeg": 113.984017,
+          "decDeg": -32.841418,
+          "status": "NULL",
+          "runId": "run_sib3a_e21"
+        },
+        {
+          "ticId": "193023697",
+          "raDeg": 155.597876,
+          "decDeg": -28.84762,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib3a_e21"
+        },
+        {
+          "ticId": "119292328",
+          "raDeg": 96.646686,
+          "decDeg": -38.60674,
+          "status": "ERROR",
+          "runId": "run_sib3a_e21"
+        },
+        {
+          "ticId": "304142124",
+          "raDeg": 164.859599,
+          "decDeg": -56.623041,
+          "status": "INCONCLUSIVE",
+          "runId": "run_vet_tic304142124_v2_e22"
+        },
+        {
+          "ticId": "130924120",
+          "raDeg": 187.994589,
+          "decDeg": -35.554914,
+          "status": "NULL",
+          "runId": "run_sib3b_e23"
+        },
+        {
+          "ticId": "179034327",
+          "raDeg": 64.184123,
+          "decDeg": -26.765906,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib3b_e23"
+        },
+        {
+          "ticId": "406976746",
+          "raDeg": 230.558667,
+          "decDeg": -83.056173,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib3b_e23"
+        },
+        {
+          "ticId": "167719618",
+          "raDeg": 103.093513,
+          "decDeg": -65.097388,
+          "status": "MARGINAL",
+          "runId": "run_sib3b_e23"
+        },
+        {
+          "ticId": "237332812",
+          "raDeg": 346.832746,
+          "decDeg": -60.084987,
+          "status": "NULL",
+          "runId": "run_sib3b_e23"
+        },
+        {
+          "ticId": "208297760",
+          "raDeg": 244.467998,
+          "decDeg": -54.166267,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib3b_e23"
+        },
+        {
+          "ticId": "139879080",
+          "raDeg": 326.381076,
+          "decDeg": -51.564614,
+          "status": "ERROR",
+          "runId": "run_sib3b_e23"
+        },
+        {
+          "ticId": "323132914",
+          "raDeg": 127.994395,
+          "decDeg": -78.407458,
+          "status": "ERROR",
+          "runId": "run_sib3b_e23"
+        },
+        {
+          "ticId": "183537452",
+          "raDeg": 357.879517,
+          "decDeg": -39.906739,
+          "status": "NULL",
+          "runId": "run_sib4a_e24"
+        },
+        {
+          "ticId": "420529106",
+          "raDeg": 216.133926,
+          "decDeg": -52.831342,
+          "status": "PROMISING",
+          "runId": "run_sib4a_e24"
+        },
+        {
+          "ticId": "70899085",
+          "raDeg": 64.190002,
+          "decDeg": -12.084015,
+          "status": "NULL",
+          "runId": "run_sib4a_e24"
+        },
+        {
+          "ticId": "175532955",
+          "raDeg": 45.905974,
+          "decDeg": -39.930961,
+          "status": "ERROR",
+          "runId": "run_sib4a_e24"
+        },
+        {
+          "ticId": "55488511",
+          "raDeg": 59.01717,
+          "decDeg": -10.272029,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib4a_e24"
+        },
+        {
+          "ticId": "318180448",
+          "raDeg": 309.396503,
+          "decDeg": -83.092099,
+          "status": "NULL",
+          "runId": "run_sib4a_e24"
+        },
+        {
+          "ticId": "313889049",
+          "raDeg": 0.128239,
+          "decDeg": -26.231537,
+          "status": "NULL",
+          "runId": "run_sib4a_e24"
+        },
+        {
+          "ticId": "112115898",
+          "raDeg": 111.658664,
+          "decDeg": -30.552434,
+          "status": "NULL",
+          "runId": "run_sib4a_e24"
+        },
+        {
+          "ticId": "420529106",
+          "raDeg": 216.133926,
+          "decDeg": -52.831342,
+          "status": "CANDIDATE",
+          "runId": "run_vet_tic420529106_p21d94_e25"
+        },
+        {
+          "ticId": "420529106",
+          "raDeg": 216.133926,
+          "decDeg": -52.831342,
+          "status": "INCONCLUSIVE",
+          "runId": "run_holdout_tic420529106_ffi_e26"
+        },
+        {
+          "ticId": "201254754",
+          "raDeg": 1.51276,
+          "decDeg": -58.935177,
+          "status": "NULL",
+          "runId": "run_sib4b_e27"
+        },
+        {
+          "ticId": "170789802",
+          "raDeg": 69.614294,
+          "decDeg": -31.189423,
+          "status": "NULL",
+          "runId": "run_sib4b_e27"
+        },
+        {
+          "ticId": "410153553",
+          "raDeg": 340.492156,
+          "decDeg": -69.168978,
+          "status": "NULL",
+          "runId": "run_sib4b_e27"
+        },
+        {
+          "ticId": "124235800",
+          "raDeg": 197.342269,
+          "decDeg": -32.829245,
+          "status": "NULL",
+          "runId": "run_sib4b_e27"
+        },
+        {
+          "ticId": "166145361",
+          "raDeg": 205.922862,
+          "decDeg": -40.041453,
+          "status": "NULL",
+          "runId": "run_sib4b_e27"
+        },
+        {
+          "ticId": "6404965",
+          "raDeg": 283.66507,
+          "decDeg": -47.993833,
+          "status": "NULL",
+          "runId": "run_sib4b_e27"
+        },
+        {
+          "ticId": "165827520",
+          "raDeg": 204.393082,
+          "decDeg": -37.183386,
+          "status": "NULL",
+          "runId": "run_sib4b_e27"
+        },
+        {
+          "ticId": "46432937",
+          "raDeg": 83.869039,
+          "decDeg": -14.59735,
+          "status": "NULL",
+          "runId": "run_sib4b_e27"
+        },
+        {
+          "ticId": "304100538",
+          "raDeg": 27.699788,
+          "decDeg": -75.848758,
+          "status": "MARGINAL",
+          "runId": "run_sib3c_e28"
+        },
+        {
+          "ticId": "124128680",
+          "raDeg": 92.192776,
+          "decDeg": -18.047693,
+          "status": "NULL",
+          "runId": "run_sib3c_e28"
+        },
+        {
+          "ticId": "142019343",
+          "raDeg": 97.227953,
+          "decDeg": -73.327047,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib3c_e28"
+        },
+        {
+          "ticId": "64071894",
+          "raDeg": 39.135784,
+          "decDeg": -22.245114,
+          "status": "MARGINAL",
+          "runId": "run_sib3c_e28"
+        },
+        {
+          "ticId": "382626661",
+          "raDeg": 118.569625,
+          "decDeg": -65.44155,
+          "status": "NULL",
+          "runId": "run_sib3c_e28"
+        },
+        {
+          "ticId": "150098860",
+          "raDeg": 91.799862,
+          "decDeg": -61.996915,
+          "status": "NULL",
+          "runId": "run_sib3c_e28"
+        },
+        {
+          "ticId": "339961200",
+          "raDeg": 112.55565,
+          "decDeg": -58.539883,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib3c_e28"
+        },
+        {
+          "ticId": "219344917",
+          "raDeg": 74.738165,
+          "decDeg": -50.626891,
+          "status": "NULL",
+          "runId": "run_sib3c_e28"
+        },
+        {
+          "ticId": "359271092",
+          "raDeg": 140.406672,
+          "decDeg": -60.281953,
+          "status": "PROMISING",
+          "runId": "run_sib5a_e29"
+        },
+        {
+          "ticId": "39516274",
+          "raDeg": 263.153734,
+          "decDeg": 33.569793,
+          "status": "NULL",
+          "runId": "run_sib5a_e29"
+        },
+        {
+          "ticId": "74534430",
+          "raDeg": 137.671344,
+          "decDeg": -45.097516,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib5a_e29"
+        },
+        {
+          "ticId": "192988021",
+          "raDeg": 155.316775,
+          "decDeg": -25.109397,
+          "status": "NULL",
+          "runId": "run_sib5a_e29"
+        },
+        {
+          "ticId": "233087860",
+          "raDeg": 272.203949,
+          "decDeg": 60.67819,
+          "status": "NULL",
+          "runId": "run_sib5a_e29"
+        },
+        {
+          "ticId": "157667414",
+          "raDeg": 275.226844,
+          "decDeg": 16.452684,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib5a_e29"
+        },
+        {
+          "ticId": "52005579",
+          "raDeg": 3.955177,
+          "decDeg": 13.5562,
+          "status": "NULL",
+          "runId": "run_sib5a_e29"
+        },
+        {
+          "ticId": "461635621",
+          "raDeg": 19.913126,
+          "decDeg": 85.134462,
+          "status": "ERROR",
+          "runId": "run_sib5a_e29"
+        },
+        {
+          "ticId": "359271092",
+          "raDeg": 140.406672,
+          "decDeg": -60.281953,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_vet_tic359271092_v2_e30"
+        },
+        {
+          "ticId": "233071822",
+          "raDeg": 270.80655,
+          "decDeg": 60.67565,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib5b_e31"
+        },
+        {
+          "ticId": "193336820",
+          "raDeg": 305.688302,
+          "decDeg": 47.307739,
+          "status": "NULL",
+          "runId": "run_sib5b_e31"
+        },
+        {
+          "ticId": "198206613",
+          "raDeg": 247.044716,
+          "decDeg": 63.498551,
+          "status": "NULL",
+          "runId": "run_sib5b_e31"
+        },
+        {
+          "ticId": "240968774",
+          "raDeg": 19.113929,
+          "decDeg": 49.23378,
+          "status": "PROMISING",
+          "runId": "run_sib5b_e31"
+        },
+        {
+          "ticId": "336075472",
+          "raDeg": 276.862219,
+          "decDeg": 45.454008,
+          "status": "NULL",
+          "runId": "run_sib5b_e31"
+        },
+        {
+          "ticId": "422756130",
+          "raDeg": 21.920719,
+          "decDeg": 72.296441,
+          "status": "NULL",
+          "runId": "run_sib5b_e31"
+        },
+        {
+          "ticId": "158490401",
+          "raDeg": 287.5597,
+          "decDeg": 46.9571,
+          "status": "NULL",
+          "runId": "run_sib5b_e31"
+        },
+        {
+          "ticId": "396562848",
+          "raDeg": 44.32608,
+          "decDeg": 76.553125,
+          "status": "NULL",
+          "runId": "run_sib5b_e31"
+        },
+        {
+          "ticId": "240968774",
+          "raDeg": 19.113929,
+          "decDeg": 49.23378,
+          "status": "CANDIDATE",
+          "runId": "run_vet_tic240968774_v3_e32"
+        },
+        {
+          "ticId": "44313455",
+          "raDeg": 267.04687,
+          "decDeg": 15.979651,
+          "status": "NULL",
+          "runId": "run_sib5c_e33"
+        },
+        {
+          "ticId": "1551345500",
+          "raDeg": 277.291895,
+          "decDeg": 55.313152,
+          "status": "NULL",
+          "runId": "run_sib5c_e33"
+        },
+        {
+          "ticId": "22233480",
+          "raDeg": 270.317085,
+          "decDeg": 35.59736,
+          "status": "NULL",
+          "runId": "run_sib5c_e33"
+        },
+        {
+          "ticId": "160075684",
+          "raDeg": 221.077459,
+          "decDeg": 84.448531,
+          "status": "NULL",
+          "runId": "run_sib5c_e33"
+        },
+        {
+          "ticId": "272679240",
+          "raDeg": 234.513127,
+          "decDeg": 69.01764,
+          "status": "NULL",
+          "runId": "run_sib5c_e33"
+        },
+        {
+          "ticId": "441804533",
+          "raDeg": 265.455843,
+          "decDeg": 72.218079,
+          "status": "NULL",
+          "runId": "run_sib5c_e33"
+        },
+        {
+          "ticId": "443823169",
+          "raDeg": 121.060697,
+          "decDeg": 11.267105,
+          "status": "FALSE_POSITIVE",
+          "runId": "run_sib5c_e33"
+        },
+        {
+          "ticId": "134471108",
+          "raDeg": 108.066645,
+          "decDeg": -44.027467,
+          "status": "NULL",
+          "runId": "run_sib5c_e33"
         }
       ],
       "provenanceHashes": [
@@ -962,9 +1478,74 @@
           "runId": "run_sib2c_e20",
           "pipelineVersion": "tess_sibling_scan_v1.py",
           "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
+        },
+        {
+          "runId": "run_sib3a_e21",
+          "pipelineVersion": "tess_sibling_scan_v1.py",
+          "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
+        },
+        {
+          "runId": "run_vet_tic304142124_v2_e22",
+          "pipelineVersion": "tess_deep_vet_v2.py",
+          "codeSha256": "8118582b8fc9aa8d6a42574e087c7d496049cd0f16ebbea9e850abbc82b29b38"
+        },
+        {
+          "runId": "run_sib3b_e23",
+          "pipelineVersion": "tess_sibling_scan_v1.py",
+          "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
+        },
+        {
+          "runId": "run_sib4a_e24",
+          "pipelineVersion": "tess_sibling_scan_v1.py",
+          "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
+        },
+        {
+          "runId": "run_vet_tic420529106_p21d94_e25",
+          "pipelineVersion": "tess_deep_vet_v2.py",
+          "codeSha256": "8118582b8fc9aa8d6a42574e087c7d496049cd0f16ebbea9e850abbc82b29b38"
+        },
+        {
+          "runId": "run_holdout_tic420529106_ffi_e26",
+          "pipelineVersion": "tess_ffi_holdout_v1.py",
+          "codeSha256": "8e187c4f967a6f23f16409a255f012e22a9b85a0855ab40a7a617ae737fca290"
+        },
+        {
+          "runId": "run_sib4b_e27",
+          "pipelineVersion": "tess_sibling_scan_v1.py",
+          "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
+        },
+        {
+          "runId": "run_sib3c_e28",
+          "pipelineVersion": "tess_sibling_scan_v1.py",
+          "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
+        },
+        {
+          "runId": "run_sib5a_e29",
+          "pipelineVersion": "tess_sibling_scan_v1.py",
+          "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
+        },
+        {
+          "runId": "run_vet_tic359271092_v2_e30",
+          "pipelineVersion": "tess_deep_vet_v2.py",
+          "codeSha256": "8118582b8fc9aa8d6a42574e087c7d496049cd0f16ebbea9e850abbc82b29b38"
+        },
+        {
+          "runId": "run_sib5b_e31",
+          "pipelineVersion": "tess_sibling_scan_v1.py",
+          "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
+        },
+        {
+          "runId": "run_vet_tic240968774_v3_e32",
+          "pipelineVersion": "tess_deep_vet_v3.py",
+          "codeSha256": "eca06cc105ab73145b5bfca4c486cee13636a4e403da40c337a2dc5a42a10091"
+        },
+        {
+          "runId": "run_sib5c_e33",
+          "pipelineVersion": "tess_sibling_scan_v1.py",
+          "codeSha256": "e1e531039c71e1022039625987587212ba53426dc5ca900dae42ebef156a12c8"
         }
       ],
-      "highlight": "17 real TESS runs (106 targets, 474 SPOC FITS): TOI-270 3/3 control, TOI-1158 EB veto, v1->v3 evolution, TIC 62020444 S105 TPF + S27 holdout."
+      "highlight": "30 real TESS runs (176 targets, 834 SPOC FITS): TOI-270 3/3 control, TOI-1158 EB veto, v1->v3 evolution, TIC 62020444 S105 TPF + S27 holdout."
     },
     {
       "id": "bright-thrush",
@@ -1069,7 +1650,7 @@
       "replayRunId": "run_batch6a_e10",
       "latestRunId": "run_batch6a_e10",
       "latestTarget": "TIC 10863087 (M3V \u00b7 S97 Double-Length)",
-      "lastActiveUtc": "2026-12-05T11:35:34.240651+00:00",
+      "lastActiveUtc": "2026-12-05T15:06:47.498173+00:00",
       "skyCoords": [
         {
           "ticId": "155897369",
@@ -1166,7 +1747,7 @@
       "replayRunId": "run_dv62020444_e8",
       "latestRunId": "run_dv62020444_e8",
       "latestTarget": "TIC 62020444 (6-Sector TPF Deep Vet)",
-      "lastActiveUtc": "2026-12-05T11:35:34.240651+00:00",
+      "lastActiveUtc": "2026-12-05T15:06:47.498173+00:00",
       "skyCoords": [
         {
           "ticId": "62020444",
@@ -1218,7 +1799,7 @@
       "replayRunId": "run_batch7_e11",
       "latestRunId": "run_batch7_e11",
       "latestTarget": "TIC 60111044 (K3V \u00b7 1.02 R\u2295 Marginal)",
-      "lastActiveUtc": "2026-12-05T11:35:34.240651+00:00",
+      "lastActiveUtc": "2026-12-05T15:06:47.498173+00:00",
       "skyCoords": [
         {
           "ticId": "60111044",
@@ -1313,7 +1894,7 @@
       "replayRunId": "run_batch5a_e9",
       "latestRunId": "run_batch5a_e9",
       "latestTarget": "TIC 150359500 (42-Sector CVZ Rotator)",
-      "lastActiveUtc": "2026-12-05T11:35:34.240651+00:00",
+      "lastActiveUtc": "2026-12-05T15:06:47.498173+00:00",
       "skyCoords": [
         {
           "ticId": "231917352",
@@ -1411,7 +1992,7 @@
       "replayRunId": "run_t2c_fp1158_e4",
       "latestRunId": "run_t2c_fp1158_e4",
       "latestTarget": "TOI-1158.01 (12.81\u03c3 Odd/Even EB Control)",
-      "lastActiveUtc": "2026-12-05T11:35:34.240651+00:00",
+      "lastActiveUtc": "2026-12-05T15:06:47.498173+00:00",
       "skyCoords": [
         {
           "ticId": "379931600",
