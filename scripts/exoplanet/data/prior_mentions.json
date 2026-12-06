@@ -1,0 +1,78 @@
+{
+  "format": "exo.prior-mentions.v1",
+  "updatedUtc": "2026-12-06T06:20:00Z",
+  "entries": [
+    {
+      "ticId": "374908396",
+      "hostName": "TOI-6621",
+      "periodDays": 1.986052,
+      "status": "TRULY_UNREPORTED",
+      "checkedUtc": "2026-12-06T06:15:00Z",
+      "sources": [],
+      "notes": "Zero matches in NASA Exoplanet Archive, ExoFOP TOI/CTOI, Gaia DR4, arXiv, Zooniverse Planet Hunters TESS, GitHub, or Ilvarra for the 1.986 d inner signal (only TOI-6621.01 at 4.2808 d is known)."
+    },
+    {
+      "ticId": "420529106",
+      "hostName": "TOI-6558",
+      "periodDays": 21.95836,
+      "status": "TRULY_UNREPORTED",
+      "checkedUtc": "2026-12-06T06:15:00Z",
+      "sources": [],
+      "notes": "Zero official or informal mentions of the outer 21.96 d sibling signal (only inner TOI-6558.01 at 9.5327 d appears in an arXiv ML-vetting paper)."
+    },
+    {
+      "ticId": "359271092",
+      "hostName": "GJ 341 / TOI-741",
+      "periodDays": 14.195129,
+      "status": "TRULY_UNREPORTED",
+      "checkedUtc": "2026-12-06T06:16:00Z",
+      "sources": [],
+      "notes": "Zero official or informal mentions of a 14.195 d signal (only GJ 341 b at 7.577 d is known; DiTomasso+ 2025 ruled out >15.1 M_earth companions). CAUTION: 14.195 d is near TESS's 13.7 d orbit and GJ 341 has strong stellar activity + 1 unrelated DR4 EB <60\"; requires extra Earthshine/activity check before CTOI."
+    },
+    {
+      "ticId": "306990399",
+      "hostName": "TOI-5034",
+      "periodDays": 13.375254,
+      "status": "INFORMALLY_NOTED_UNCATALOGED",
+      "checkedUtc": "2026-12-06T06:12:00Z",
+      "sources": [
+        "Planet Hunters TESS (Zooniverse Talk)",
+        "ilvarra.com (independent TESS AI survey)"
+      ],
+      "notes": "Uncataloged in NASA NEA, ExoFOP TOI/CTOI, Gaia DR4, and peer-reviewed literature, but previously flagged informally on Planet Hunters TESS Talk and ilvarra.com (~13.375 d, ~1600 ppm). Our run provides first formal unboosted statistical validation (FPP_raw=0.00839, NFPP=0.00061) + 7-yr FFI holdout + Gaia DR4 PASS. Credit prior spotters in any CTOI/note."
+    },
+    {
+      "ticId": "117799904",
+      "hostName": "TOI-2457",
+      "periodDays": 3.291097,
+      "status": "INFORMALLY_NOTED_UNCATALOGED",
+      "checkedUtc": "2026-12-06T06:15:00Z",
+      "sources": [
+        "Public GitHub TESS transit pipeline catalog (3.291093 d, 1.39 R_earth)"
+      ],
+      "notes": "Uncataloged in official NASA TOI/CTOI/NEA/DR4 lists, but previously flagged in a public GitHub transit-search catalog. Independently validated here (VALIDATED_MULTIPLICITY, FPP_20x=0.00265, NFPP=0.00006, Gaia DR4 PASS)."
+    },
+    {
+      "ticId": "317134140",
+      "hostName": "TOI-2514",
+      "periodDays": 0.571865,
+      "status": "INFORMALLY_NOTED_UNCATALOGED",
+      "checkedUtc": "2026-12-06T06:15:00Z",
+      "sources": [
+        "Public GitHub TESS transit pipeline catalog (0.571863 d USP, 1.31 R_earth)"
+      ],
+      "notes": "Uncataloged in official NASA TOI/CTOI/NEA/DR4 lists, but previously listed as an unpromoted 0.572 d USP candidate in a public GitHub transit catalog. Independently vetted here with Mandel-Agol + Gaia DR4 PASS (NFPP=0.012 needs SG1 clearance)."
+    },
+    {
+      "ticId": "240968774",
+      "hostName": "TOI-1467",
+      "periodDays": 3.154135,
+      "status": "INFORMALLY_NOTED_UNCATALOGED",
+      "checkedUtc": "2026-12-06T06:15:00Z",
+      "sources": [
+        "TESS unpromoted TCE-2 / ilvarra.com (3.154 d)"
+      ],
+      "notes": "Uncataloged in official NASA TOI/CTOI/NEA/DR4 lists, but previously noted as an unpromoted TCE-2 / ilvarra.com signal. Independently validated here (VALIDATED_MULTIPLICITY, FPP_20x=0.00730, NFPP=0.00033, Gaia DR4 PASS)."
+    }
+  ]
+}
