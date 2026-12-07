@@ -11,7 +11,7 @@ import { resolve } from 'node:path';
 import type { SupportAction } from '../src/lib/support.ts';
 import { MOTIVE_CREDIT_UNIT, parseAllocateCreditsInput, type CreditWallet } from '../src/lib/credits.ts';
 import { openApplicationDatabase } from './app-database.ts';
-import { isTrustedAppOrigin, loadApplicationConfig } from './app-config.ts';
+import { isTrustedAppOrigin, isTrustedBrowserWriteOrigin, loadApplicationConfig } from './app-config.ts';
 import { loadApplicationGatewayProfiles } from './app-profiles.ts';
 import { LedgerKernel } from '../packages/accounting/src/kernel.ts';
 import { createInferenceGateway } from './gateway/app.ts';
@@ -288,7 +288,10 @@ app.post('/api/account/delete', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 app.use('/api', async (req, res, next) => {
-  if (req.method !== 'GET' && (!isTrustedAppOrigin(appConfig, req.headers.origin) || !req.is('application/json'))) { res.status(403).json({ error: 'Request origin not allowed.' }); return; }
+  if (req.method !== 'GET' && (!req.is('application/json') || !isTrustedBrowserWriteOrigin(appConfig,
+    { origin: req.headers.origin, host: req.headers.host, path: req.path }))) {
+    res.status(403).json({ error: 'Request origin not allowed.' }); return;
+  }
   try {
     if (accountConfig.provider === 'local-better-auth' && auth) {
       const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });

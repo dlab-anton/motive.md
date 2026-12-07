@@ -13,6 +13,8 @@ type EnvironmentSource = Readonly<Record<string, string | undefined>>;
 
 const LOCAL_CANONICAL_ORIGIN = 'http://127.0.0.1:4317';
 const LOCAL_ALIAS_ORIGIN = 'http://localhost:4317';
+const PRODUCTION_APP_ORIGIN = 'https://motive.md';
+const PRODUCTION_ALIAS_HOST = 'motive-md.vercel.app';
 
 export class ApplicationConfigError extends Error {
   constructor(readonly issues: readonly string[]) {
@@ -98,4 +100,16 @@ export function loadApplicationConfig(env: EnvironmentSource = process.env): App
 
 export function isTrustedAppOrigin(config: Pick<ApplicationConfig, 'trustedOrigins'>, origin: string | undefined): boolean {
   return typeof origin === 'string' && config.trustedOrigins.includes(origin);
+}
+
+export function isTrustedBrowserWriteOrigin(
+  config: Pick<ApplicationConfig, 'appOrigin' | 'trustedOrigins'>,
+  request: { origin?: string; host?: string; path: string },
+  env: EnvironmentSource = process.env,
+): boolean {
+  if (isTrustedAppOrigin(config, request.origin)) return true;
+  // The path is relative to the /api mount. Keep the alias on its own origin and outside callback allowlists.
+  return /^\/participation(?:\/|$)/i.test(request.path)
+    && request.origin === `https://${PRODUCTION_ALIAS_HOST}` && request.host === PRODUCTION_ALIAS_HOST
+    && config.appOrigin === PRODUCTION_APP_ORIGIN && env.VERCEL === '1' && env.VERCEL_ENV === 'production';
 }

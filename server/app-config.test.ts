@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Pool } from 'pg';
-import { ApplicationConfigError, isTrustedAppOrigin, loadApplicationConfig } from './app-config.ts';
+import { ApplicationConfigError, isTrustedAppOrigin, isTrustedBrowserWriteOrigin, loadApplicationConfig } from './app-config.ts';
 import { OpenRouterFundingService } from './funding/service.ts';
+
+const productionEnv = { NODE_ENV: 'production', VERCEL: '1', VERCEL_ENV: 'production', MOTIVE_APP_ORIGIN: 'https://motive.md' };
+const productionAlias = { origin: 'https://motive-md.vercel.app', host: 'motive-md.vercel.app', path: '/participation/join' };
 
 describe('application origin and listener configuration', () => {
   it('preserves the exact local defaults and development-only localhost alias', () => {
@@ -85,5 +88,59 @@ describe('application origin and listener configuration', () => {
 
   it.each(['1023', '65536', '4318.5', 'not-a-port'])('retains the bounded API port validation: %s', port => {
     expect(() => loadApplicationConfig({ MOTIVE_API_PORT: port })).toThrow(ApplicationConfigError);
+  });
+});
+
+describe('browser-session write origins', () => {
+  const config = loadApplicationConfig(productionEnv);
+
+  it.each([
+    '/participation/join',
+    '/participation/tokens/credential/revoke',
+    '/participation/projects/exoplanet-hunting/tokens/credential/revoke',
+    '/participation/projects/matmul-4x4x4/tokens/credential/revoke',
+  ])('accepts the exact production alias on the browser-session gate for %s', path => {
+    expect(isTrustedBrowserWriteOrigin(config, { ...productionAlias, path }, productionEnv)).toBe(true);
+  });
+
+  it('preserves canonical and local origin behavior without adding the alias to callback trust', () => {
+    expect(isTrustedBrowserWriteOrigin(config, { ...productionAlias, origin: config.appOrigin }, productionEnv)).toBe(true);
+    expect(isTrustedAppOrigin(config, productionAlias.origin)).toBe(false);
+    expect(config.trustedOrigins).toEqual(['https://motive.md']);
+    expect(config.fundingCallbackUrl).toBe('https://motive.md/?project=circle-packing#backing');
+    const local = loadApplicationConfig({});
+    for (const origin of local.trustedOrigins) {
+      expect(isTrustedBrowserWriteOrigin(local, { path: '/participation/join', origin }, {})).toBe(true);
+    }
+  });
+
+  it.each([
+    undefined, 'null', 'http://motive-md.vercel.app', 'https://motive-md.vercel.app:443',
+    'https://motive-md.vercel.app/', 'https://motive-md.vercel.app.example',
+    'https://motive-md-staging.vercel.app', 'https://motive-md.vercel.app, https://foreign.example',
+  ])('rejects other Origin values even on the alias host: %s', origin => {
+    expect(isTrustedBrowserWriteOrigin(config, { ...productionAlias, origin }, productionEnv)).toBe(false);
+  });
+
+  it.each([
+    undefined, 'motive.md', 'motive-md.vercel.app:443', 'motive-md.vercel.app.',
+    'motive-md.vercel.app.example', 'motive-md-git-preview.vercel.app', 'motive-md.vercel.app, other.example',
+  ])('rejects the alias Origin on a different or absent Host: %s', host => {
+    expect(isTrustedBrowserWriteOrigin(config, { ...productionAlias, host }, productionEnv)).toBe(false);
+  });
+
+  it.each([
+    { VERCEL: undefined }, { VERCEL: '0' }, { VERCEL_ENV: undefined },
+    { VERCEL_ENV: 'development' }, { VERCEL_ENV: 'preview' }, { MOTIVE_APP_ORIGIN: 'https://pilot.motive.test' },
+  ])('keeps the exception off outside canonical Vercel production: %j', overrides => {
+    const env = { ...productionEnv, ...overrides };
+    expect(isTrustedBrowserWriteOrigin(loadApplicationConfig(env), productionAlias, env)).toBe(false);
+  });
+
+  it.each([
+    '/participation-extra/join', '/support', '/account/delete', '/funding/openrouter/connect',
+    '/funding/openrouter/callback', '/mcp-consent/request/approve', '/mcp-oauth/token',
+  ])('keeps the alias outside the origin allowlist for %s', path => {
+    expect(isTrustedBrowserWriteOrigin(config, { ...productionAlias, path }, productionEnv)).toBe(false);
   });
 });
