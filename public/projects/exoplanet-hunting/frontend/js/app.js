@@ -11,7 +11,7 @@ import {
   statusColor,
   statusCssClass,
 } from './constants.js';
-import { DataStore } from './data-store.js';
+import { ReplaySourceStore } from './replay-source-store.js';
 import { ReplayEngine } from './replay-engine.js';
 import { LiveSSEClient } from './live-sse.js';
 import { SkyRadarPanel } from './panels/sky-radar.js';
@@ -43,7 +43,11 @@ class ExoplanetConsoleApp {
     this._pinnedLocalReplay = false;
     this._localDataConnected = false;
     this._localPollTimer = null;
-    this._switchingSource = false;
+    this._sourceTask = null;
+    this._sourceLoadId = 0;
+    this._routeId = 0;
+    this._localRefreshId = null;
+    this._pendingLocalRoute = null;
     this.activeSectorIdx = 0;
     this.selectedPassIdx = null;
     this.lastTargetKey = '';
@@ -53,7 +57,7 @@ class ExoplanetConsoleApp {
     this._awaitingGotoKey = false;
     this._gotoTimer = null;
 
-    this.store = new DataStore();
+    this.store = new ReplaySourceStore();
 
     // 7 Live Console Instrument Panels
     this.skyPanel = new SkyRadarPanel(
@@ -84,7 +88,7 @@ class ExoplanetConsoleApp {
         if (idx >= 0) this.activeSectorIdx = idx;
       }
       this.oscPanel.setHighlightEpoch(bjd);
-    });
+    }, relative => this.store.resolveVettingFigureUrl(relative));
     this.pixelPanel = new PixelGaiaPanel();
     this.agentPanel = new AgentTickerPanel(this.store, (runId, ticId) => {
       if (this.mode === 'LIVE') {
@@ -102,7 +106,8 @@ class ExoplanetConsoleApp {
 
     this.liveSse = new LiveSSEClient({
       onUpdate: (snap) => {
-        if (this.dataSource === 'LOCAL' && !this._pinnedLocalReplay && this.liveSse.hasTelemetryEvents() && this.mode !== 'LIVE') {
+        if (this.dataSource !== 'LOCAL') return;
+        if (!this._pinnedLocalReplay && this.liveSse.hasTelemetryEvents() && this.mode !== 'LIVE') {
           this._setConsoleFeed('LIVE');
         }
         if (this.mode === 'LIVE' && this.activeView === 'console') {
@@ -110,11 +115,7 @@ class ExoplanetConsoleApp {
         }
       },
       onStatus: (st) => this._updateLiveIndicators(st),
-      onCatalogChange: () => {
-        if (this.dataSource === 'LOCAL') {
-          this._refreshLocalData({ force: false });
-        }
-      },
+      onCatalogChange: () => { void this._refreshLocalData(); },
     });
 
     // Modals & Drawers
@@ -150,7 +151,7 @@ class ExoplanetConsoleApp {
       (runId, ticId) => this.openInConsole(runId, ticId),
       (opts) => this.buildShareUrl(opts),
       {
-        onRefreshLocal: () => this._refreshLocalData({ force: true, notifyButton: true }),
+        onRefreshLocal: () => this._refreshLocalData(),
       }
     );
     this.briefingView = new BriefingView(this.store, {
@@ -170,6 +171,8 @@ class ExoplanetConsoleApp {
 
   _cacheDom() {
     this.elLeftRail = document.getElementById('left-rail');
+    this.elConsoleShell = document.getElementById('console-shell');
+    this.elConsoleEmpty = document.getElementById('console-source-empty');
     this.btnRailToggle = document.getElementById('btn-rail-toggle');
     this.elRailGlyph = document.getElementById('rail-toggle-glyph');
 
@@ -209,35 +212,18 @@ class ExoplanetConsoleApp {
   }
 
   async boot() {
-    const manifest = await this.store.loadManifest();
-    if (this.store.usingFallback && this.elNotice) {
-      this.elNotice.classList.remove('hidden');
-      this.elNotice.innerHTML =
-        `<span>DATA BUNDLE <code>./data/manifest.json</code> NOT FOUND — DISPLAYING BUILT-IN TOI-270 CONTROL FALLBACK</span>` +
-        `<button type="button" class="mini-btn" id="btn-dismiss-notice">DISMISS</button>`;
-      document.getElementById('btn-dismiss-notice')?.addEventListener('click', () => {
-        this.elNotice.classList.add('hidden');
-      });
-    }
-
-    this._populateRunSelector(manifest);
     if (IS_LOCAL_HOST) {
       document.querySelectorAll('a[href^="/?project=exoplanet-hunting"]').forEach((link) => {
         link.href = new URL(link.getAttribute('href'), 'https://motive.md');
       });
     }
     this._startUtcClock();
-    this.briefingView.updateStats();
-    this._updateSourceHud();
-
-    const route = this._parseLocationRoute();
-    await this._applyRoute(route, { fromBoot: true });
-    this.replay.startLoop();
-
     window.addEventListener('popstate', () => {
-      const r = this._parseLocationRoute();
-      this._applyRoute(r, { fromPopstate: true });
+      void this._applyRoute(this._parseLocationRoute(), { fromPopstate: true });
     });
+    const route = this._parseLocationRoute();
+    this.replay.startLoop();
+    await this._applyRoute(route, { fromBoot: true });
   }
 
   _parseLocationRoute() {
@@ -292,111 +278,96 @@ class ExoplanetConsoleApp {
   }
 
   async _applyRoute(route, { fromBoot = false, fromPopstate = false } = {}) {
+    const routeId = ++this._routeId;
+    const current = () => routeId === this._routeId;
     this._suppressUrlSync = true;
     try {
-      const wantsLocal = route.source === 'LOCAL' || route.mode === 'LIVE';
-      if (wantsLocal && this.dataSource !== 'LOCAL') {
-        await this.setDataSource('LOCAL', {
-          preferReplay: Boolean(route.run || route.tic || route.slug || route.source === 'LOCAL'),
-          keepConsoleTarget: Boolean(route.run || route.tic || route.slug),
-        });
-      } else if (!wantsLocal && this.dataSource !== 'PUBLIC') {
-        await this.setDataSource('PUBLIC', { keepConsoleTarget: Boolean(route.run || route.tic || route.slug) });
-      }
+      const hasTarget = Boolean(route.run || route.tic || route.slug);
+      const legacyLocalReplay = route.run && route.run !== 'ALL' && !this.store.isPublicRun(route.run);
+      const wantsLocal = route.source === 'LOCAL' || (!route.source && (route.mode === 'LIVE' ||
+        !route.mode && this.store.isSameOriginLocal() && (!hasTarget || legacyLocalReplay)));
+      const source = wantsLocal ? 'LOCAL' : 'PUBLIC';
+      const sourceTask = this.setDataSource(source, {
+        preferReplay: hasTarget || route.mode === 'REPLAY',
+        keepConsoleTarget: hasTarget,
+        fromRoute: true,
+      });
+      if (route.view || fromPopstate) void this.setView(route.view || 'console', { syncUrl: false, load: false });
+      await sourceTask;
+      if (!current()) return;
+      if (wantsLocal) this._pendingLocalRoute = hasTarget && !this.store.manifest ? route : null;
 
       let runId = route.run;
       let ticId = route.tic;
-
-      // Optional slug resolution (?slug=toi-6621)
       if (!runId && route.slug && this.store.manifest?.discoverySlugs) {
-        const entries = Object.entries(this.store.manifest.discoverySlugs);
-        const hit = entries.find(([, v]) => String(v?.slug || '').toLowerCase() === route.slug);
+        const hit = Object.entries(this.store.manifest.discoverySlugs)
+          .find(([, value]) => String(value?.slug || '').toLowerCase() === route.slug);
         if (hit) {
-          ticId = ticId || hit[0];
           runId = hit[1].runId;
+          ticId ||= hit[0];
         }
       }
-
-      if (!runId && ticId) {
+      if (this.store.manifest && !runId && ticId) {
         runId = (await this._resolveBestRunForTic(ticId)) || '';
+        if (!current()) return;
       }
 
-      const runsMeta = this.store.getRunsMeta();
-      const validRun = runId && runId !== 'ALL' && runsMeta.some((r) => r.runId === runId);
-
+      const runs = this.store.getRunsMeta();
+      const validRun = runId && runId !== 'ALL' && runs.some(run => run.runId === runId);
       const speed = Number.isFinite(route.speed) && route.speed > 0 ? route.speed : 1;
       this.replay.setSpeed(speed);
-      this.elSpeedGroup?.querySelectorAll('.speed-btn').forEach((button) => {
+      this.elSpeedGroup?.querySelectorAll('.speed-btn').forEach(button => {
         button.classList.toggle('active', Number(button.dataset.speed) === speed);
       });
 
       if (validRun) {
-        if (this.dataSource === 'LOCAL') this._pinnedLocalReplay = true;
+        if (wantsLocal) this._pinnedLocalReplay = true;
         this._setConsoleFeed('REPLAY');
-        await this.replay.init(runId);
+        if (!await this.replay.init(runId) || !current()) return;
         if (this.elRunSelector) this.elRunSelector.value = runId;
         const targets = this.replay.currentRun?.targets || [];
-        const isSingle = targets.length <= 1;
-        const hasSpecificTarget = Boolean(ticId) || isSingle;
         const targetArg = ticId || (targets[0]?.ticId ?? 0);
-
-        if (route.play === true) {
-          const stIdx = Number.isFinite(route.stage) ? route.stage : 0;
-          await this.replay.jumpToTarget(runId, targetArg, stIdx, false);
-          this.replay.setPlaying(true);
-        } else if (hasSpecificTarget || route.play === false || Number.isFinite(route.stage)) {
-          const stIdx = Number.isFinite(route.stage) ? route.stage : PIPELINE_STAGES.length - 1;
-          await this.replay.jumpToTarget(runId, targetArg, stIdx, true);
-        } else {
-          this.replay.setPlaying(true);
+        if (route.play === true || ticId || targets.length <= 1 || route.play === false || Number.isFinite(route.stage)) {
+          const stage = route.stage ?? (route.play === true ? 0 : PIPELINE_STAGES.length - 1);
+          await this.replay.jumpToTarget(runId, targetArg, stage, route.play !== true);
+          if (!current()) return;
         }
+        this.replay.setPlaying(route.play === true ||
+          (route.play !== false && !ticId && targets.length > 1 && !Number.isFinite(route.stage)));
         this._renderScrubTicks();
-      } else if (fromBoot || runId === 'ALL' || (fromPopstate && !route.view && !route.mode)) {
-        await this.replay.init('ALL');
+      } else if (runs.length && this.mode !== 'LIVE' &&
+          (runId === 'ALL' || source === 'PUBLIC' && (fromBoot || fromPopstate) || !this.replay.currentRun)) {
+        this._setConsoleFeed('REPLAY');
+        if (!await this.replay.init('ALL') || !current()) return;
         this.replay.setPlaying(route.play !== false);
         if (this.elRunSelector) this.elRunSelector.value = 'ALL';
         this._renderScrubTicks();
       }
+      if (route.mode === 'LIVE' && wantsLocal && !validRun) this._resumeLiveStream();
+      await this.setView(route.view || (hasTarget ? 'console' : this.activeView), { syncUrl: false });
+      if (!current()) return;
 
-      if (route.mode === 'LIVE' && !validRun && !ticId) {
-        await this.setDataSource('LOCAL', { preferReplay: false });
-      } else if (route.mode === 'REPLAY' && this.dataSource !== 'PUBLIC' && route.source !== 'LOCAL') {
-        await this.setDataSource('PUBLIC');
+      if (fromPopstate) this._closeTargetOverlays();
+      if (validRun && this.getActiveSnapshot()?.target) {
+        if (route.dossier) this.hzDossierModal.open();
+        else if (route.atmos) this.atmosLabModal.open();
       }
-
-      if (route.view) {
-        await this.setView(route.view);
-      } else if (validRun || fromPopstate) {
-        await this.setView('console');
-      }
-
-      if (fromPopstate) {
-        this.skyviewCinemaModal?.close();
-        this.hzDossierModal.close();
-        this.atmosLabModal.close();
-      }
-      if (route.dossier && this.replay.currentTarget) {
-        this.hzDossierModal.open();
-      } else if (route.atmos && this.replay.currentTarget) {
-        this.atmosLabModal.open();
-      }
-
       this._updateDocumentTitle();
     } finally {
-      this._suppressUrlSync = false;
+      if (current()) this._suppressUrlSync = false;
     }
   }
 
   _getAppBaseUrl() {
-    // Resolves cleanly whether hosted at "/", "/projects/exoplanet-hunting/frontend/", or localhost
-    return new URL('./', window.location.href);
+    return IS_LOCAL_HOST ? new URL('https://motive.md/projects/exoplanet-hunting/frontend/')
+      : new URL('./', window.location.href);
   }
 
   buildShareUrl({ runId = null, ticId = null, dossier = false, play = false, usePretty = true } = {}) {
     const snap = this.getActiveSnapshot();
     const rid = runId || snap?.run?.runId || (this.replay.selectedScope !== 'ALL' ? this.replay.selectedScope : '');
     const tid = ticId !== null && ticId !== undefined ? String(ticId) : (snap?.target?.ticId ? String(snap.target.ticId) : '');
-    const isLocalOnly = this.dataSource === 'LOCAL' || IS_LOCAL_HOST;
+    const isLocalOnly = this.dataSource === 'LOCAL';
     const base = isLocalOnly ? this.store.getLocalConsoleUrl() : this._getAppBaseUrl();
     const isHttp = base.protocol === 'http:' || base.protocol === 'https:';
 
@@ -453,15 +424,17 @@ class ExoplanetConsoleApp {
     if (this._suppressUrlSync || typeof window === 'undefined' || !window.history) return;
     if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
     const u = new URL(window.location.href);
+    const localOverride = u.searchParams.get('local');
     u.search = '';
+    if (localOverride && localOverride === this.store.localOrigin) u.searchParams.set('local', localOverride);
+    if (this.dataSource === 'LOCAL') u.searchParams.set('source', 'local');
+    else if (this.store.isSameOriginLocal()) u.searchParams.set('source', 'public');
 
     if (this.activeView !== 'console') {
       u.searchParams.set('view', this.activeView);
-      if (this.dataSource === 'LOCAL') u.searchParams.set('source', 'local');
     } else if (this.mode === 'LIVE') {
       u.searchParams.set('mode', 'LIVE');
     } else {
-      if (this.dataSource === 'LOCAL') u.searchParams.set('source', 'local');
       const runId = this.replay.currentRun?.runId || '';
       const ticId = this.replay.currentTarget?.ticId ? String(this.replay.currentTarget.ticId) : '';
       if (this.dataSource === 'PUBLIC' || IS_LOCAL_HOST) {
@@ -507,8 +480,9 @@ class ExoplanetConsoleApp {
     });
   }
 
-  async setView(viewName, { syncUrl = true } = {}) {
+  async setView(viewName, { syncUrl = true, load = true } = {}) {
     if (!VIEW_IDS.includes(viewName)) return;
+    const sourceId = this._sourceLoadId;
     this.activeView = viewName;
 
     this.elLeftRail?.querySelectorAll('.rail-btn[data-view]').forEach((btn) => {
@@ -523,6 +497,9 @@ class ExoplanetConsoleApp {
       }
     }
 
+    this._updateConsoleAvailability();
+    if (syncUrl) this._syncUrl(true);
+    if (!load || !this.store.manifest || sourceId !== this._sourceLoadId) return;
     if (viewName === 'fleet') {
       await this.fleetView.ensureLoaded();
     } else if (viewName === 'catalog') {
@@ -530,10 +507,12 @@ class ExoplanetConsoleApp {
     } else if (viewName === 'briefing') {
       this.briefingView.updateStats();
     }
-    if (syncUrl) this._syncUrl(true);
   }
 
   async openInConsole(runId, ticId) {
+    const sourceId = this._sourceLoadId;
+    const resolvedRun = runId || this.replay.currentRun?.runId;
+    if (!resolvedRun || !this.store.getRunsMeta().some(meta => meta.runId === resolvedRun)) return;
     if (this.dataSource === 'LOCAL') {
       this._pinnedLocalReplay = true;
       if (this.mode === 'LIVE') {
@@ -544,12 +523,12 @@ class ExoplanetConsoleApp {
       this._setConsoleFeed('REPLAY');
     }
     await this.setView('console', { syncUrl: false });
+    if (sourceId !== this._sourceLoadId) return;
     const targetArg = ticId ? String(ticId) : 0;
-    const resolvedRun = runId || this.replay.currentRun?.runId;
-    if (resolvedRun && this.replay.selectedScope !== resolvedRun) {
-      await this.replay.setScope(resolvedRun);
-    }
+    if (this.replay.selectedScope !== resolvedRun && !await this.replay.setScope(resolvedRun)) return;
+    if (sourceId !== this._sourceLoadId) return;
     await this.replay.jumpToTarget(resolvedRun, targetArg, PIPELINE_STAGES.length - 1, true);
+    if (sourceId !== this._sourceLoadId) return;
     if (this.elRunSelector && resolvedRun) {
       const hasOpt = Array.from(this.elRunSelector.options).some((o) => o.value === resolvedRun);
       if (hasOpt) this.elRunSelector.value = resolvedRun;
@@ -571,6 +550,8 @@ class ExoplanetConsoleApp {
       const localTag = this.store.isLocalOnlyRun(r.runId) ? ' ★LOCAL' : '';
       html += `<option value="${escapeHtml(r.runId)}">[${ord}] ${escapeHtml(r.title)} (${r.targetCount ?? '?'}★)${localTag}</option>`;
     }
+    if (!runs.length) html = '<option value="ALL">NO SAVED REPLAYS</option>';
+    this.elRunSelector.disabled = runs.length === 0;
     this.elRunSelector.innerHTML = html;
     if (prevValue && Array.from(this.elRunSelector.options).some((o) => o.value === prevValue)) {
       this.elRunSelector.value = prevValue;
@@ -605,6 +586,7 @@ class ExoplanetConsoleApp {
     this.btnLiveCatchup?.addEventListener('click', () => this._resumeLiveStream());
 
     this.elRunSelector?.addEventListener('change', async () => {
+      const sourceId = this._sourceLoadId;
       if (this.dataSource === 'LOCAL') {
         this._pinnedLocalReplay = true;
         if (this.mode === 'LIVE') {
@@ -614,7 +596,7 @@ class ExoplanetConsoleApp {
       } else if (this.mode !== 'REPLAY') {
         this._setConsoleFeed('REPLAY');
       }
-      await this.replay.setScope(this.elRunSelector.value);
+      if (!await this.replay.setScope(this.elRunSelector.value) || sourceId !== this._sourceLoadId) return;
       this._renderScrubTicks();
       this._syncLiveBehindPill();
       this._syncUrl(true);
@@ -824,18 +806,37 @@ class ExoplanetConsoleApp {
     if (this.elDataPlaneBadge) {
       if (!isLocal) {
         this.elDataPlaneBadge.textContent = 'PUBLIC DATA · MOTIVE.MD';
-      } else if (!this._localDataConnected && !this.store.isSameOriginLocal()) {
-        this.elDataPlaneBadge.textContent = 'LOCAL · OFFLINE';
       } else if (this.liveSse.connectionState === 'CONNECTED' && this.liveSse.hasTelemetryEvents()) {
         this.elDataPlaneBadge.textContent = `LOCAL · LIVE + ${this.store.getRunsMeta().length} RUNS`;
+      } else if (!this._localDataConnected) {
+        this.elDataPlaneBadge.textContent = this._sourceTask ? 'LOCAL · CONNECTING' : 'LOCAL · OFFLINE';
       } else {
         this.elDataPlaneBadge.textContent = `LOCAL · ${this.store.getRunsMeta().length} RUNS`;
       }
     }
     this.catalogView?.updateSourceBanner?.({
       connected: this._localDataConnected || !isLocal,
-      sseState: this.liveSse.connectionState,
+      pending: Boolean(this._sourceTask),
     });
+    this._updateConsoleAvailability();
+  }
+
+  _updateConsoleAvailability(snap = this.getActiveSnapshot()) {
+    const local = this.dataSource === 'LOCAL';
+    const liveOnly = local && this.mode === 'LIVE' && this.liveSse.hasTelemetryEvents() && !snap?.target;
+    const availability = snap?.target ? 'target' : liveOnly ? 'telemetry' : 'empty';
+    if (this.elConsoleShell) {
+      const source = this.dataSource.toLowerCase();
+      if (this.elConsoleShell.dataset.source !== source) this.elConsoleShell.dataset.source = source;
+      if (this.elConsoleShell.dataset.availability !== availability) this.elConsoleShell.dataset.availability = availability;
+    }
+    if (this.elConsoleEmpty && availability === 'empty') {
+      const message = this._sourceTask
+        ? local ? 'Connecting to the local console…' : 'Loading public replays…'
+        : local ? this._localDataConnected ? 'No local replay selected. Waiting for telemetry.' : 'Local archive unavailable. Waiting for telemetry.'
+          : 'No public replay selected.';
+      if (this.elConsoleEmpty.textContent !== message) this.elConsoleEmpty.textContent = message;
+    }
   }
 
   _showLocalOfflineNotice(errMsg = '') {
@@ -850,7 +851,7 @@ class ExoplanetConsoleApp {
       `<button type="button" class="mini-btn" id="btn-notice-switch-public">SWITCH TO PUBLIC</button>` +
       `</span>`;
     document.getElementById('btn-notice-retry-local')?.addEventListener('click', () => {
-      this.setDataSource('LOCAL', { force: true });
+      void this._refreshLocalData();
     });
     document.getElementById('btn-notice-switch-public')?.addEventListener('click', () => {
       this.setDataSource('PUBLIC');
@@ -868,7 +869,7 @@ class ExoplanetConsoleApp {
     this._localPollTimer = setInterval(() => {
       if (this.dataSource !== 'LOCAL') return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      this._refreshLocalData({ force: false });
+      void this._refreshLocalData();
     }, 15000);
   }
 
@@ -879,150 +880,136 @@ class ExoplanetConsoleApp {
     }
   }
 
-  async _refreshLocalData({ force = false, notifyButton = false } = {}) {
-    if (this.dataSource !== 'LOCAL' || this._switchingSource) return;
-    const res = force
-      ? await this.store.setDataSource('LOCAL', { force: true })
-      : await this.store.checkForUpdates();
-
-    if (!res.ok) {
-      this._localDataConnected = false;
-      this._updateSourceHud();
-      if (notifyButton) this._showLocalOfflineNotice(res.error || '');
-      return;
-    }
-
-    this._localDataConnected = true;
-    this._hideNotice();
-
-    if (res.updated || res.changed || force) {
-      this._populateRunSelector(res.manifest);
-      this.briefingView.updateStats();
-      if (this.catalogView._loaded || this.activeView === 'catalog') {
-        await this.catalogView.reload();
-      } else {
-        this.catalogView.invalidate();
+  async _refreshLocalData() {
+    const sourceId = this._sourceLoadId;
+    if (this.dataSource !== 'LOCAL' || this._sourceTask || this._localRefreshId === sourceId) return;
+    this._localRefreshId = sourceId;
+    try {
+      const result = await this.store.checkForUpdates();
+      if (sourceId !== this._sourceLoadId || result.stale) return;
+      this._localDataConnected = result.ok;
+      if (!result.ok) {
+        this._showLocalOfflineNotice(result.error);
+        this._updateSourceHud();
+        return;
       }
-      if (this.replay.selectedScope === 'ALL') {
-        const curRunId = this.replay.currentRun?.runId;
-        const curTicId = this.replay.currentTarget?.ticId;
-        const runs = this.store.getRunsMeta();
-        if (!curRunId || !runs.some((r) => r.runId === curRunId)) {
-          await this.replay.init('ALL');
-        } else {
-          this.replay.runOrder = runs.map((m) => m.runId);
-          const idx = this.replay.runOrder.indexOf(curRunId);
-          if (idx >= 0) this.replay.runIdx = idx;
-        }
-        if (curTicId && this.replay.currentRun) {
-          this._renderScrubTicks();
-        }
+      this._hideNotice();
+      if (this._pendingLocalRoute) {
+        const route = this._pendingLocalRoute;
+        this._pendingLocalRoute = null;
+        await this._applyRoute(route);
+        return;
       }
+      if (result.updated) {
+        await this._displayArchive(sourceId, { refresh: true });
+      }
+      if (sourceId === this._sourceLoadId) this._updateSourceHud();
+    } finally {
+      if (this._localRefreshId === sourceId) this._localRefreshId = null;
     }
-    this._updateSourceHud();
   }
 
-  async setDataSource(nextSource, { force = false, preferReplay = false, keepConsoleTarget = false } = {}) {
+  _closeTargetOverlays() {
+    this.skyviewCinemaModal.close();
+    this.hzDossierModal.close();
+    this.atmosLabModal.close();
+    this.evidenceModal.close();
+    this.hudFlash.hide();
+    this.contextPopovers.hide();
+  }
+
+  setDataSource(nextSource, { force = false, preferReplay = false, keepConsoleTarget = false, fromRoute = false } = {}) {
     const target = nextSource === 'LOCAL' ? 'LOCAL' : 'PUBLIC';
-    if (this._switchingSource) return;
-    if (target === this.dataSource && !force && (target === 'PUBLIC' || this._localDataConnected)) {
-      if (target === 'LOCAL' && !preferReplay && this.liveSse.hasTelemetryEvents()) {
-        this._resumeLiveStream();
-      }
+    if (target === this.dataSource && this._sourceTask) return this._sourceTask;
+    if (target === this.dataSource && !force && this.store.manifest) {
+      if (target === 'LOCAL' && !fromRoute && !preferReplay) this._resumeLiveStream();
       return;
     }
 
-    this._switchingSource = true;
-    try {
-      this.dataSource = target;
-
-      if (target === 'LOCAL') {
-        this._pinnedLocalReplay = Boolean(preferReplay);
-        this._updateSourceHud();
-        if (!this.liveSse.active) {
-          this.liveSse.connect(this.store.getLocalSseUrl());
-        }
-        this._startLocalAutoRefresh();
-
-        const res = await this.store.setDataSource('LOCAL', { force: true });
-        if (!res.ok) {
-          this._localDataConnected = false;
-          this._showLocalOfflineNotice(res.error || '');
-          this._updateSourceHud();
-          return;
-        }
-
-        this._localDataConnected = true;
-        this._hideNotice();
-        this._populateRunSelector(res.manifest);
-        this.briefingView.updateStats();
-
-        if (this.catalogView._loaded || this.activeView === 'catalog') {
-          await this.catalogView.reload();
-        } else {
-          this.catalogView.invalidate();
-        }
-
-        if (!keepConsoleTarget) {
-          const runs = res.manifest?.runs || [];
-          const latestRun = runs.length ? runs[runs.length - 1] : null;
-          if (!preferReplay && this.liveSse.hasTelemetryEvents()) {
-            this._setConsoleFeed('LIVE');
-          } else {
-            this._setConsoleFeed('REPLAY');
-            if (latestRun) {
-              await this.replay.init(latestRun.runId);
-              if (this.elRunSelector) this.elRunSelector.value = latestRun.runId;
-            } else {
-              await this.replay.init('ALL');
-              if (this.elRunSelector) this.elRunSelector.value = 'ALL';
-            }
-            this._renderScrubTicks();
-            if (this.activeView === 'console') {
-              this._renderSnapshot(this.replay.getSnapshot(), 16);
-            }
-          }
-        }
-        this._updateSourceHud();
-        this._syncLiveBehindPill();
-        this._syncUrl(false);
-      } else {
-        this._stopLocalAutoRefresh();
-        this._pinnedLocalReplay = false;
-        this._localDataConnected = false;
-        this.liveSse.disconnect();
-        this.elLiveBehindPill?.classList.add('hidden');
-        this._hideNotice();
-
-        const res = await this.store.setDataSource('PUBLIC', { force: true });
-        if (res.ok && res.manifest) {
-          this._populateRunSelector(res.manifest);
-          this.briefingView.updateStats();
-          if (this.catalogView._loaded || this.activeView === 'catalog') {
-            await this.catalogView.reload();
-          } else {
-            this.catalogView.invalidate();
-          }
-        }
-
-        this._setConsoleFeed('REPLAY');
-        if (!keepConsoleTarget) {
-          const curRun = this.replay.currentRun?.runId;
-          const stillExists = curRun && this.store.getRunsMeta().some((r) => r.runId === curRun);
-          const nextScope = stillExists ? (this.replay.selectedScope === 'ALL' ? 'ALL' : curRun) : 'ALL';
-          await this.replay.init(nextScope);
-          if (this.elRunSelector) this.elRunSelector.value = nextScope;
-          this._renderScrubTicks();
-          if (this.activeView === 'console') {
-            this._renderSnapshot(this.replay.getSnapshot(), 16);
-          }
-        }
-        this._updateSourceHud();
-        this._syncUrl(false);
-      }
-    } finally {
-      this._switchingSource = false;
+    if (!fromRoute) {
+      ++this._routeId;
+      this._suppressUrlSync = false;
     }
+    const sourceId = ++this._sourceLoadId;
+    this.dataSource = target;
+    this.mode = 'REPLAY';
+    this._localDataConnected = false;
+    this._pinnedLocalReplay = target === 'LOCAL' && preferReplay;
+    if (target === 'PUBLIC') this._pendingLocalRoute = null;
+
+    const request = this.store.setDataSource(target, { force: true });
+    this._sourceTask = this._finishSourceChange(sourceId, request, { keepConsoleTarget, fromRoute });
+    this.replay.reset();
+    this.liveSse.reset();
+    this._stopLocalAutoRefresh();
+    this._closeTargetOverlays();
+    this.eventRail.clearAll();
+    this.skyPanel.resetTarget();
+    this.oscPanel.setHighlightEpoch(null);
+    this._renderSnapshot(null, 0);
+    this._populateRunSelector(null);
+    this._renderScrubTicks();
+    this._hideNotice();
+    this.catalogView.invalidate();
+    this.fleetView.invalidate();
+    this.briefingView.updateStats({ refreshLive: false });
+    this._updateSourceHud();
+
+    if (target === 'LOCAL') {
+      this.liveSse.connect(this.store.getLocalSseUrl());
+      this._startLocalAutoRefresh();
+    }
+    if (!fromRoute) this._syncUrl(true);
+    return this._sourceTask;
+  }
+
+  async _finishSourceChange(sourceId, request, { keepConsoleTarget, fromRoute }) {
+    try {
+      const result = await request;
+      if (sourceId !== this._sourceLoadId || result.stale) return;
+      if (this.dataSource === 'LOCAL') {
+        this._localDataConnected = result.ok;
+        if (!result.ok) this._showLocalOfflineNotice(result.error);
+      } else if (this.store.usingFallback && this.elNotice) {
+        this.elNotice.textContent = 'Public archive unavailable. Showing the built-in TOI-270 control.';
+        this.elNotice.classList.remove('hidden');
+      }
+      if (result.ok) await this._displayArchive(sourceId, { keepConsoleTarget, refresh: false });
+    } finally {
+      if (sourceId === this._sourceLoadId) {
+        this._sourceTask = null;
+        this._updateSourceHud();
+        if (!fromRoute) this._syncUrl(false);
+      }
+    }
+  }
+
+  async _displayArchive(sourceId, { keepConsoleTarget = false, refresh = false } = {}) {
+    const manifest = this.store.manifest;
+    this._populateRunSelector(manifest);
+    this.briefingView.updateStats();
+    if (refresh) {
+      this.catalogView.invalidate();
+      this.fleetView.invalidate();
+    }
+    const runs = this.store.getRunsMeta();
+    if (!keepConsoleTarget) {
+      const selected = this.replay.currentRun?.runId;
+      const selectedExists = runs.some(run => run.runId === selected);
+      if (refresh && selectedExists) {
+        if (this.replay.selectedScope === 'ALL') {
+          this.replay.runOrder = runs.map(run => run.runId);
+          this.replay.runIdx = this.replay.runOrder.indexOf(selected);
+        }
+      } else {
+        const scope = this.dataSource === 'LOCAL' ? runs.at(-1)?.runId || 'ALL' : 'ALL';
+        if (!await this.replay.init(scope) || sourceId !== this._sourceLoadId) return;
+        if (this.mode !== 'LIVE') this.replay.setPlaying(this.dataSource === 'PUBLIC');
+        if (this.elRunSelector) this.elRunSelector.value = scope;
+      }
+      this._renderScrubTicks();
+    }
+    await this.setView(this.activeView, { syncUrl: false });
   }
 
   setMode(newMode) {
@@ -1064,7 +1051,7 @@ class ExoplanetConsoleApp {
       }
     }
     if (this.dataSource === 'LOCAL' && st.connectionState === 'CONNECTED' && !this._localDataConnected) {
-      this._refreshLocalData({ force: true });
+      void this._refreshLocalData();
     }
     this._updateSourceHud();
     this._syncLiveBehindPill();
@@ -1108,7 +1095,7 @@ class ExoplanetConsoleApp {
 
   _onFrame(replaySnap, dtMs) {
     if (this.activeView === 'briefing') {
-      this.briefingView.renderFrame(dtMs);
+      if (this.dataSource === 'PUBLIC') this.briefingView.renderFrame(dtMs);
       return;
     }
     if (this.activeView !== 'console') {
@@ -1121,6 +1108,7 @@ class ExoplanetConsoleApp {
   _renderSnapshot(snap, dtMs) {
     const target = snap?.target;
     const run = snap?.run;
+    this._updateConsoleAvailability(snap);
     const stageIdx = snap?.stageIdx ?? 0;
     const targetKey = `${run?.runId || ''}|${target?.ticId || ''}`;
     if (targetKey !== this.lastTargetKey) {
@@ -1188,19 +1176,15 @@ class ExoplanetConsoleApp {
   }
 
   _updateTopHud(target) {
-    if (!target) {
-      if (this.elHudTic) this.elHudTic.textContent = 'TIC —';
-      return;
-    }
-    const star = target.star || {};
-    if (this.elHudTic) this.elHudTic.textContent = target.label || `TIC ${target.ticId}`;
-    if (this.elHudSpectral) this.elHudSpectral.textContent = inferSpectralClass(star.teff, star.spectralClass);
+    const star = target?.star || {};
+    if (this.elHudTic) this.elHudTic.textContent = target ? target.label || `TIC ${target.ticId}` : 'TIC —';
+    if (this.elHudSpectral) this.elHudSpectral.textContent = target ? inferSpectralClass(star.teff, star.spectralClass) : '—';
     if (this.elHudTeff) this.elHudTeff.textContent = star.teff ? `${Math.round(star.teff)} K` : '— K';
     if (this.elHudRad) this.elHudRad.textContent = `${fmtNum(star.radiusRsun, 3)} R☉`;
     if (this.elHudDist) this.elHudDist.textContent = `${fmtNum(star.distPc, 2)} pc`;
     if (this.elHudStatus) {
-      this.elHudStatus.textContent = target.status || 'NULL';
-      this.elHudStatus.className = `hud-status-pill ${statusCssClass(target.status)}`;
+      this.elHudStatus.textContent = target ? target.status || 'NULL' : 'IDLE';
+      this.elHudStatus.className = target ? `hud-status-pill ${statusCssClass(target.status)}` : 'hud-status-pill';
     }
   }
 

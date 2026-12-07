@@ -17,7 +17,8 @@ import {
 } from '../constants.js';
 
 export class VettingMatrixPanel {
-  constructor(onSelectTransitEpoch) {
+  constructor(onSelectTransitEpoch, resolveFigureUrl = () => null) {
+    this.resolveFigureUrl = resolveFigureUrl;
     this.onSelectTransitEpoch = onSelectTransitEpoch || (() => {});
 
     this.mainCanvas = document.getElementById('canvas-phase-fold');
@@ -274,7 +275,7 @@ export class VettingMatrixPanel {
       this.statValDetailEl.innerHTML = `
         <div class="holdout-empty">
           <div class="pixel-font" style="color:${COLORS.muted};margin-bottom:4px">STATISTICAL VALIDATION NOT YET RUN</div>
-          <div class="muted">Target ${escapeHtml(target?.label || '—')} has not been processed through <b>tess_stat_validate_v1.py</b> (Mandel–Agol MCMC + TRICERATOPS). Select <b>TOI-6558</b>, <b>TOI-2457</b>, <b>TOI-1467</b>, <b>TOI-270</b>, or <b>TOI-1158.01</b> to inspect full physical transit fits &amp; Bayesian FPP/NFPP posteriors.</div>
+          <div class="muted">Target ${escapeHtml(target?.label || '—')} has not been processed through <b>tess_stat_validate_v1.py</b> (Mandel–Agol MCMC + TRICERATOPS).<span data-public-only> Select <b>TOI-6558</b>, <b>TOI-2457</b>, <b>TOI-1467</b>, <b>TOI-270</b>, or <b>TOI-1158.01</b> to inspect full physical transit fits &amp; Bayesian FPP/NFPP posteriors.</span></div>
         </div>`;
       return;
     }
@@ -427,16 +428,16 @@ export class VettingMatrixPanel {
             </div>`;
         })()}
         ${(() => {
-          const figUrl = target.vettingFigureUrl || sv.vettingFigureUrl || null;
-          if (!/^data\/figures\/tic_\d+_vetting\.png$/.test(figUrl)) return '';
+          const figUrl = this.resolveFigureUrl(target.vettingFigureUrl || sv.vettingFigureUrl);
+          if (!figUrl) return '';
           return `
             <div class="sv-card" style="grid-column:1/-1">
               <div class="micro-title" style="display:flex;justify-content:space-between;align-items:center">
                 <span>6. PUBLICATION 4-PANEL VETTING FIGURE</span>
-                <a href="${escapeHtml(figUrl)}" target="_blank" rel="noopener" style="color:${COLORS.cyan};text-decoration:none;font-size:10px">OPEN FULL PNG ↗</a>
+                <a href="${escapeHtml(figUrl)}" target="_blank" rel="noopener noreferrer" style="color:${COLORS.cyan};text-decoration:none;font-size:10px">OPEN FULL PNG ↗</a>
               </div>
-              <a href="${escapeHtml(figUrl)}" target="_blank" rel="noopener" style="display:block;margin-top:6px">
-                <img src="${escapeHtml(figUrl)}" alt="4-Panel Vetting Figure for TIC ${escapeHtml(String(target.ticId || ''))}" style="width:100%;border-radius:4px;border:1px solid rgba(148,163,184,0.28);display:block" loading="lazy" />
+              <a href="${escapeHtml(figUrl)}" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:6px">
+                <img src="${escapeHtml(figUrl)}" referrerpolicy="no-referrer" alt="4-Panel Vetting Figure for TIC ${escapeHtml(String(target.ticId || ''))}" style="width:100%;border-radius:4px;border:1px solid rgba(148,163,184,0.28);display:block" loading="lazy" />
               </a>
             </div>`;
         })()}

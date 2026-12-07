@@ -27,9 +27,29 @@ export class ReplayEngine {
     this._rafId = null;
     this._lastTs = 0;
     this._loadingRun = false;
+    this._loadId = 0;
+  }
+
+  reset() {
+    ++this._loadId;
+    this._loadingRun = false;
+    this.selectedScope = 'ALL';
+    this.playing = false;
+    this.runOrder = [];
+    this.runIdx = 0;
+    this.targetIdx = 0;
+    this.stageIdx = 0;
+    this.stageProgress = 0;
+    this.currentRun = null;
+    this.currentTarget = null;
+    this.visitedTargets.clear();
   }
 
   async init(scope = 'ALL') {
+    ++this._loadId;
+    this._loadingRun = false;
+    this.currentRun = null;
+    this.currentTarget = null;
     this.selectedScope = scope;
     const metas = this.store.getRunsMeta();
     if (scope === 'ALL') {
@@ -43,26 +63,27 @@ export class ReplayEngine {
     this.stageIdx = 0;
     this.stageProgress = 0;
 
-    if (this.runOrder.length > 0) {
-      await this._loadCurrentRun();
-    }
+    if (this.runOrder.length > 0 && !await this._loadCurrentRun()) return false;
     this._notify('init');
+    return true;
   }
 
   async _loadCurrentRun() {
-    if (this._loadingRun) return;
     const runId = this.runOrder[this.runIdx];
-    if (!runId) return;
+    if (!runId) return true;
+    const loadId = ++this._loadId;
     this._loadingRun = true;
     try {
       const run = await this.store.getRun(runId);
+      if (loadId !== this._loadId) return false;
       this.currentRun = run;
       const targets = run?.targets || [];
       if (this.targetIdx >= targets.length) this.targetIdx = Math.max(0, targets.length - 1);
       this.currentTarget = targets[this.targetIdx] || null;
       this._recordVisited(this.currentTarget);
+      return true;
     } finally {
-      this._loadingRun = false;
+      if (loadId === this._loadId) this._loadingRun = false;
     }
   }
 
@@ -131,7 +152,7 @@ export class ReplayEngine {
   }
 
   async setScope(scope) {
-    await this.init(scope);
+    return this.init(scope);
   }
 
   async restart() {
@@ -139,7 +160,7 @@ export class ReplayEngine {
     this.targetIdx = 0;
     this.stageIdx = 0;
     this.stageProgress = 0;
-    await this._loadCurrentRun();
+    if (!await this._loadCurrentRun()) return;
     this._notify('restart');
   }
 
@@ -150,6 +171,7 @@ export class ReplayEngine {
   }
 
   async jumpToTarget(runId, ticIdOrIdx, stageIdx = PIPELINE_STAGES.length - 1, pauseAfter = true) {
+    if (runId && !this.store.getRunsMeta().some(meta => meta.runId === runId)) return;
     if (pauseAfter) this.playing = false;
 
     if (runId && runId !== this.currentRun?.runId) {
@@ -161,7 +183,7 @@ export class ReplayEngine {
         this.runOrder = [runId];
         this.runIdx = 0;
       }
-      await this._loadCurrentRun();
+      if (!await this._loadCurrentRun()) return;
     }
 
     const targets = this.currentRun?.targets || [];
@@ -194,7 +216,7 @@ export class ReplayEngine {
       const cnt = Math.max(1, activeMetas[i].targetCount || 1);
       if (desired < cnt) {
         this.runIdx = i;
-        await this._loadCurrentRun();
+        if (!await this._loadCurrentRun()) return;
         const tLen = this.currentRun?.targets?.length || 1;
         this.targetIdx = Math.min(tLen - 1, desired);
         this.currentTarget = this.currentRun?.targets?.[this.targetIdx] || null;
@@ -246,7 +268,7 @@ export class ReplayEngine {
         this.runIdx += 1;
         this.targetIdx = 0;
         this.stageIdx = 0;
-        await this._loadCurrentRun();
+        if (!await this._loadCurrentRun()) return;
         this._notify('run');
         return;
       }
@@ -268,7 +290,7 @@ export class ReplayEngine {
       // Previous run in scope
       if (this.runIdx - 1 >= 0) {
         this.runIdx -= 1;
-        await this._loadCurrentRun();
+        if (!await this._loadCurrentRun()) return;
         const prevTargets = this.currentRun?.targets || [];
         this.targetIdx = Math.max(0, prevTargets.length - 1);
         this.currentTarget = prevTargets[this.targetIdx] || null;

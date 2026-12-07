@@ -35,6 +35,7 @@ export class FleetView {
     this.selectedId = null;
     this._loaded = false;
     this._syncing = false;
+    this._loadId = 0;
 
     this._bindEvents();
   }
@@ -53,26 +54,48 @@ export class FleetView {
     this.btnRefreshMotive?.addEventListener('click', () => this.syncLiveMotive());
   }
 
+  invalidate() {
+    ++this._loadId;
+    this._loaded = false;
+    this._syncing = false;
+    this.baseContributors = [];
+    this.contributors = [];
+    this.selectedId = null;
+    this.sourceFilter = 'ALL';
+    this.filterBarEl?.querySelectorAll('button[data-fleet-filter]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.fleetFilter === 'ALL');
+    });
+    this._setSyncStatus(this.store.isLocalMode() ? 'LOCAL FLEET' : 'CHECKING PUBLIC FLEET…', COLORS.muted);
+    this.render();
+  }
+
   async ensureLoaded() {
     if (!this._loaded) {
+      const loadId = ++this._loadId;
+      const source = this.store.dataSource;
       const data = await this.store.loadFleet();
+      if (loadId !== this._loadId || source !== this.store.dataSource) return;
       const raw = Array.isArray(data?.contributors) ? data.contributors : [];
       this.baseContributors = raw.map(normalizeContributor);
       this.contributors = this._sortContributors(this.baseContributors.slice());
       if (!this.selectedId && this.contributors.length > 0) {
         this.selectedId = this.contributors[0].id;
       }
-      this._loaded = true;
+      this._loaded = Boolean(data);
       this.render();
-      // Auto-sync live Motive contributors on first open
-      this.syncLiveMotive();
+      if (this.store.isLocalMode()) {
+        this._setSyncStatus(data ? 'SOURCE: LOCAL FLEET' : 'NO LOCAL FLEET DATA', COLORS.muted);
+      } else {
+        this.syncLiveMotive();
+      }
     } else {
       this.render();
     }
   }
 
   async syncLiveMotive() {
-    if (this._syncing) return;
+    if (this._syncing || this.store.isLocalMode()) return;
+    const loadId = this._loadId;
     this._syncing = true;
     this._setSyncStatus('SYNCING MOTIVE.MD…', COLORS.cyan);
 
@@ -95,6 +118,7 @@ export class FleetView {
     }
 
     // 2. Try local hub proxy (/api/motive-fleet) when running exo_console.py locally
+    if (loadId !== this._loadId || this.store.isLocalMode()) return;
     if (!liveEntries && isLocalHost) {
       try {
         const resp = await fetch('/api/motive-fleet', { cache: 'no-cache' });
@@ -107,6 +131,7 @@ export class FleetView {
     }
 
     // 3. Fallback: direct public fetch to canonical Motive research-brief endpoint
+    if (loadId !== this._loadId || this.store.isLocalMode()) return;
     if (!liveEntries) {
       try {
         const resp = await fetch(MOTIVE_BRIEF_URL, { cache: 'no-cache' });
@@ -118,6 +143,7 @@ export class FleetView {
       } catch (_) {}
     }
 
+    if (loadId !== this._loadId || this.store.isLocalMode()) return;
     if (liveEntries && liveEntries.length > 0) {
       this.contributors = this._mergeContributors(this.baseContributors, liveEntries);
       this._setSyncStatus(`LIVE MOTIVE SYNCED (${liveEntries.length} SUBMITTERS · ${sourceTag})`, COLORS.green);

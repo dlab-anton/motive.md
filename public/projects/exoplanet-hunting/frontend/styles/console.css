@@ -5281,3 +5281,26 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Source selection and instruments have separate loading/empty states. */
+.console-source-empty {
+  margin: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-grid);
+  color: var(--ink-secondary);
+}
+#console-shell[data-source="local"] [data-public-only],
+#console-shell[data-availability="empty"] #bento-grid,
+#console-shell[data-availability="empty"] #mobile-tabs,
+#console-shell[data-availability="telemetry"] #mobile-tabs,
+#console-shell[data-availability="telemetry"] #bento-grid .panel:not(#panel-agent),
+#console-shell:not([data-availability="empty"]) .console-source-empty {
+  display: none !important;
+}
+#console-shell[data-availability="telemetry"] #bento-grid {
+  display: block;
+}
+#console-shell[data-availability="telemetry"] #bento-grid #panel-agent {
+  display: flex;
+}

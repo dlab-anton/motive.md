@@ -31,6 +31,21 @@ export class LiveSSEClient {
     this.logs = [];
   }
 
+  reset() {
+    this.disconnect();
+    this.paused = false;
+    this.reconnectAttempt = 0;
+    this.lastSeq = 0;
+    this.eventLog = [];
+    this.playheadIdx = -1;
+    this.liveRun = createEmptyLiveRun();
+    this.liveTargetsMap.clear();
+    this.activeTargetTic = null;
+    this.stageIdx = 0;
+    this.leaseExpiresAt = null;
+    this.logs = [];
+  }
+
   connect(url = '/api/events') {
     this.disconnect();
     this.active = true;
@@ -43,6 +58,7 @@ export class LiveSSEClient {
       this.eventSource = es;
 
       es.onopen = () => {
+        if (this.eventSource !== es) return;
         this.reconnectAttempt = 0;
         this.connectionState = 'CONNECTED';
         this._pushLog('SYSTEM', 'SSE stream connected to /api/events', 'pass');
@@ -50,11 +66,11 @@ export class LiveSSEClient {
       };
 
       es.onmessage = (evt) => {
-        this._handleRawMessage(evt.data, evt.lastEventId);
+        if (this.eventSource === es) this._handleRawMessage(evt.data, evt.lastEventId);
       };
 
       es.onerror = () => {
-        if (!this.active) return;
+        if (this.eventSource !== es || !this.active) return;
         this.connectionState = 'RECONNECTING';
         this.onStatus(this.getStatus());
         try { es.close(); } catch (_) {}

@@ -508,6 +508,22 @@ export class SkyRadarPanel {
     ctx.fillRect(0, h - 22, w, 22);
   }
 
+  resetTarget() {
+    this._lastTargetTic = null;
+    this._curRa = null;
+    this._curDec = null;
+    this._slewFrom = null;
+    this._slewTo = null;
+    this._slewTrailAlpha = 0;
+    this._lockPing = 0;
+    this._hitTargets = [];
+    this._slewProg = 1;
+    this._slewSepDeg = 0;
+    this._curLogDist = Math.log10(70);
+    this._curGalL = 0;
+    this.hoverTipEl?.classList.add('hidden');
+  }
+
   render(snapshot, activeSectorIdx, dtMs = 16) {
     this._simTime += dtMs / 1000;
     this._modeAnim = Math.min(1, this._modeAnim + dtMs / 320);

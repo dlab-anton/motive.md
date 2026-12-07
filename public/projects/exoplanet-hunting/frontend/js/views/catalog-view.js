@@ -55,6 +55,7 @@ export class CatalogView {
     };
 
     this._loaded = false;
+    this._loadId = 0;
     this._hrHits = [];
     this._skyHits = [];
 
@@ -177,20 +178,27 @@ export class CatalogView {
   }
 
   invalidate() {
+    ++this._loadId;
     this._loaded = false;
-    this.updateSourceBanner();
+    this.allTargets = [];
+    this._hrHits = [];
+    this._skyHits = [];
+    this.tooltipEl?.classList.add('hidden');
+    this._populateFlagDropdown();
+    this._updateStatusPillCounts();
+    this.render();
   }
 
-  updateSourceBanner({ connected = true } = {}) {
+  updateSourceBanner({ connected = !this.store.lastLocalError, pending = false } = {}) {
     const isLocal = this.store.isLocalMode();
     const runCount = this.store.getRunsMeta().length;
     if (this.sourceBadgeEl) {
       if (!isLocal) {
         this.sourceBadgeEl.className = 'chip chip-cyan';
         this.sourceBadgeEl.textContent = `SOURCE: PUBLIC ARCHIVE (${runCount} RUNS)`;
-      } else if (!connected && !this.store.isSameOriginLocal()) {
+      } else if (pending || !connected) {
         this.sourceBadgeEl.className = 'chip chip-amber';
-        this.sourceBadgeEl.textContent = `LOCAL OFFLINE · ${this.store.getLocalDisplayOrigin()}`;
+        this.sourceBadgeEl.textContent = `${pending ? 'CONNECTING TO LOCAL' : 'LOCAL OFFLINE'} · ${this.store.getLocalDisplayOrigin()}`;
       } else {
         this.sourceBadgeEl.className = 'chip chip-green';
         this.sourceBadgeEl.textContent = `SOURCE: LOCAL (${this.store.getLocalDisplayOrigin()} · ${runCount} RUNS · AUTO-SYNC)`;
@@ -201,29 +209,22 @@ export class CatalogView {
     }
   }
 
-  async reload() {
-    this._loaded = false;
-    const idx = await this.store.loadCatalogIndex({ force: true });
-    this.allTargets = Array.isArray(idx?.targets) ? idx.targets : [];
-    this._populateFlagDropdown();
-    this._updateStatusPillCounts();
-    this._loaded = true;
-    this.updateSourceBanner({ connected: !this.store.lastLocalError });
-    requestAnimationFrame(() => this.render());
+  reload() {
+    this.invalidate();
+    return this.ensureLoaded({ force: true });
   }
 
-  async ensureLoaded() {
-    this.updateSourceBanner({ connected: !this.store.lastLocalError });
-    if (this._loaded) {
-      requestAnimationFrame(() => this.render());
-      return;
+  async ensureLoaded({ force = false } = {}) {
+    if (!this._loaded) {
+      const loadId = ++this._loadId;
+      const source = this.store.dataSource;
+      const idx = await this.store.loadCatalogIndex({ force });
+      if (loadId !== this._loadId || source !== this.store.dataSource) return;
+      this.allTargets = Array.isArray(idx?.targets) ? idx.targets : [];
+      this._populateFlagDropdown();
+      this._updateStatusPillCounts();
+      this._loaded = Boolean(idx);
     }
-    const idx = await this.store.loadCatalogIndex();
-    this.allTargets = Array.isArray(idx?.targets) ? idx.targets : [];
-    this._populateFlagDropdown();
-    this._updateStatusPillCounts();
-    this._loaded = true;
-    this.updateSourceBanner({ connected: !this.store.lastLocalError });
     requestAnimationFrame(() => this.render());
   }
 

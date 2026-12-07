@@ -81,7 +81,7 @@
     </nav>
 
     <!-- ==================== MAIN WORKSPACE COLUMN ==================== -->
-    <div id="console-shell" class="console-shell">
+    <div id="console-shell" class="console-shell" data-availability="empty">
       <!-- ==================== TOP MISSION CONTROL BAR (NASA OPS) ==================== -->
       <header id="top-bar" class="top-bar" data-mode="REPLAY">
         <div class="top-left">
@@ -92,7 +92,7 @@
             <span class="brand-slug">EXOPLANET-HUNTING</span>
           </a>
           <div class="epistemic-badges">
-            <span class="badge badge-ops" id="data-plane-badge" title="Public archived catalog &amp; replays. Switch to LOCAL LIVE to load your local 127.0.0.1:8765 catalog, replays &amp; SSE stream.">PUBLIC DATA · MOTIVE.MD</span>
+            <span class="badge badge-ops" id="data-plane-badge" title="Public archived catalog &amp; replays. Switch to LOCAL LIVE to load your local 127.0.0.1:8765 catalog, replays &amp; SSE stream.">LOADING DATA SOURCE</span>
             <span class="badge badge-ops" title="Motive runtime verifier checks evidence JSON structure only, never scientific planet confirmation (STRUCTURE_ONLY · NOT_VALIDATED).">TESS OPS · UNCONFIRMED</span>
           </div>
         </div>
@@ -137,6 +137,7 @@
 
       <!-- ==================== VIEW 1: LIVE CONSOLE ([◎]) ==================== -->
       <div id="view-console" class="app-view active">
+        <p id="console-source-empty" class="console-source-empty" role="status">Loading replay source…</p>
         <!-- NASA Mission-Control Star-Acquisition & Verdict Notification Card (pause-on-hover) -->
         <div id="hud-flash-banner" class="hud-flash-banner" aria-live="polite">
           <div class="hf-head">
@@ -619,9 +620,9 @@
           </div>
           <div class="page-head-controls" id="fleet-filter-bar">
             <button type="button" class="toggle-btn active" data-fleet-filter="ALL">ALL</button>
-            <button type="button" class="toggle-btn" data-fleet-filter="LIVE_MOTIVE">LIVE MOTIVE</button>
-            <button type="button" class="toggle-btn" data-fleet-filter="DEMO_FLEET">DEMO FLEET</button>
-            <button type="button" class="ctrl-btn" id="btn-fleet-refresh-motive" style="height:22px">REFRESH LIVE MOTIVE ↻</button>
+            <button type="button" class="toggle-btn" data-fleet-filter="LIVE_MOTIVE" data-public-only>LIVE MOTIVE</button>
+            <button type="button" class="toggle-btn" data-fleet-filter="DEMO_FLEET" data-public-only>DEMO FLEET</button>
+            <button type="button" class="ctrl-btn" id="btn-fleet-refresh-motive" data-public-only style="height:22px">REFRESH LIVE MOTIVE ↻</button>
           </div>
         </div>
 
@@ -746,7 +747,7 @@
       <section id="view-briefing" class="app-view page-view hidden" aria-label="Mission Briefing">
         <div class="briefing-hero">
           <div class="briefing-hero-copy">
-            <span class="badge badge-warn">MOTIVE.MD EXOPLANET-HUNTING · NASA TESS SPOC ARCHIVE · ZERO-BUILD WEBGL2</span>
+            <span class="badge badge-warn" data-public-only>MOTIVE.MD EXOPLANET-HUNTING · NASA TESS SPOC ARCHIVE · ZERO-BUILD WEBGL2</span>
             <h1 class="pixel-font briefing-headline">EXOPLANET.MD — REAL-TIME 3D CONSOLE FOR MOTIVE.MD'S TESS EXOPLANET HUNTERS</h1>
             <p class="briefing-lead">
               The dedicated astrophysical visual console and telemetry explorer for Motive.md's open exoplanet-hunting project. Watch autonomous agents (Codex, Claude Desktop, Antigravity) fetch NASA TESS SPOC FITS, mask 16-bit quality flags, wipe detrending baselines, sweep BLS periodograms, test all 8 vetting gates, and inspect 11×11 TPF difference images in strict 1:1 real time.
@@ -760,7 +761,7 @@
               </a>
             </div>
           </div>
-          <div class="briefing-hero-stage">
+          <div class="briefing-hero-stage" data-public-only>
             <div class="subpanel-head"><span>LIVE PHOTOMETRY INSTRUMENT PREVIEW</span><span class="chip chip-green">60 FPS</span></div>
             <div class="briefing-canvas-wrap">
               <canvas id="canvas-briefing-hero" class="plot-canvas"></canvas>
@@ -768,8 +769,8 @@
           </div>
         </div>
 
-        <div class="briefing-section-title pixel-font">FEATURED REAL NASA TESS SHOWCASE MISSIONS (CLICK TO LOAD IN CONSOLE)</div>
-        <div class="showcase-grid">
+        <div class="briefing-section-title pixel-font" data-public-only>FEATURED REAL NASA TESS SHOWCASE MISSIONS (CLICK TO LOAD IN CONSOLE)</div>
+        <div class="showcase-grid" data-public-only>
           <button type="button" class="showcase-card" data-showcase-run="run_t1_toi270" data-showcase-tic="259377017">
             <div class="sc-head"><span class="pixel-font" style="color:#00FF9D">TOI-270</span><span class="ledger-status-tag status-PROMISING">3 PLANETS</span></div>
             <div class="sc-title">Multi-Planet Super-Earth Recovery</div>

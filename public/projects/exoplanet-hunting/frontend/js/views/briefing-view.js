@@ -16,6 +16,7 @@ export class BriefingView {
     this.simTime = 0;
     this.wave = new Float32Array(120);
     this.waveIdx = 0;
+    this._statsId = 0;
 
     this._bindEvents();
   }
@@ -26,16 +27,22 @@ export class BriefingView {
 
     document.querySelectorAll('.showcase-card[data-showcase-run]').forEach((card) => {
       card.addEventListener('click', () => {
-        this.onJumpMission(card.dataset.showcaseRun, card.dataset.showcaseTic || '');
+        if (!this.store.isLocalMode()) this.onJumpMission(card.dataset.showcaseRun, card.dataset.showcaseTic || '');
       });
     });
   }
 
-  updateStats() {
+  updateStats({ refreshLive = true } = {}) {
     if (!this.statsEl) return;
+    const statsId = ++this._statsId;
+    const isLocal = this.store.isLocalMode();
     const m = this.store.manifest;
-    const runs = m?.totalRuns ?? (m?.runs?.length || 10);
-    const targets = m?.totalTargets ?? 58;
+    if (isLocal && !m) {
+      this.statsEl.textContent = 'Local archive unavailable.';
+      return;
+    }
+    const runs = m?.totalRuns ?? m?.runs?.length ?? 0;
+    const targets = m?.totalTargets ?? 0;
     let candCnt = 0;
     let promCnt = 0;
     for (const r of (m?.runs || [])) {
@@ -47,10 +54,11 @@ export class BriefingView {
       this.statsEl.innerHTML = `
         <div class="bstat"><span class="bstat-num" style="color:${COLORS.green}">${candCnt} CAND · ${promCnt} PROM</span><span class="bstat-lbl">VETTED SIGNALS (UNCONFIRMED)</span></div>
         <div class="bstat"><span class="bstat-num" style="color:${COLORS.cyan}">${targets}</span><span class="bstat-lbl">REAL NASA TESS STARS</span></div>
-        <div class="bstat"><span class="bstat-num" style="color:${COLORS.amber}">${subsLabel}</span><span class="bstat-lbl">${liveSubs !== null ? 'MOTIVE SUBMISSIONS' : 'ARCHIVED RUNS'}</span></div>
+        <div class="bstat"><span class="bstat-num" style="color:${COLORS.amber}">${subsLabel}</span><span class="bstat-lbl">${liveSubs !== null ? 'MOTIVE SUBMISSIONS' : isLocal ? 'LOCAL RUNS' : 'ARCHIVED RUNS'}</span></div>
         <div class="bstat"><span class="bstat-num" style="color:${COLORS.ink}">8-GATE</span><span class="bstat-lbl">AUTOMATED VETTING</span></div>`;
     };
     renderStrip(null);
+    if (isLocal || !refreshLive) return;
 
     // Non-blocking live Motive API count refresh so Briefing never looks stale between static packs
     const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
@@ -59,7 +67,7 @@ export class BriefingView {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const subs = d?.totalSubmissions ?? d?.brief?.totalSubmissions ?? null;
-        if (typeof subs === 'number' && subs > 0) renderStrip(subs);
+        if (statsId === this._statsId && !this.store.isLocalMode() && typeof subs === 'number' && subs > 0) renderStrip(subs);
       })
       .catch(() => {});
   }
