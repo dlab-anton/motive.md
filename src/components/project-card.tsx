@@ -1,11 +1,13 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Bot, FileCheck2, GitPullRequest, Monitor, MonitorOff, Orbit, Pi, Plus, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GitHubMark } from './github-mark';
 import { pendingImprovement } from '@/lib/project-goal';
-import { type Category, type Project } from '@/lib/projects';
+import { categories, projects, type Category, type Project } from '@/lib/projects';
 import type { SupportState } from '@/lib/support';
 import type { ParticipationPublicProjection } from '@/lib/participation';
 import { useProjectResource } from '@/lib/project-api';
@@ -26,11 +28,70 @@ export function ProjectStats({ data }: { data: ParticipationPublicProjection | n
   </div>;
 }
 
-export function ProjectCard({ project, state }: { project: Project; state: SupportState }) {
+type ProjectObservation = { data: ParticipationPublicProjection | null; error: string };
+const emptyObservation: ProjectObservation = { data: null, error: '' };
+const liveProjects = projects.filter(project => project.live);
+
+function ProjectCardActivity({ projectId, onObservation }: {
+  projectId: string;
+  onObservation: (projectId: string, observation: ProjectObservation) => void;
+}) {
   const { data, error } = useProjectResource<ParticipationPublicProjection>(
-    project.live ? `/api/public/projects/${project.id}` : null,
-    { intervalMs: PUBLIC_PROJECTION_POLL_INTERVAL_MS },
+    `/api/public/projects/${projectId}`, { intervalMs: PUBLIC_PROJECTION_POLL_INTERVAL_MS },
   );
+  useEffect(() => onObservation(projectId, { data, error }), [projectId, data, error, onObservation]);
+  return null;
+}
+
+export function ProjectCatalog({ category, onCategoryChange, state, repositoryUrl }: {
+  category: (typeof categories)[number];
+  onCategoryChange: (value: string) => void;
+  state: SupportState;
+  repositoryUrl: string | null;
+}) {
+  const [observations, setObservations] = useState<Record<string, ProjectObservation>>({});
+  const onObservation = useCallback((projectId: string, observation: ProjectObservation) => {
+    setObservations(current => {
+      const previous = current[projectId] ?? emptyObservation;
+      return previous.data === observation.data && previous.error === observation.error
+        ? current : { ...current, [projectId]: observation };
+    });
+  }, []);
+
+  // Sort from catalog order so stable ties never depend on when a project responded.
+  const ordered = [...projects].sort((a, b) => {
+    const first = observations[a.id]?.data;
+    const second = observations[b.id]?.data;
+    return (second?.activeAssignments ?? 0) - (first?.activeAssignments ?? 0) ||
+      Number(second?.challengeOutcome?.status === 'VERIFIED') - Number(first?.challengeOutcome?.status === 'VERIFIED');
+  });
+  const visibleCount = category === 'All projects' ? projects.length : projects.filter(project => project.category === category).length;
+
+  return <section id="projects" aria-label="Explore shared goals">
+    {liveProjects.map(project => <ProjectCardActivity key={project.id} projectId={project.id} onObservation={onObservation} />)}
+    <Tabs value={category} onValueChange={onCategoryChange}>
+      <div className="browse-toolbar">
+        <TabsList className="category-tabs" aria-label="Project categories">
+          {categories.map(item => <TabsTrigger value={item} key={item}>{item}</TabsTrigger>)}
+        </TabsList>
+        <span className="project-count">{visibleCount} {visibleCount === 1 ? 'project' : 'projects'}</span>
+      </div>
+      {categories.map(item => <TabsContent value={item} key={item} className="mt-0">
+        <div className="project-grid">
+          {ordered.filter(project => item === 'All projects' || project.category === item).map(project =>
+            <ProjectCard key={project.id} project={project} state={state} observation={observations[project.id] ?? emptyObservation} />)}
+          {repositoryUrl ? <AddProjectCard repositoryUrl={repositoryUrl} category={item} /> : null}
+        </div>
+      </TabsContent>)}
+    </Tabs>
+  </section>;
+}
+
+function ProjectCard({ project, state, observation: { data, error } }: {
+  project: Project;
+  state: SupportState;
+  observation: ProjectObservation;
+}) {
   const following = state.following.includes(project.id);
   const outcome = data?.challengeOutcome;
   const hasPendingImprovement = outcome?.status === 'AWAITING_REVIEW'

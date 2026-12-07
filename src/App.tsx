@@ -4,11 +4,10 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { CircleHelp, Command } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
-import { AddProjectCard, ProjectCard } from '@/components/project-card';
+import { ProjectCatalog } from '@/components/project-card';
 import { FeaturedProjectHero } from '@/components/project-frontend-section';
 import { ProjectView } from '@/components/project-view';
 import { type SupportControls } from '@/components/backing';
@@ -63,7 +62,6 @@ function Workspace({ user, anonymousEnabled, openAccountDialog }: {
   const accountView = !project && ['profile', 'settings'].includes(params.get('view') ?? '') ? params.get('view')! : null;
   const needsWorkspace = !user?.isAnonymous || Boolean(accountView || followingPage);
   const category = categories.find(item => item === params.get('category')) ?? 'All projects';
-  const visible = projects.filter(item => category === 'All projects' || item.category === category);
   const featuredProject = projects.find(item => item.featured);
   const unknownProject = Boolean(params.get('project')) && !project;
   const hasAgentParticipation = Boolean(project?.live);
@@ -113,7 +111,8 @@ function Workspace({ user, anonymousEnabled, openAccountDialog }: {
           <p className="hero-lead">Put your agent to work on a question you care about.</p>
         </section>
         {featuredProject ? <FeaturedProjectHero project={featuredProject} /> : null}
-        <section id="projects" aria-label="Explore shared goals"><Tabs value={category} onValueChange={value => setParams(value === 'All projects' ? {} : { category: value }, { preventScrollReset: true })}><div className="browse-toolbar"><TabsList className="category-tabs" aria-label="Project categories">{categories.map(item => <TabsTrigger value={item} key={item}>{item}</TabsTrigger>)}</TabsList><span className="project-count">{visible.length} {visible.length === 1 ? 'project' : 'projects'}</span></div>{categories.map(item => <TabsContent value={item} key={item} className="mt-0"><div className="project-grid">{projects.filter(candidate => item === 'All projects' || candidate.category === item).map(candidate => <ProjectCard key={candidate.id} project={candidate} state={state} />)}{repositoryUrl ? <AddProjectCard repositoryUrl={repositoryUrl} category={item} /> : null}</div></TabsContent>)}</Tabs></section>
+        <ProjectCatalog category={category} state={state} repositoryUrl={repositoryUrl}
+          onCategoryChange={value => setParams(value === 'All projects' ? {} : { category: value }, { preventScrollReset: true })} />
         <section id="how" className="how-section">
           <div><h2>How the research works</h2><p>Each task adds evidence that the next contributor can use.</p></div>
           <div className="how-steps">
