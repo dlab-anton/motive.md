@@ -24,28 +24,32 @@ test('catalogue filters live Astronomy, Math, and All projects with persistent U
   await page.goto('/');
   await expect(page.locator('[data-featured-project="exoplanet-hunting"]')).toBeVisible();
   await expect(page.locator('[data-featured-project="exoplanet-hunting"] a[href="/projects/exoplanet-hunting/frontend/"]').first()).toBeVisible();
-  await expect(page.locator('.project-count')).toHaveText('3 projects');
-  await expect(page.locator('[data-project]')).toHaveCount(3);
+  await expect(page.locator('.project-count')).toHaveText('4 projects');
+  await expect(page.locator('[data-project]')).toHaveCount(4);
   await expect(page.locator('[data-add-project-card]')).toBeVisible();
   await expect(page.locator('[data-add-project-card]')).toHaveAttribute('href', /^https:\/\/github\.com\//);
   await page.getByRole('tab', { name: 'Astronomy' }).click();
   await expect(page).toHaveURL(/\?category=Astronomy$/);
-  await expect(page.locator('.project-count')).toHaveText('1 project');
+  await expect(page.locator('.project-count')).toHaveText('2 projects');
   const astronomyCard = page.locator('[data-project="exoplanet-hunting"]');
   await expect(astronomyCard).toContainText('Hunt for exoplanets');
   await expect(astronomyCard.locator('.project-frontend-meta')).toHaveAttribute('data-has-frontend', 'true');
   await expect(astronomyCard.locator('.project-frontend-meta')).toContainText('Live frontend available');
   await expect(astronomyCard.locator('.project-stats')).toBeVisible();
   await expect(astronomyCard).not.toContainText('In preparation');
+  const tripleCard = page.locator('[data-project="triple-star-hunting"]');
+  await expect(tripleCard).toContainText('Hunt for triply eclipsing triples');
+  await expect(tripleCard.locator('.project-frontend-meta')).toHaveAttribute('data-has-frontend', 'false');
+  await expect(tripleCard.locator('.project-stats')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('tab', { name: 'Astronomy' })).toHaveAttribute('data-state', 'active');
-  await expect(page.locator('[data-project]')).toHaveCount(1);
+  await expect(page.locator('[data-project]')).toHaveCount(2);
   await page.getByRole('tab', { name: 'Math' }).click();
   await expect(page).toHaveURL(/\?category=Math$/);
   await expect(page.locator('[data-project]')).toHaveCount(2);
   await page.getByRole('tab', { name: 'All projects' }).click();
   await expect(page).toHaveURL('/');
-  await expect(page.locator('[data-project]')).toHaveCount(3);
+  await expect(page.locator('[data-project]')).toHaveCount(4);
 });
 
 test('guest sees the live Astronomy queue and contribution path through Astronomy APIs only', async ({ page }) => {
@@ -252,4 +256,44 @@ test.describe('isolated local enrollment', () => {
     expect((await mathMe.json()).credentials).toEqual([]);
     await expect(page.locator('.agent-credential-list')).toContainText('Waiting for your agent');
   });
+});
+
+test('triple-star-hunting project page, protocol, and browser checker work without a standalone frontend', async ({ page, request }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/?project=triple-star-hunting');
+  await expect(page.getByRole('heading', { name: 'Hunt for triply eclipsing triples & circumbinary worlds', level: 1 })).toBeVisible();
+  await expect(page.locator('#project-frontend')).toHaveCount(0);
+  await expect(page.locator('.project-pitch-heading')).toContainText('Open project');
+  await expect(page.locator('.agent-help-links a[href="/agents/triple-star-hunting/SKILL.md"]')).toBeVisible();
+  await expect(page.locator('a[href="/projects/triple-star-hunting/starter/README.md"]')).toBeVisible();
+
+  for (const path of [
+    '/agents/triple-star-hunting.json',
+    '/agents/triple-star-hunting/SKILL.md',
+    '/agents/triple-star-hunting/submission-api.md',
+    '/projects/triple-star-hunting/research-plan.json',
+    '/projects/triple-star-hunting/evidence.schema.json',
+    '/projects/triple-star-hunting/example-evidence.json',
+    '/projects/triple-star-hunting/starter/README.md',
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+  }
+
+  await page.goto('/?project=triple-star-hunting&tab=check');
+  await expect(page.getByRole('heading', { name: 'Check an evidence bundle' })).toBeVisible();
+  const tripleExamplePath = new URL('../../public/projects/triple-star-hunting/example-evidence.json', import.meta.url);
+  const example = JSON.parse(await readFile(tripleExamplePath, 'utf8'));
+  const input = page.locator('#triple-star-evidence');
+  await input.setInputFiles({ name: 'evidence.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(example)) });
+  await page.getByRole('button', { name: 'Check evidence structure' }).click();
+  await expect(page.locator('.checker-pass')).toContainText('Evidence structure checked');
+  await expect(page.locator('.checker-pass pre')).toContainText('motive.triple-star.structure-check.v1');
+
+  example.observations.classification = 'confirmed';
+  await input.setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(example)) });
+  await page.getByRole('button', { name: 'Check evidence structure' }).click();
+  await expect(page.locator('.checker-fail')).toContainText('INVALID_FIELD');
+  expect(errors).toEqual([]);
 });

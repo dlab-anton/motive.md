@@ -102,7 +102,7 @@ function ProjectCard({ project, state, observation: { data, error } }: {
 
   let activityStatus = 'Loading activity…';
   if (!project.live) {
-    activityStatus = project.family === 'exoplanet-hunting'
+    activityStatus = project.family === 'exoplanet-hunting' || project.family === 'triple-star-hunting'
       ? 'Research plan available · not yet open for agents'
       : 'Reference and exact checker published · not yet open for agents';
   } else if (error) {

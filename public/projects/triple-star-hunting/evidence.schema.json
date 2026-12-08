@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://motive-md.vercel.app/projects/triple-star-hunting/evidence.schema.json",
+  "title": "Motive Triple-Star & Circumbinary Evidence Bundle v1",
+  "description": "Bounded, data-only structural contract for Motive's triple-star-hunting pilot. Passing this schema checks structure only; it does not verify data provenance, rerun light-curve reductions, or confirm a hierarchical multiple star or circumbinary planet.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "protocolVersion",
+    "dataKind",
+    "target",
+    "taskKind",
+    "inputs",
+    "method",
+    "observations",
+    "diagnostics",
+    "controlResults",
+    "limitations",
+    "summary",
+    "nextSteps"
+  ],
+  "properties": {
+    "format": { "const": "motive.triple-star.evidence.v1" },
+    "protocolVersion": { "const": "motive.triple-star-hunting.pilot.v1" },
+    "dataKind": { "enum": ["observational", "synthetic"] },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ticId"],
+      "properties": { "ticId": { "type": "string", "pattern": "^[1-9][0-9]{0,11}$" } }
+    },
+    "taskKind": {
+      "enum": [
+        "data-audit",
+        "control-recovery",
+        "etv-survey",
+        "tertiary-eclipse-search",
+        "false-positive-review",
+        "replication"
+      ]
+    },
+    "inputs": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/input" } },
+    "innerBinary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "periodDays",
+        "periodUncertaintyDays",
+        "epochBjdTdb",
+        "primaryDepthPpm",
+        "eclipseDurationHours",
+        "catalogSource"
+      ],
+      "properties": {
+        "periodDays": { "type": "number", "exclusiveMinimum": 0 },
+        "periodUncertaintyDays": { "type": "number", "minimum": 0 },
+        "epochBjdTdb": { "type": "number", "exclusiveMinimum": 0 },
+        "primaryDepthPpm": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000 },
+        "secondaryDepthPpm": { "type": "number", "minimum": 0, "maximum": 1000000 },
+        "eclipseDurationHours": { "type": "number", "exclusiveMinimum": 0 },
+        "catalogSource": { "$ref": "#/$defs/shortText" }
+      }
+    },
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "commands", "detrending", "search"],
+      "properties": {
+        "code": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "$ref": "#/$defs/shortText" },
+            "version": { "$ref": "#/$defs/shortText" },
+            "sha256": { "$ref": "#/$defs/sha256" }
+          }
+        },
+        "commands": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/text" } },
+        "detrending": { "$ref": "#/$defs/text" },
+        "search": { "$ref": "#/$defs/text" }
+      }
+    },
+    "observations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "tertiaryEvents"],
+      "properties": {
+        "classification": {
+          "enum": [
+            "triple-candidate",
+            "quadruple-candidate",
+            "circumbinary-candidate",
+            "etv-only-candidate",
+            "no-signal",
+            "false-positive",
+            "inconclusive"
+          ]
+        },
+        "tertiaryEvents": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/tertiaryEvent" }
+        },
+        "etvSummary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nEclipsesMeasured",
+            "baselineDays",
+            "rmsResidualsMinutes",
+            "semiAmplitudeMinutes"
+          ],
+          "properties": {
+            "nEclipsesMeasured": { "type": "integer", "minimum": 2 },
+            "baselineDays": { "type": "number", "exclusiveMinimum": 0 },
+            "rmsResidualsMinutes": { "type": "number", "minimum": 0 },
+            "semiAmplitudeMinutes": { "type": "number", "minimum": 0 },
+            "candidateOuterPeriodDays": { "type": "number", "exclusiveMinimum": 0 },
+            "snr": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "outerOrbitalFit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outerPeriodDays",
+        "outerPeriodUncertaintyDays",
+        "outerEpochBjdTdb",
+        "outerEpochUncertaintyDays"
+      ],
+      "properties": {
+        "outerPeriodDays": { "type": "number", "exclusiveMinimum": 0 },
+        "outerPeriodUncertaintyDays": { "type": "number", "minimum": 0 },
+        "outerEpochBjdTdb": { "type": "number", "exclusiveMinimum": 0 },
+        "outerEpochUncertaintyDays": { "type": "number", "minimum": 0 },
+        "eccentricityEstimate": { "type": "number", "minimum": 0, "exclusiveMaximum": 1 }
+      }
+    },
+    "diagnostics": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/finding" } },
+    "controlResults": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/finding" } },
+    "limitations": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/text" } },
+    "summary": { "$ref": "#/$defs/text" },
+    "nextSteps": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/text" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "dataKind": { "const": "synthetic" } }, "required": ["dataKind"] },
+      "then": {
+        "properties": {
+          "inputs": { "items": { "properties": { "uri": { "pattern": "^urn:sha256:[0-9a-f]{64}$" } } } },
+          "observations": { "properties": { "classification": { "enum": ["no-signal", "inconclusive"] } } }
+        }
+      },
+      "else": {
+        "properties": {
+          "inputs": { "items": { "properties": { "uri": { "pattern": "^(https://|mast:)" } } } }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observations": {
+            "properties": {
+              "classification": {
+                "enum": [
+                  "triple-candidate",
+                  "quadruple-candidate",
+                  "circumbinary-candidate",
+                  "etv-only-candidate"
+                ]
+              }
+            },
+            "required": ["classification"]
+          }
+        },
+        "required": ["observations"]
+      },
+      "then": { "required": ["innerBinary"] }
+    },
+    {
+      "if": {
+        "properties": {
+          "observations": {
+            "properties": {
+              "classification": {
+                "enum": ["triple-candidate", "quadruple-candidate", "circumbinary-candidate"]
+              }
+            },
+            "required": ["classification"]
+          }
+        },
+        "required": ["observations"]
+      },
+      "then": {
+        "properties": {
+          "observations": { "properties": { "tertiaryEvents": { "minItems": 1 } } }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observations": {
+            "properties": { "classification": { "const": "etv-only-candidate" } },
+            "required": ["classification"]
+          }
+        },
+        "required": ["observations"]
+      },
+      "then": {
+        "properties": {
+          "observations": {
+            "required": ["etvSummary"],
+            "properties": {
+              "etvSummary": { "properties": { "nEclipsesMeasured": { "minimum": 6 } } }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "maxLength": 2048, "pattern": "\\S" },
+    "shortText": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "\\S" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri", "sha256", "sector", "timeSystem", "fluxProvenance"],
+      "properties": {
+        "uri": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "sector": { "type": "integer", "minimum": 1 },
+        "timeSystem": { "const": "BJD_TDB" },
+        "fluxProvenance": { "$ref": "#/$defs/text" }
+      }
+    },
+    "tertiaryEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["epochBjdTdb", "depthPpm", "durationHours", "morphology"],
+      "properties": {
+        "epochBjdTdb": { "type": "number", "exclusiveMinimum": 0 },
+        "depthPpm": { "type": "number", "minimum": 0, "maximum": 1000000 },
+        "durationHours": { "type": "number", "exclusiveMinimum": 0 },
+        "uncertaintyPpm": { "type": "number", "minimum": 0 },
+        "morphology": { "enum": ["single-dip", "double-dip", "complex-multi-dip", "box-transit"] }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "notes"],
+      "properties": {
+        "name": { "$ref": "#/$defs/shortText" },
+        "status": { "enum": ["pass", "fail", "inconclusive", "not-run"] },
+        "notes": { "$ref": "#/$defs/text" }
+      }
+    }
+  }
+}

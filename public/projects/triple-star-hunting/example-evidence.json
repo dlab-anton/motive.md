@@ -1,0 +1,39 @@
+{
+  "format": "motive.triple-star.evidence.v1",
+  "protocolVersion": "motive.triple-star-hunting.pilot.v1",
+  "dataKind": "synthetic",
+  "target": { "ticId": "209409435" },
+  "taskKind": "control-recovery",
+  "inputs": [
+    {
+      "uri": "urn:sha256:6c4d9f1a0a7d1e8c7f5a3e6b8d2c1f0e9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+      "sha256": "6c4d9f1a0a7d1e8c7f5a3e6b8d2c1f0e9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+      "sector": 21,
+      "timeSystem": "BJD_TDB",
+      "fluxProvenance": "Synthetic placeholder text: synthetic-triple-control-placeholder-v1. This is not a TESS light curve or a measured sector. Sector 21 is an illustrative required field."
+    }
+  ],
+  "method": {
+    "code": { "name": "illustrative-no-analysis", "version": "0.0.0" },
+    "commands": ["NOT_RUN: this example is a schema demonstration, not an executed analysis"],
+    "detrending": "Not run; no eclipsing-binary light curve was provided.",
+    "search": "Not run; no inner-binary masking, ETV measurement, or tertiary-eclipse search was performed."
+  },
+  "observations": {
+    "classification": "inconclusive",
+    "tertiaryEvents": []
+  },
+  "diagnostics": [
+    { "name": "Input availability", "status": "not-run", "notes": "No light curve is attached to this synthetic format example." }
+  ],
+  "controlResults": [
+    { "name": "Triple control recovery", "status": "not-run", "notes": "No inner-binary masking or tertiary-eclipse recovery was executed." }
+  ],
+  "limitations": [
+    "Illustrative synthetic bundle only; it contains no TESS observations, measured ETVs, tertiary eclipses, or scientific findings."
+  ],
+  "summary": "This example demonstrates the motive.triple-star.evidence.v1 fields and an inconclusive synthetic outcome. It makes no astronomical claim.",
+  "nextSteps": [
+    "Download and checksum actual public TESS SPOC or QLP light curves for a known eclipsing binary before running a real control or search."
+  ]
+}

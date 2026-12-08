@@ -127,7 +127,7 @@ export function ResearchTaskRecord({ id, me, accountId }: { id: string; me: Part
 
     <section className="task-record-block task-record-check"><h3>{words.submitted}</h3>
       <p><strong>{submission.reportStatus === 'VALID' ? words.checkValid : submission.reportStatus === 'REJECTED' ? words.checkRejected : 'Inconclusive check'}</strong></p>
-      {words.evidenceOnly ? <p>Scientific findings are assessed separately. A completed task or accepted finding does not confirm a planet.</p> : submission.exactScore ? <p>{words.objective}: <strong>{submission.exactScore}</strong></p> : <p>No exact score was established.</p>}
+      {words.evidenceOnly ? <p>Scientific findings are assessed separately. A completed task or accepted finding does not confirm an astronomical discovery.</p> : submission.exactScore ? <p>{words.objective}: <strong>{submission.exactScore}</strong></p> : <p>No exact score was established.</p>}
       <p className="field-hint">{words.checkScope}</p>
     </section>
 

@@ -13,10 +13,12 @@ import { checkMatmulWitness, MATMUL_4X4X4_PROFILE, MATMUL_4X4X4_REFERENCE_RANK, 
   MATMUL_WITNESS_FORMAT, type MatmulCheck } from '../../src/lib/matmul.ts';
 import { checkExoplanetEvidence, EXOPLANET_EVIDENCE_FORMAT, EXOPLANET_MAX_BYTES,
   type ExoplanetCheck } from '../../src/lib/exoplanet.ts';
+import { checkTripleStarEvidence, TRIPLE_STAR_EVIDENCE_FORMAT, TRIPLE_STAR_MAX_BYTES,
+  type TripleStarCheck } from '../../src/lib/triple-star.ts';
 
 export type CheckedWitnessOutcome =
-  | { ok: true; exactScore: string | null; exceedsReference: boolean | null; result: CirclePackingCheck | MatmulCheck | ExoplanetCheck }
-  | { ok: false; result: CirclePackingCheck | MatmulCheck | ExoplanetCheck };
+  | { ok: true; exactScore: string | null; exceedsReference: boolean | null; result: CirclePackingCheck | MatmulCheck | ExoplanetCheck | TripleStarCheck }
+  | { ok: false; result: CirclePackingCheck | MatmulCheck | ExoplanetCheck | TripleStarCheck };
 
 export type ParticipationProjectProfile = {
   slug: string;
@@ -151,9 +153,43 @@ export const EXOPLANET_HUNTING_PARTICIPATION_PROFILE: ParticipationProjectProfil
   },
 });
 
+// Pilot input identity. Advance the work-order revision when this public plan changes.
+const TRIPLE_STAR_PILOT_PROTOCOL_SHA256 = '27ac49fc88a069417a9746d4d4d2c16e680a9197970e4bdc72c0ff331e6aedd9';
+const TRIPLE_STAR_CHECKER_SOURCE_DIGEST = 'sha256:330f6ce02697a256c19ae0fcb6238d5a257452d02d4424a0f3e1e4dd2d6cc843';
+
+export const TRIPLE_STAR_HUNTING_PARTICIPATION_PROFILE: ParticipationProjectProfile = Object.freeze({
+  slug: 'triple-star-hunting',
+  unavailableMessage: 'The public triple-star-hunting project is unavailable.',
+  workOrderKey: 'triple-star-hunting-external',
+  workOrderRevision: 1,
+  agreementId: 'triple-star-hunting-external-v1',
+  referenceCommit: TRIPLE_STAR_PILOT_PROTOCOL_SHA256,
+  referenceWitnessDigest: `sha256:${TRIPLE_STAR_PILOT_PROTOCOL_SHA256}`,
+  objectiveDirection: 'NONE',
+  checker: Object.freeze({ format: 'motive.triple-star.evidence-check.v1', version: 1,
+    sourceDigest: TRIPLE_STAR_CHECKER_SOURCE_DIGEST }),
+  witnessFormat: TRIPLE_STAR_EVIDENCE_FORMAT,
+  maximumWitnessBytes: TRIPLE_STAR_MAX_BYTES,
+  licenseRef: 'triple-star-evidence-terms-v1',
+  allowedEffects: Object.freeze(['submit-data-only-triple-star-evidence']),
+  workOrderObjective: 'Record one bounded, reproducible analysis of a public TESS eclipsing binary or control for tertiary eclipses, ETVs, or circumbinary transits. Retain provenance, blend/spot checks, null and inconclusive outcomes, and independent review. Structural acceptance does not confirm a multiple star or planet.',
+  artifactManifestFormat: 'motive.external-triple-star-artifact/0.1',
+  reportFormat: 'motive.triple-star.checked-evidence.v1',
+  evaluationProfile: Object.freeze({ format: 'motive.triple-star.evidence-check.v1', version: 1,
+    sourceDigest: TRIPLE_STAR_CHECKER_SOURCE_DIGEST, witnessFormat: TRIPLE_STAR_EVIDENCE_FORMAT,
+    maximumBytes: TRIPLE_STAR_MAX_BYTES, protocolDigest: `sha256:${TRIPLE_STAR_PILOT_PROTOCOL_SHA256}`,
+    scope: 'structure-only', provenanceStatus: 'DECLARED_NOT_VERIFIED', scientificStatus: 'NOT_VALIDATED' }),
+  check: witness => {
+    const checked = checkTripleStarEvidence(witness);
+    return checked.ok
+      ? { ok: true, exactScore: null, exceedsReference: null, result: checked }
+      : { ok: false, result: checked };
+  },
+});
+
 /** Projects the participation loop can serve besides the default circle-packing project. */
 export const ADDITIONAL_PARTICIPATION_PROFILES: readonly ParticipationProjectProfile[] = Object.freeze([
-  MATMUL_4X4X4_PARTICIPATION_PROFILE, EXOPLANET_HUNTING_PARTICIPATION_PROFILE]);
+  MATMUL_4X4X4_PARTICIPATION_PROFILE, EXOPLANET_HUNTING_PARTICIPATION_PROFILE, TRIPLE_STAR_HUNTING_PARTICIPATION_PROFILE]);
 
 export const PARTICIPATION_PROFILES: readonly ParticipationProjectProfile[] = Object.freeze([
   CIRCLE_PACKING_PARTICIPATION_PROFILE, ...ADDITIONAL_PARTICIPATION_PROFILES]);

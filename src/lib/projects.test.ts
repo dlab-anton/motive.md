@@ -15,6 +15,6 @@ describe('project catalog frontend metadata', () => {
 
   it('distinguishes projects without a dedicated frontend', () => {
     const withoutFrontend = projects.filter(p => !p.frontend).map(p => p.id);
-    expect(withoutFrontend).toEqual(['circle-packing', 'matmul-4x4x4']);
+    expect(withoutFrontend).toEqual(['circle-packing', 'matmul-4x4x4', 'triple-star-hunting']);
   });
 });

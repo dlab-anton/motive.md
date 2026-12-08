@@ -4,9 +4,13 @@ import { circlePackingProfile, matmul444Profile } from './projects';
 /** The first public project keeps its historical, unprefixed account routes. */
 export const DEFAULT_PROJECT_SLUG = 'circle-packing';
 
-export type ProjectFamilyKey = 'circle-packing' | 'matmul' | 'exoplanet-hunting';
+export type ProjectFamilyKey = 'circle-packing' | 'matmul' | 'exoplanet-hunting' | 'triple-star-hunting';
 
-export const projectFamilyOf = (slug: string): ProjectFamilyKey => slug === 'exoplanet-hunting' ? 'exoplanet-hunting' : slug === 'matmul-4x4x4' ? 'matmul' : 'circle-packing';
+export const projectFamilyOf = (slug: string): ProjectFamilyKey =>
+  slug === 'triple-star-hunting' ? 'triple-star-hunting'
+    : slug === 'exoplanet-hunting' ? 'exoplanet-hunting'
+      : slug === 'matmul-4x4x4' ? 'matmul'
+        : 'circle-packing';
 
 /** Which live project the components on a page belong to. Defaults to the first project outside a project page. */
 export const ProjectSlugContext = createContext<string>(DEFAULT_PROJECT_SLUG);
@@ -53,5 +57,20 @@ const exoplanetWords: ProjectWords = {
   referenceScore: '', direction: 'MAXIMIZE', goalMet: 'Evidence ready for review', evidenceOnly: true,
 };
 
+const tripleStarWords: ProjectWords = {
+  objective: 'Evidence completeness', artifact: 'Triple-star & ETV evidence bundle', report: 'Evidence structure check',
+  checkValid: 'Evidence structure checked', checkRejected: 'Evidence structure rejected',
+  checkTitle: 'File structure checked; scientific claims need independent review',
+  submitted: 'Submitted evidence', checkScope: 'Motive checks the evidence format and required provenance fields. It does not fetch the cited data, rerun the ETV or masked-EB analysis, or confirm a multiple star or circumbinary planet.',
+  figure: 'Reported observations', improvement: 'An evidence bundle ready for independent review',
+  referenceScore: '', direction: 'MAXIMIZE', goalMet: 'Evidence ready for review', evidenceOnly: true,
+};
+
 /** Wording that differs between checker families; everything structural stays shared. */
-export const projectWords = (slug: string): ProjectWords => projectFamilyOf(slug) === 'exoplanet-hunting' ? exoplanetWords : projectFamilyOf(slug) === 'matmul' ? matmulWords : circleWords;
+export const projectWords = (slug: string): ProjectWords => {
+  const family = projectFamilyOf(slug);
+  if (family === 'triple-star-hunting') return tripleStarWords;
+  if (family === 'exoplanet-hunting') return exoplanetWords;
+  if (family === 'matmul') return matmulWords;
+  return circleWords;
+};

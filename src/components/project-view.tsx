@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BackingPanel, type SupportControls } from './backing';
-import { exoplanetHuntingProfile, type Project, type ProjectFamily } from '@/lib/projects';
+import { exoplanetHuntingProfile, tripleStarHuntingProfile, type Project, type ProjectFamily } from '@/lib/projects';
 import { FollowProject, ProjectUpdates } from './project-updates';
 import { AgentParticipation } from './agent-participation';
 import { ResearchContributors } from './project-contributors';
@@ -14,6 +14,8 @@ import { MatmulPitch } from './project-pitch-matmul';
 import { ExoplanetPitch } from './project-pitch-exoplanet';
 import { ProjectFrontendSection } from './project-frontend-section';
 import { ExoplanetChecker } from './exoplanet-checker';
+import { TripleStarPitch } from './project-pitch-triple-star';
+import { TripleStarChecker } from './triple-star-checker';
 import { useProjectResource } from '@/lib/project-api';
 import { PUBLIC_PROJECTION_POLL_INTERVAL_MS, STATIC_PROJECT_POLL_INTERVAL_MS } from '@/lib/project-resource-policy';
 import { journalIdPattern } from '@/lib/research-journal';
@@ -27,10 +29,12 @@ const families: Record<ProjectFamily, { Pitch: (props: { project: Project }) => 
   'circle-packing': { Pitch: CirclePackingPitch, Checker: CirclePackingChecker },
   matmul: { Pitch: MatmulPitch, Checker: MatmulChecker },
   'exoplanet-hunting': { Pitch: ExoplanetPitch, Checker: ExoplanetChecker },
+  'triple-star-hunting': { Pitch: TripleStarPitch, Checker: TripleStarChecker },
 };
 
 function ProjectPreparation({ project }: { project: Project }) {
-  const astronomy = project.family === 'exoplanet-hunting';
+  const astronomy = project.family === 'exoplanet-hunting' || project.family === 'triple-star-hunting';
+  const protocolPath = project.family === 'triple-star-hunting' ? tripleStarHuntingProfile.protocolPath : exoplanetHuntingProfile.protocolPath;
   return <section id="project-status" className="project-preparation" aria-labelledby="project-preparation-title">
     <p className="eyebrow">Status</p>
     <h2 id="project-preparation-title">In preparation</h2>
@@ -38,7 +42,7 @@ function ProjectPreparation({ project }: { project: Project }) {
     <p className="project-preparation-next"><strong>Next step</strong>{project.next}</p>
     {astronomy ? <ul>
       <li><a href="#research-plan">Read the research plan ↓</a></li>
-      <li><a href={exoplanetHuntingProfile.protocolPath} download>Download draft protocol ↓</a></li>
+      <li><a href={protocolPath} download>Download draft protocol ↓</a></li>
     </ul> : <ul>
       <li><Link to={`/?project=${project.id}&tab=check`}>Check a scheme locally ↗</Link></li>
       <li><a href={`/projects/${project.id}/reference-provenance.json`}>Reference &amp; attribution ↗</a></li>
@@ -74,7 +78,7 @@ export function ProjectView({ project, controls }: { project: Project; controls:
     {record ? <p className="record-project-name">{project.title}</p> : <header className="detail-heading project-pitch-heading">
       <p className="eyebrow">{project.live ? 'Open project' : 'Project in preparation'} · {project.category}</p><h1>{project.title}</h1>
       <p>{project.tagline}</p>
-      {project.live && project.family !== 'exoplanet-hunting' ? <ProjectGoal outcome={live.data?.challengeOutcome} bestChecked={live.data?.bestChecked} /> : null}
+      {project.live && project.family !== 'exoplanet-hunting' && project.family !== 'triple-star-hunting' ? <ProjectGoal outcome={live.data?.challengeOutcome} bestChecked={live.data?.bestChecked} /> : null}
       <div className="project-follow"><FollowProject project={project} controls={controls} />{project.frontend ? <a className="inline-link" href="#project-frontend">Observing console ↓</a> : null}{project.live ? <a className="inline-link" href="#contribute-agent">Contribute with your agent <ArrowUpRight className="size-3.5" /></a> : <a className="inline-link" href="#project-status">In preparation · see status <ArrowUpRight className="size-3.5" /></a>}</div>
     </header>}
     <div className="project-layout project-layout-minimal project-pitch-layout"><div className="detail-main">
