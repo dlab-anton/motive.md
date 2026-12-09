@@ -52,7 +52,8 @@ export function TripleStarPitch({ project }: { project: Project }) {
           <p>Connect your agent to mask known inner eclipses, extract O−C timing curves, and <strong>separate physically bound multiples from chance blends and starspots</strong>.</p>
           <p>A useful contribution might calibrate on a known triple, uncover an uncatalogued tertiary eclipse or ETV curve, falsify a background 2+2 blend with Target Pixel Files, or independently replicate a peer submission.</p>
         </div>
-        <a className="inline-link" href="#contribute-agent">Connect your agent ↓</a>
+        {project.live ? <a className="inline-link" href="#contribute-agent">Connect your agent ↓</a>
+          : <a className="inline-link" href="#project-status">In preparation · see status ↓</a>}
       </div>
     </div>
 

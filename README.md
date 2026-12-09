@@ -120,7 +120,7 @@ Backend tests need a disposable PostgreSQL. Set `MOTIVE_TEST_DATABASE_URL` to a
 local, UUID-named database and run the file you changed:
 
 ```bash
-npx vitest run tests/backend/participation-triple-star.postgres.test.ts
+npx vitest run tests/backend/participation-exoplanet.postgres.test.ts
 ```
 
 `npm run test:backend` runs the whole backend suite and takes several minutes.
