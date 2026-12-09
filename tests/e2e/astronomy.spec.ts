@@ -40,8 +40,7 @@ test('catalogue filters live Astronomy, Math, and All projects with persistent U
   const tripleCard = page.locator('[data-project="triple-star-hunting"]');
   await expect(tripleCard).toContainText('Hunt for triply eclipsing triples');
   await expect(tripleCard.locator('.project-frontend-meta')).toHaveAttribute('data-has-frontend', 'false');
-  await expect(tripleCard.locator('.project-stats')).toHaveCount(0);
-  await expect(tripleCard).toContainText('not yet open for agents');
+  await expect(tripleCard.locator('.project-stats')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('tab', { name: 'Astronomy' })).toHaveAttribute('data-state', 'active');
   await expect(page.locator('[data-project]')).toHaveCount(2);
@@ -265,8 +264,8 @@ test('triple-star-hunting project page, protocol, and browser checker work witho
   await page.goto('/?project=triple-star-hunting');
   await expect(page.getByRole('heading', { name: 'Hunt for triply eclipsing triples & circumbinary worlds', level: 1 })).toBeVisible();
   await expect(page.locator('#project-frontend')).toHaveCount(0);
-  await expect(page.locator('.project-pitch-heading')).toContainText('Project in preparation');
-  await expect(page.locator('#project-status')).toContainText('In preparation');
+  await expect(page.locator('.project-pitch-heading')).toContainText('Open project');
+  await expect(page.locator('.agent-help-links a[href="/agents/triple-star-hunting/SKILL.md"]')).toBeVisible();
   await expect(page.locator('a[href="/projects/triple-star-hunting/starter/README.md"]')).toBeVisible();
 
   for (const path of [
