@@ -13,7 +13,8 @@ Every command emits **compact JSON on `stdout`** (progress logs go to `stderr`).
 
 ## Prerequisites & Security
 
-- **CLI binary:** `astrobox` on your `PATH` after running the AstroBox `bootstrap.sh` (commonly `~/.local/bin/astrobox`). Set `ASTROBOX_BIN` if it lives elsewhere.
+- **Install:** AstroBox is open source (MIT) in the Motive repository: `git clone https://github.com/dlab-anton/motive.md && ./motive.md/tools/astrobox/bootstrap.sh`. It needs Python 3.10+ on Linux.
+- **CLI binary:** `astrobox` on your `PATH` after `bootstrap.sh` (commonly `~/.local/bin/astrobox`). Set `ASTROBOX_BIN` if it lives elsewhere.
 - **Hetzner credentials:** Loaded via `source ~/.config/astrobox/env` (exports `HCLOUD_TOKEN`). **Never** print, log, commit, or embed `HCLOUD_TOKEN` in any file, command echo, or artifact.
 - **Recommended server (live-benchmarked):** EU **`cpx42` in `hel1` (Helsinki)** — 8 vCPU, 16 GB RAM, 320 GB NVMe, **€0.111/hr** (€69.49/mo cap, ~15–18% cheaper than `fsn1`/`nbg1` and >2× cheaper than US Ashburn). For larger sweeps, use **`cpx52` in `hel1`** (12 vCPU, 24 GB RAM, 480 GB NVMe, €0.162/hr).
 - **Storage choice (DEFAULT: `--volume ""` — no extra Volume):**

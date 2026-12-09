@@ -1,0 +1,36 @@
+#cloud-config
+# Standalone cloud-init template for provisioning AstroBox on Hetzner Cloud (Ubuntu 24.04).
+# Used directly with `hcloud server create --user-data-from-file hetzner/cloud-init.yaml`,
+# or rendered dynamically with volume-ID auto-mounting by `astrobox cloud up`.
+package_update: true
+packages:
+  - python3
+  - python3-venv
+  - git
+  - curl
+  - rsync
+
+write_files:
+  - path: /etc/profile.d/astrobox.sh
+    permissions: '0644'
+    content: |
+      export ASTROBOX_DATA="/data/astrobox"
+      export PATH="/root/.local/bin:/opt/astrobox/.venv/bin:$PATH"
+
+runcmd:
+  - mkdir -p /data/astrobox /root/.local/bin
+  - |
+    # Auto-mount first attached Hetzner Cloud Volume if present
+    VOL_DEV="$(ls /dev/disk/by-id/scsi-0HC_Volume_* 2>/dev/null | head -n 1 || true)"
+    if [ -n "$VOL_DEV" ]; then
+      blkid "$VOL_DEV" || mkfs.ext4 -F "$VOL_DEV"
+      grep -q "$VOL_DEV" /etc/fstab || echo "$VOL_DEV /data/astrobox ext4 discard,nofail,defaults 0 0" >> /etc/fstab
+      mount -a
+    fi
+  - |
+    if [ ! -x /root/.local/bin/s5cmd ]; then
+      curl -fsSL "https://github.com/peak/s5cmd/releases/download/v2.3.0/s5cmd_2.3.0_Linux-64bit.tar.gz" \
+        | tar -xz -C /root/.local/bin s5cmd
+      chmod +x /root/.local/bin/s5cmd
+    fi
+  - touch /var/run/astrobox-ready

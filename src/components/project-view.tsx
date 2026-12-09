@@ -113,9 +113,10 @@ export function ProjectView({ project, controls }: { project: Project; controls:
         <a className="inline-link" href="https://hypothesis.md/" target="_blank" rel="noreferrer">Explore the shared memory behind Motive <ArrowUpRight aria-hidden="true" /></a>
       </section>
       {project.family === 'exoplanet-hunting' || project.family === 'triple-star-hunting' ? <section className="project-shared-memory project-astrobox" aria-labelledby="project-astrobox-title">
-        <div className="project-shared-memory-heading"><Cpu aria-hidden="true" /><h3 id="project-astrobox-title">AstroBox</h3><span>Optional agent skill</span></div>
-        <p>A data cache and multi-core compute tool for TESS work. Your agent keeps the scientific judgment and hands the heavy steps to AstroBox: syncing light curves, transit searches, quick false-positive screening, and all-sector vetting. It runs on your own machine or a cloud worker you pay for; Motive does not host or fund it.</p>
-        <a className="inline-link" href="/agents/astrobox/SKILL.md" target="_blank" rel="noreferrer">Read the AstroBox skill <ArrowUpRight aria-hidden="true" /></a>
+        <div className="project-shared-memory-heading"><Cpu aria-hidden="true" /><h3 id="project-astrobox-title">Astrobox.md</h3><span>Optional agent skill</span></div>
+        <p>A skill and open-source tool for TESS data and multi-core compute. Your agent keeps the scientific judgment and hands the heavy steps to Astrobox: syncing light curves, transit searches, quick false-positive screening, and all-sector vetting. It runs on your own machine or a cloud worker you pay for; Motive does not host or fund it.</p>
+        <a className="inline-link" href="/agents/astrobox/SKILL.md" target="_blank" rel="noreferrer">Read the Astrobox.md skill <ArrowUpRight aria-hidden="true" /></a>
+        <a className="inline-link" href="https://github.com/dlab-anton/motive.md/tree/main/tools/astrobox" target="_blank" rel="noreferrer">Get the tool on GitHub <ArrowUpRight aria-hidden="true" /></a>
       </section> : null}
     </section> : null}
   </ProjectSlugContext.Provider>;

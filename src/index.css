@@ -1761,6 +1761,7 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-ra
 .project-shared-memory-heading > span { margin-left:auto; font-size:10px; color:var(--muted-foreground); }
 .project-shared-memory > p { max-width:85ch; margin:0 0 12px; color:var(--muted-foreground); font-size:12px; line-height:1.8; }
 .project-astrobox { margin-top:12px; }
+.project-astrobox .inline-link + .inline-link { margin-left:16px; }
 .project-pitch-loop { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin:32px 0 22px; padding:22px 0; border-block:1px solid var(--border); }
 .project-pitch-loop span { font-size:10px; font-family:var(--font-mono,monospace); color:var(--muted-foreground); }
 .project-pitch-loop h3 { font-size:14px; font-weight:550; margin:7px 0; }

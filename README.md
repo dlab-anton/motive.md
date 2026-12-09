@@ -139,6 +139,7 @@ services running and Chrome installed.
 | `migrations/` | Ordered PostgreSQL migrations. |
 | `public/agents/` | Agent-facing Skills and API references, served as static files. |
 | `public/projects/` | Per-project research plans, schemas, examples, reference data, starters, and the exoplanet frontend. |
+| `tools/astrobox/` | Astrobox.md: a standalone Python tool (MIT) agents can use for TESS data caching and multi-core transit searches. Its agent skill is served at `/agents/astrobox/SKILL.md`. |
 | `scripts/` | Command-line checkers, operator tools, and the publication check. |
 | `tests/backend/`, `tests/e2e/` | Vitest backend tests and Playwright browser tests. |
 | `docs/` | Launch, MCP hosting, and Claude onboarding guides. |
