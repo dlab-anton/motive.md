@@ -14,6 +14,10 @@ const ASTRONOMY_FORWARD_CHECKSUMS = {
   [ASTRONOMY_EVIDENCE_MIGRATION]: 'sha256:7b50e0a612753f4b86a10c2a5f8d83404c8ca5fba894831fa3e907770d907e2b',
   [ASTRONOMY_REVIEW_MIGRATION]: 'sha256:f406a41c6ad2f3040dda27cef782c77d094b0703d70ef82d7247a851ed5ebee9',
 } as const;
+// Same bridge for triple-star-hunting: this deployment must keep running once
+// the reviewed 052 SQL is applied and before the release that contains it.
+const TRIPLE_STAR_MIGRATION = '052_triple_star_evidence_and_review.sql';
+const TRIPLE_STAR_FORWARD_CHECKSUM = 'sha256:967fcf34da6a7b679975959c546ca88bb6edaf21c957617e883e63f1273b8af8';
 
 /**
  * Deploy additive feature code before its tables, without relaxing accounting
@@ -24,7 +28,17 @@ export function applicationSchemaCanStart(schema: PostgresSchemaStatus): boolean
   if (schema.exact) return schema.problems.length === 0 && matchingMigrationRows(schema);
   return soleMissingMigration(schema, OPTIONAL_MCP_MIGRATION)
     || memoryRecoveryMigrationPending(schema)
-    || recognizedAstronomyForwardSchema(schema);
+    || recognizedAstronomyForwardSchema(schema)
+    || tripleStarForwardSchema(schema);
+}
+
+/** Only the frozen 052 SQL, alone, may be ahead of this deployment. */
+export function tripleStarForwardSchema(schema: PostgresSchemaStatus): boolean {
+  if (schema.exact || schema.expected.some(row => row.name === TRIPLE_STAR_MIGRATION)) return false;
+  const extras = schema.applied.filter(row => row.name === TRIPLE_STAR_MIGRATION);
+  if (extras.length !== 1 || extras[0].checksum !== TRIPLE_STAR_FORWARD_CHECKSUM) return false;
+  if (schema.problems.length !== 1 || schema.problems[0] !== `Unsupported applied migration ${TRIPLE_STAR_MIGRATION}.`) return false;
+  return matchingMigrationRows(schema, new Set([TRIPLE_STAR_MIGRATION]));
 }
 
 /** Only the frozen 050 prefix, optionally followed by 051, may be ahead of this deployment. */

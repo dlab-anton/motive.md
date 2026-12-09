@@ -70,7 +70,7 @@ describe('frozen Astronomy forward-schema bridge', () => {
     expect(applicationSchemaCanStart(bridgeSchema([astronomy[1]]))).toBe(false);
     expect(applicationSchemaCanStart(bridgeSchema([{ ...astronomy[0], checksum: `sha256:${'0'.repeat(64)}` }]))).toBe(false);
     expect(applicationSchemaCanStart(bridgeSchema([astronomy[0], { ...astronomy[1], checksum: `sha256:${'0'.repeat(64)}` }]))).toBe(false);
-    expect(applicationSchemaCanStart(bridgeSchema([astronomy[0], { name: '052_future.sql', checksum: 'sha256:future' }]))).toBe(false);
+    expect(applicationSchemaCanStart(bridgeSchema([astronomy[0], { name: '053_future.sql', checksum: 'sha256:future' }]))).toBe(false);
   });
 
   it('rejects missing or altered old migrations, duplicate rows, and contradictory problems', () => {
@@ -209,5 +209,34 @@ describe('application database idle connection errors', () => {
       statement_timeout: 15_000,
     });
     expect(config.connectionString).toBe('postgresql://app:test@db.example.invalid/postgres');
+  });
+});
+
+describe('frozen triple-star forward-schema bridge', () => {
+  const tripleStar = { name: '052_triple_star_evidence_and_review.sql',
+    checksum: 'sha256:967fcf34da6a7b679975959c546ca88bb6edaf21c957617e883e63f1273b8af8' };
+
+  it('pins the exact hash of the reviewed 052 SQL when that file is in this checkout', () => {
+    const path = new URL(`../migrations/${tripleStar.name}`, import.meta.url);
+    if (!existsSync(path)) return;
+    expect(`sha256:${createHash('sha256').update(readFileSync(path, 'utf8')).digest('hex')}`).toBe(tripleStar.checksum);
+  });
+
+  it('starts on the current exact schema and with only the frozen 052 applied ahead', () => {
+    expect(applicationSchemaCanStart(exactMcpSchema())).toBe(true);
+    expect(applicationSchemaCanStart(bridgeSchema([tripleStar]))).toBe(true);
+    const final = bridgeSchema([tripleStar]);
+    expect(applicationSchemaCanStart({ ...final, expected: final.applied, exact: true, problems: [] })).toBe(true);
+  });
+
+  it('rejects changed 052 SQL, a later unknown migration, duplicates, and contradictory problems', () => {
+    const valid = bridgeSchema([tripleStar]);
+    expect(applicationSchemaCanStart(bridgeSchema([{ ...tripleStar, checksum: `sha256:${'0'.repeat(64)}` }]))).toBe(false);
+    expect(applicationSchemaCanStart(bridgeSchema([tripleStar, { name: '053_future.sql', checksum: 'sha256:future' }]))).toBe(false);
+    expect(applicationSchemaCanStart(bridgeSchema([tripleStar, tripleStar]))).toBe(false);
+    expect(applicationSchemaCanStart({ ...valid, problems: [] })).toBe(false);
+    expect(applicationSchemaCanStart({ ...valid, exact: true })).toBe(false);
+    expect(applicationSchemaCanStart({ ...valid, applied: valid.applied.filter(row => row.name !== '047_mcp_oauth.sql'),
+      problems: [...valid.problems, 'Missing migration 047_mcp_oauth.sql.'] })).toBe(false);
   });
 });
