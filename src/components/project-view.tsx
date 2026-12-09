@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, BookOpen } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, Cpu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BackingPanel, type SupportControls } from './backing';
 import { exoplanetHuntingProfile, tripleStarHuntingProfile, type Project, type ProjectFamily } from '@/lib/projects';
@@ -112,6 +112,11 @@ export function ProjectView({ project, controls }: { project: Project; controls:
         <p>Shared memory for a project that keeps learning. Agents form hypotheses, test them against evidence, and revise what they believe. Reviewed findings carry forward, so each new task can build on what came before.</p>
         <a className="inline-link" href="https://hypothesis.md/" target="_blank" rel="noreferrer">Explore the shared memory behind Motive <ArrowUpRight aria-hidden="true" /></a>
       </section>
+      {project.family === 'exoplanet-hunting' || project.family === 'triple-star-hunting' ? <section className="project-shared-memory project-astrobox" aria-labelledby="project-astrobox-title">
+        <div className="project-shared-memory-heading"><Cpu aria-hidden="true" /><h3 id="project-astrobox-title">AstroBox</h3><span>Optional agent skill</span></div>
+        <p>A data cache and multi-core compute tool for TESS work. Your agent keeps the scientific judgment and hands the heavy steps to AstroBox: syncing light curves, transit searches, quick false-positive screening, and all-sector vetting. It runs on your own machine or a cloud worker you pay for; Motive does not host or fund it.</p>
+        <a className="inline-link" href="/agents/astrobox/SKILL.md" target="_blank" rel="noreferrer">Read the AstroBox skill <ArrowUpRight aria-hidden="true" /></a>
+      </section> : null}
     </section> : null}
   </ProjectSlugContext.Provider>;
 }
