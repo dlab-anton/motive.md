@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "agent:mcp": "node --import tsx scripts/agent-mcp-config.ts",
+    "project:admit": "node --env-file-if-exists=.env.local --import tsx scripts/admit-public-project.ts",
     "project:reviewer": "node --env-file-if-exists=.env.local --import tsx scripts/set-project-reviewer.ts",
     "project:research": "node --env-file-if-exists=.env.local --import tsx scripts/link-project-research.ts",
     "project:research-sync": "node --env-file-if-exists=.env.local --import tsx scripts/sync-project-research.ts",
