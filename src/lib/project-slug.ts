@@ -22,8 +22,8 @@ export const accountProjectPath = (slug: string, path = '') => slug === DEFAULT_
 export const projectLink = (slug: string, suffix = '') => `/?project=${slug}${suffix}`;
 export const skillPath = (slug: string) => slug === DEFAULT_PROJECT_SLUG ? '/agents/SKILL.md' : `/agents/${slug}/SKILL.md`;
 
-/** Temporarily omit the exoplanet task list from the project overview. */
-export const showsProjectTaskList = (slug: string) => slug !== 'exoplanet-hunting';
+/** Temporarily omit the astronomy task lists from the project overview. */
+export const showsProjectTaskList = (slug: string) => slug !== 'exoplanet-hunting' && slug !== 'triple-star-hunting';
 
 export type ProjectWords = {
   objective: string; artifact: string; report: string; checkValid: string; checkRejected: string; checkTitle: string;

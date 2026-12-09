@@ -1,6 +1,6 @@
 ---
 name: astrobox
-description: Offload heavy TESS exoplanet data syncing, multi-core BLS transit searches, 3-second forensic hit falsification, and all-sector deep vetting to an elastic Hetzner Cloud AstroBox worker (or local cache) via JSON-first CLI. Attach to astronomy research projects when you need fast parallel CPU compute and persistent FITS caching without loading the local workstation.
+description: Optional. Offload heavy TESS exoplanet data syncing, multi-core BLS transit searches, 3-second forensic hit falsification, and all-sector deep vetting to an elastic Hetzner Cloud AstroBox worker (or local cache) via JSON-first CLI. Attach to astronomy research projects when you need fast parallel CPU compute and persistent FITS caching without loading the local workstation.
 ---
 
 # AstroBox (`astrobox.md`) — Elastic Astronomy Compute & Data Skill
