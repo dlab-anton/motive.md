@@ -56,17 +56,6 @@
       }
     },
     {
-      "src": "/autolab",
-      "status": 308,
-      "headers": {
-        "Location": "/autolab/"
-      }
-    },
-    {
-      "src": "/autolab/",
-      "dest": "/autolab/index.html"
-    },
-    {
       "handle": "filesystem"
     },
     {
