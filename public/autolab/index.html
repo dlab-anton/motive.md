@@ -100,9 +100,6 @@ a{color:inherit;text-decoration:none}
 /* ---------- discoveries: one at a time ---------- */
 .sub{margin:16px 0 0;max-width:34em;font-size:17px;line-height:1.5;color:var(--text-2)}
 .head-right{display:flex;align-items:center;gap:12px}
-.allbtn{display:inline-flex;align-items:center;gap:9px;height:36px;padding:0 16px;border:0;border-radius:999px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);font:500 14px/1 var(--sans);letter-spacing:-.01em;color:var(--text);cursor:pointer;white-space:nowrap;transition:background .2s,box-shadow .2s}
-.allbtn:hover{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line-3)}
-.allbtn svg{width:14px;height:14px}
 
 /* the card itself */
 .card{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(56px,8vw,136px);align-items:center}
@@ -145,22 +142,6 @@ a{color:inherit;text-decoration:none}
 .cbtn:hover{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line-3)}
 .cbtn svg{width:16px;height:16px}
 
-/* the overview: every planet at a glance */
-.overview{position:fixed;inset:0;z-index:90;overflow-y:auto;background:rgba(6,7,8,.9);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);opacity:0;visibility:hidden;transition:opacity .35s var(--ease),visibility 0s linear .35s}
-.overview.open{opacity:1;visibility:visible;transition:opacity .35s var(--ease)}
-.ov-head{position:sticky;top:0;z-index:1;background:linear-gradient(180deg,rgba(6,7,8,.95) 70%,rgba(6,7,8,0))}
-.ov-head .wrap{display:flex;align-items:center;justify-content:space-between;height:96px}
-.ov-head h2{margin:0;font-size:24px;font-weight:560;letter-spacing:-.03em}
-.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:44px 24px;padding-top:12px;padding-bottom:96px}
-.tile{display:block;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
-.tile-img{position:relative;display:block;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:radial-gradient(60% 60% at 50% 48%,rgba(var(--c),.08),transparent 72%),#0B0C0E;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .25s,transform .4s var(--ease)}
-.tile-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.tile:hover .tile-img{box-shadow:inset 0 0 0 1px var(--line-3);transform:translateY(-3px)}
-.tile b{display:block;margin-top:16px;font-size:16px;font-weight:560;letter-spacing:-.02em}
-.tile .st{display:flex;margin-top:8px;font-size:12.5px}
-.tile small{display:block;margin-top:6px;font-size:13px;color:var(--text-3)}
-
-
 /* render description, fades in over the image */
 .render-info{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:safe flex-end;overflow-y:auto;scrollbar-width:none;gap:12px;padding:clamp(24px,3vw,40px);background:linear-gradient(180deg,rgba(9,10,12,.35) 0%,rgba(9,10,12,.86) 42%,rgba(9,10,12,.95) 100%);opacity:0;transition:opacity .35s ease;pointer-events:none}
 .ri-kicker{font-size:12.5px;font-weight:500;color:var(--text-3)}
@@ -185,6 +166,29 @@ a{color:inherit;text-decoration:none}
 .rest-head h3{margin:0;font-size:clamp(26px,2.4vw,34px);font-weight:540;letter-spacing:-.035em}
 .rest-head span{font-size:14px;color:var(--text-3)}
 
+
+/* view switch (top bar) */
+.viewswitch{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line-2)}
+.viewswitch button{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 13px;border:0;border-radius:999px;background:none;font:500 13px/1 var(--sans);letter-spacing:-.005em;color:var(--text-3);cursor:pointer;transition:color .2s,background .2s}
+.viewswitch button:hover{color:var(--text)}
+.viewswitch button[aria-pressed="true"]{color:var(--text);background:rgba(255,255,255,.09)}
+.viewswitch svg{width:14px;height:14px}
+
+/* grid view */
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:8px}
+.gallery[hidden]{display:none}
+.g-tile{position:relative;margin:0;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px var(--line)}
+.g-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.g-tile figcaption{position:absolute;left:0;right:0;bottom:0;padding:72px 24px 22px;background:linear-gradient(180deg,rgba(9,10,12,0) 0%,rgba(9,10,12,.86) 52%,rgba(9,10,12,.94) 100%);opacity:0;transition:opacity .3s ease}
+.g-tile:hover figcaption{opacity:1}
+.g-tile .st{font-size:12.5px}
+.g-tile b{display:block;margin-top:8px;font-size:20px;font-weight:560;letter-spacing:-.025em;color:var(--text)}
+.g-tile .g-lead{display:block;margin-top:6px;font-size:14px;line-height:1.45;color:var(--text-2);text-wrap:pretty}
+@media (hover:none){
+  .g-tile figcaption{opacity:1;padding:48px 16px 14px}
+  .g-tile .g-lead{display:none}
+}
+
 /* ---------- footer ---------- */
 .footer{margin-top:168px;border-top:1px solid var(--line);overflow:hidden}
 .footer-top{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;padding-top:36px}
@@ -199,12 +203,17 @@ a{color:inherit;text-decoration:none}
 
 /* ---------- responsive ---------- */
 @media (max-width:900px){
+  .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .section-head{flex-direction:column;align-items:flex-start;gap:24px}
   .card{grid-template-columns:1fr;gap:40px;min-height:0;padding:64px 0}
   .card-img{max-width:none}
   .card-body{max-width:none}
 }
 @media (max-width:720px){
+  .nav-link{display:none}
+  .g-tile{border-radius:14px}
+  .g-tile b{font-size:15px}
+  .viewswitch button{padding:0 11px}
   .stage-cards{padding:0 20px}
   .head-right{flex-wrap:wrap}
   .wrap{padding:0 20px}
@@ -257,6 +266,10 @@ a{color:inherit;text-decoration:none}
     </a>
     <div class="nav-right">
       <a class="nav-link" href="#discoveries">Discoveries</a>
+      <div class="viewswitch" id="viewswitch" role="group" aria-label="Show discoveries as">
+        <button type="button" data-view="list" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>List</button>
+        <button type="button" data-view="grid" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 2.75h4v4h-4zM9.25 2.75h4v4h-4zM2.75 9.25h4v4h-4zM9.25 9.25h4v4h-4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Grid</button>
+      </div>
     </div>
   </div>
 </header>
@@ -291,11 +304,9 @@ a{color:inherit;text-decoration:none}
           <h2 class="h2" id="disc-title">Discoveries</h2>
           <p class="sub" id="disc-sub"></p>
         </div>
-        <div class="head-right reveal">
-          <button class="allbtn" type="button" data-open-overview><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>All discoveries</button>
-        </div>
       </div>
     </div>
+    <div class="wrap"><div class="gallery" id="gallery" hidden></div></div>
     <div class="viewer" id="viewer">
       <div class="stage-cards" id="stage-cards"></div>
       <div class="more wrap"><button class="more-btn" id="more-btn" type="button">View all <span class="n"></span> discoveries
@@ -306,7 +317,7 @@ a{color:inherit;text-decoration:none}
       </div>
     </div>
     <div class="wrap">
-      <p class="note">* Equilibrium temperature: how hot the planet would be if it absorbed all the starlight it receives and spread the heat evenly (Bond albedo 0). Values come from the papers; where marked “est.”, they are computed from catalog star data.</p>
+      <p class="note">* Equilibrium temperature from the papers: how hot the planet would be if it absorbed all the starlight it receives and spread the heat evenly (Bond albedo 0).</p>
     </div>
   </section>
 </main>
@@ -324,11 +335,6 @@ a{color:inherit;text-decoration:none}
   <div class="fine"><div class="wrap"><span>© 2026 Autolab</span><span>Discovery data from Autolab’s papers on Zenodo</span></div></div>
 </footer>
 
-<div class="overview" id="overview" role="dialog" aria-modal="true" aria-label="All discoveries" aria-hidden="true">
-  <div class="ov-head"><div class="wrap"><h2>All discoveries</h2><button class="cbtn ov-close" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div></div>
-  <div class="wrap ov-grid" id="ov-grid"></div>
-</div>
-
 <script src="data.js"></script>
 <script src="paper-values.js"></script>
 <script>
@@ -345,14 +351,14 @@ const DB = window.AUTOLAB_DATA;
 const COPY = {
   'TOI-7691.02': ['A rocky super-Earth with a year of just 20 hours.',
     'Planets on orbits this short are rare, and each one shows how close a rocky world can circle its star. It was found in 18 sectors of TESS data, 11 of which had never been searched for planets.'],
-  'TOI-7691.01': ['A warm sub-Neptune, nearly three times the size of Earth.',
+  'TOI-7691.01': ['A warm sub-Neptune, about three times the size of Earth.',
     'Already known as a candidate, it is now statistically validated, with a false-positive probability of 0.67%. With its newly found inner neighbour, it forms a compact two-planet system around an orange dwarf.'],
   'TOI-7392.02': ['The outer of two rocky twins, circling a Sun-like star every 12 days.',
     'It receives about 65 times more starlight than Earth, making it roughly as hot as the surface of Venus. It orbits in the same plane as its sibling, and its signal appears in all 26 TESS sectors that observed the star.'],
   'TOI-7392.01': ['The inner of two rocky twins, circling a Sun-like star once a week.',
     'It receives about 126 times more starlight than Earth. Already known as a candidate, it is now statistically validated alongside its newly found twin, with its signal present in all 27 TESS sectors that observed the star.'],
-  'TOI-4156.03': ['An Earth-sized world that circles its Sun-like star in 28 hours.',
-    'It is the innermost of three known planets in the system, inside the orbits of TOI-4156 b and c. Speckle imaging at 832 nm from the WIYN telescope, plus six TESS sectors no one had searched, support it as a real planet.'],
+  'TOI-4156.03': ['One of the hottest worlds Autolab has found, circling its Sun-like star in 28 hours.',
+    'At about 1,950 K, its dayside is likely an ocean of magma. It is the innermost of three known planets in the system, validated with WIYN speckle imaging and six TESS sectors no one had searched.'],
   'TOI-1231.02': ['An Earth-sized candidate in its star’s habitable zone, 90 light-years away.',
     'It receives 86% of the sunlight Earth does. JWST observations of its sibling TOI-1231 b, combined with TESS timing, keep its mass below about 0.7 to 1.3 Earths: either an Earth-mass rocky world or a lighter, water-rich one.'],
   'TOI-2531.02': ['A warm sub-Neptune orbiting just beyond a giant planet.',
@@ -365,7 +371,7 @@ const COPY = {
     'Autolab found it in a blind search, without being told where to look. It receives about 69 times more starlight than Earth, and Keck II adaptive-optics imaging and 25 sectors of TESS data support it as a real planet.'],
   'TOI-2291.01': ['A warm sub-Neptune circling a red dwarf every nine days.',
     'Already known as a candidate, it is now statistically validated using 25 sectors of TESS data. It receives about 9.5 times more starlight than Earth.'],
-  'TOI-802.02': ['A world about half the size of Earth.',
+  'TOI-802.02': ['A world about the size of Mars.',
     'Its star, HD 47252, is 92 light-years away and a priority target for NASA’s planned Habitable Worlds Observatory. A double transit with its sibling is predicted for 10 January 2027.'],
   'TOI-802.01': ['A planet two-thirds the size of Earth, around a nearby bright star.',
     'Planets smaller than Earth are hard to detect; validating this one took 40 sectors of TESS data. Its star is bright enough to see with binoculars, which makes the system easier to study further.'],
@@ -376,13 +382,13 @@ const COPY = {
   'TOI-1438.03': ['A planet smaller than Earth, predicted before anyone saw it.',
     'A model of the system called DYNAMITE predicted a planet at this orbit, and Autolab found it there. Its transit dims the star by less than 0.01%, which is why it took 37 sectors of TESS data to see.'],
   'TOI-5493 c': ['A world in the radius valley, between rocky and gas-rich.',
-    'Few planets are found between about 1.6 and 1.8 times Earth’s size, a gap known as the radius valley. Planets inside it help explain why some worlds keep their atmospheres and others lose them.'],
+    'Few planets are found between about 1.6 and 1.8 times Earth’s size, a gap known as the radius valley; planets inside it help explain why some keep their atmospheres and others lose them. At about 1,690 K, its dayside is likely molten.'],
   'TOI-4185 c': ['A warm sub-Neptune, seen in just two transits.',
     'With only two crossings recorded, its orbital period had to be inferred from the gap between them; the most likely value is 36.6 days. Long-period planets are harder for TESS to catch, because they cross their star so rarely.'],
-  'TOI-1117 c': ['A sub-Neptune, confirmed by the wobble it gives its Sun-like star.',
-    'Its transits line up with a radial-velocity signal from the HARPS spectrograph at 6.6 sigma, independent evidence that the planet is real.'],
+  'TOI-1117 c': ['A sub-Neptune known from its star’s wobble, now seen crossing it.',
+    'It was first detected with the HARPS spectrograph; Autolab found its transits for the first time, locked to that signal at 6.6 sigma. Its measured density, 2.61 g/cm³, puts it near the edge of the Neptunian desert, where planets its size are rare.'],
   'HIP 8152 d': ['A super-Earth close to a star much like our Sun.',
-    'An inner planet of the system also catalogued as TOI-266. Ninety-four radial-velocity measurements from Keck/HIRES keep its mass below 5.5 Earths.'],
+    'An inner planet of the system also catalogued as TOI-266. Ninety-four radial-velocity measurements from Keck/HIRES keep its mass below 5.5 Earths, and at about 1,055 K it is likely bare, scorched rock.'],
   'TOI-6558.02': ['A new planet beside a known one, found across five years of data.',
     'Its transits are spread over almost five years of TESS observations, so linking them took a long search. It is a warm sub-Neptune, and it remains a candidate until high-resolution imaging is complete.'],
   'TOI-6621.02': ['A hot sub-Neptune with a year of under two days.',
@@ -418,8 +424,8 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, 
 
 /* ---------------- render descriptions (from the team's image briefs), shown on hover ---------------- */
 const VISUALS = {
-  'CD−36 4749': ['Hierarchical triple star',
-    'A luminous orange giant of 2.81 solar masses, at about 5,090 K, supplies roughly 94% of the system’s light. On a 251-day orbit around it, two hot blue-white stars circle each other every 26.7 hours, so close that their mutual pull slightly stretches them. Their small orbit is tilted about 60° to the giant’s wide orbit. Because the giant outshines them, Gaia sees only its wobble around a heavy, seemingly dark companion: the hidden pair.'],
+  '339 black-hole impostors': ['Pictured: CD−36 4749',
+    'One of the 339 impostors. A luminous orange giant of 2.81 solar masses, at about 5,090 K, supplies roughly 94% of the system’s light. On a 251-day orbit around it, two hot blue-white stars circle each other every 26.7 hours, so close that their mutual pull slightly stretches them. Their small orbit is tilted about 60° to the giant’s wide orbit. Because the giant outshines them, Gaia sees only its wobble around a heavy, seemingly dark companion: the hidden pair.'],
   'TOI-6621.02': ['Hot sub-Neptune',
     'A bloated, intensely heated sub-Neptune wrapped in a deep hydrogen–helium and supercritical steam envelope, shrouded by high-altitude mineral clouds (Na₂S, KCl) and photochemical soot. It would appear as a hazy slate-indigo to dusky steel-grey and muted bronze world with smooth equatorial wind bands, lit amber-orange by its very close K5V star.'],
   'TOI-6558.02': ['Warm sub-Neptune',
@@ -446,17 +452,39 @@ const VISUALS = {
     'A scorched, airless rock-and-iron super-Earth orbiting its Sun-like star every 7.3 days, at about 850–930 K with a roughly 1,190 K dayside, below the melting point of basalt. It would appear as a dark basaltic-charcoal and slate-grey cratered sphere with broad solidified volcanic plains and crisp shadows under bright yellow-white light.'],
   'TOI-7392.02': ['Venus-temperature rocky super-Earth',
     'The outer rocky twin, on a 12-day orbit around the same Sun-like star, in the temperature range of Venus’s surface (723–791 K). It may be bare, dusty rock or a super-Venus under thick sulfur-tinged clouds; this render shows a thin, hazy pale-amber veil over dark rock, which is physically plausible and distinct from its sibling.'],
+  'TOI-1117 c': ['Hot sub-Neptune',
+    'A hot, moderately dense sub-Neptune (measured density 2.61 g/cm³) at the edge of the Neptunian desert, swathed in turbulent dark-amber, soot-grey and ochre cloud bands of silicates and metal sulfides under crisp white sunlight. A bright cloud deck dominates its tidally locked dayside, with a faint bluish rim along the terminator.'],
+  'HIP 8152 d': ['Scorched rocky super-Earth',
+    'A bare, scorched rocky super-Earth in bright Sun-like light: dark basaltic crust, fractured plains and faintly glowing dull-crimson rifts near the point facing its star. No oceans or thick clouds, just stark volcanic terrain fading into an ink-black nightside.'],
+  'TOI-5493 c': ['Radius-valley lava world',
+    'A fiercely irradiated super-Earth in the radius valley, under dazzling white-yellow light, with a molten-orange magma sea at the point facing its star surrounded by crusted black volcanic plates. Thin plumes of vaporised rock rise off the dayside and condense into amber haze along the terminator.'],
+  'TOI-4185 c': ['Temperate sub-Neptune',
+    'A cooler, temperate-to-warm sub-Neptune in warm golden-orange K-dwarf light, wrapped in smooth pale slate-blue and cream photochemical haze. Soft cloud belts and bright high-altitude water-vapour wisps give it a misty, Neptune-like look rather than a dark hot-world palette.'],
+  'TOI-1438.03': ['Roasted sub-Earth',
+    'A roasted world between Mercury and Earth in size, in warm golden K-dwarf light: dark, iron-rich cratered basalt on its cooler flanks and dull, ember-red lava fractures across its sun-baked dayside. Airless and stark, with sharp shadows along a jagged terminator.'],
+  'TOI-802.01': ['Airless sub-Earth',
+    'A compact, airless rocky world smaller than Venus, with heavily cratered dark graphite-grey and dusty bronze ground under warm golden K-dwarf light. Its tidally locked dayside is baked and faintly glowing in deep volcanic rifts, fading abruptly into a frozen nightside.'],
+  'TOI-802.02': ['Mars-sized rocky world',
+    'A tiny Mars-sized rocky world in warm amber-gold light, with dark weathered basalt plains, iron-ochre dust basins and crisp impact craters across a bare, atmosphere-stripped surface. Cooler than its inner sibling, it shows no magma ocean: just arid, scorched stone and deep shadows.'],
+  'TOI-2531.02': ['Warm sub-Neptune',
+    'A puffy warm sub-Neptune orbiting outside a warm Jupiter, draped in hazy golden-taupe, violet-grey and pale slate cloud decks shaped by strong equatorial winds. Diffuse photochemical haze softens its limb under warm yellow-white starlight.'],
+  'TOI-4156.03': ['Extreme lava world',
+    'One of the hottest worlds in the catalogue: a rocky planet under blazing Sun-like light, with an incandescent yellow-orange magma ocean over most of its dayside and dark crusted lava rafts near the terminator. Faint, backlit rock-vapour haze glows along the limb before an obsidian-black nightside.'],
+  'TOI-7691.01': ['Warm sub-Neptune',
+    'A warm sub-Neptune in deep orange-amber K7V light, cloaked in dense copper-brown, charcoal-slate and ochre bands of hydrocarbon and sulfide haze. Broad, swirling cloud streaks wrap around a dimly glowing terminator with a muted amber rim.'],
+  'TOI-7691.02': ['Ultra-short-period rocky super-Earth',
+    'A rocky super-Earth skimming its orange-red dwarf every 20 hours, with dark scorched basalt veined by bright crimson-orange lava fissures across its fiercely heated dayside. In ruddy-amber light, its stripped rocky horizon drops sharply into a pitch-black nightside.'],
 };
-const RENDER_NOTE = 'Artist’s impression. Size, orbit, temperature and star type are measured; colours and surface details are modelled from physics, not observed directly.';
+const RENDER_NOTE = 'AI render based on modeled physics.';
 
 /* ---------------- the black-hole impostor discovery (Gaia DR4 compact triples) ---------------- */
 const TRIPLE = {
-  title: 'CD−36 4749', kind: 'triple', isNew: true, date: '2026-12-10', color: '242,166,90',
+  title: '339 black-hole impostors', img: 'cd-36-4749', alt: 'CD−36 4749, one of the 339 impostors', kind: 'triple', isNew: true, date: '2026-12-10', color: '242,166,90',
   doi: 'https://doi.org/10.5281/zenodo.25047082', paperTitle: 'Gaia DR4 compact triple black-hole impostors (Zenodo)',
-  lead: 'A hidden pair of stars posing as a black hole, tilted nearly 60° to their giant companion.',
-  ctx: 'A bright orange giant supplies 94% of this system’s light, hiding a tight pair of stars that mimics a 4-solar-mass black hole in Gaia DR4. It is one of 339 such impostors Autolab found among 3.62 million Gaia orbits, 286 of them never reported before.',
-  specs: [['6.46', '× Sun', 'Combined mass'], ['26.7', 'hours', 'Inner pair’s orbit'], ['251', 'days', 'Giant’s orbit'], ['3,780', 'light-years', 'From Earth']],
-  star: 'Orange giant with a hot inner pair',
+  lead: 'Tight triple-star systems posing as dormant black holes, found among 3.62 million Gaia orbits.',
+  ctx: 'In each, a close pair of stars hides behind a brighter companion and mimics the mass of a dark black hole. Autolab found 339 of them, 286 never reported before. Pictured is CD−36 4749, 3,780 light-years away, whose hidden pair mimics a 4-solar-mass black hole.',
+  specs: [['339', '', 'Impostors found'], ['286', '', 'Never reported before'], ['3.62', 'million', 'Gaia orbits searched'], ['0', 'of 64', 'Clean black-hole candidates hiding a triple']],
+  star: 'Hierarchical triple stars',
 };
 
 /* ---------------- every discovery as one card ---------------- */
@@ -471,19 +499,21 @@ DB.releases.slice().sort((a, b) => b.id - a.id).forEach(rel => {
 });
 const items = [TRIPLE, ...planets.map(p => {
   const pc = p.star.distPc || KNOWN_DIST_PC[p.ticId];
+  const ly = p.pv && p.pv.distLy ? p.pv.distLy : pc ? pc * 3.26156 : null;
+  const rp = p.pv && p.pv.rp ? p.pv.rp : p.radiusRearth;
   const t = p.pv ? p.pv.teq0C : Math.round(tempC(p)), [yv, yu] = year(p.periodDays);
   const [lead, ctx] = COPY[p.designation] || ['', ''];
   return {
     title: p.designation, kind: 'planet', isNew: p.noveltyLabel === 'New discovery', date: p.rel.pubDate,
     color: kelvinRGB(p.star.teff).join(','), doi: p.rel.doiUrl, paperTitle: p.rel.title, lead, ctx,
-    specs: [[r2(p.radiusRearth), '× Earth', 'Size'], [fmt(t), '°C', p.pv ? 'Temperature*' : 'Temperature* (est.)'],
-            [yv, yu, 'One year'], pc ? [fmt(Math.round(pc * 3.26156)), 'light-years', 'From Earth'] : ['—', '', 'From Earth']],
-    star: starKind(p.star.spectralClass), size: r2(p.radiusRearth), yearText: `${yv} ${yu}`,
+    specs: [[r2(rp), '× Earth', 'Size'], [fmt(t), '°C', p.pv ? 'Temperature*' : 'Temperature* (est.)'],
+            [yv, yu, 'One year'], ly ? [fmt(Math.round(ly)), 'light-years', 'From Earth'] : ['—', '', 'From Earth']],
+    star: starKind(p.star.spectralClass), size: r2(rp), yearText: `${yv} ${yu}`, slug: slug(p.designation),
   };
 })];
 
 /* featured first, as chosen by the team; the rest follow, newest first */
-const FEATURED = ['CD−36 4749', 'TOI-1231.02', 'TOI-1082.02', 'TOI-1846 c', 'TOI-220.02'];
+const FEATURED = ['339 black-hole impostors', 'TOI-1231.02', 'TOI-1082.02', 'TOI-1846 c', 'TOI-220.02'];
 const featured = FEATURED.map(n => items.find(x => x.title === n)).filter(Boolean);
 const rest = items.filter(x => !FEATURED.includes(x.title));
 
@@ -499,7 +529,7 @@ function card(it, i) {
   const v = VISUALS[it.title];
   el.innerHTML = `
     <figure class="card-img"${v ? ` tabindex="0" aria-describedby="v-${i}"` : ''}>
-      <img alt="Artist’s impression of ${esc(it.title)}" loading="lazy" decoding="async">
+      <img alt="AI render of ${esc(it.alt || it.title)}" loading="lazy" decoding="async">
       <span class="img-ph">Image coming soon</span>
       ${v ? `<figcaption class="render-info" id="v-${i}"><span class="ri-kicker">About this render</span><b>${esc(v[0])}</b><span class="ri-text">${esc(v[1])}</span><span class="ri-note">${esc(RENDER_NOTE)}</span></figcaption>
       <span class="ri-hint" aria-hidden="true">${INFO}About this render</span>` : ''}
@@ -516,7 +546,7 @@ function card(it, i) {
       </div>
     </div>`;
   const fig = el.querySelector('.card-img'), img = fig.querySelector('img');
-  const srcs = [`images/${slug(it.title)}.webp`];
+  const srcs = [`images/${it.img || slug(it.title)}.webp`];
   let k = 0;
   fig.classList.add('missing');
   img.onload = () => fig.classList.remove('missing');
@@ -536,38 +566,27 @@ function expand() { restWrap.hidden = false; moreBtn.closest('.more').hidden = t
 moreBtn.addEventListener('click', () => { expand(); restWrap.querySelector('.rest-head').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 const allCards = () => [...stageCards.children, ...restEl.children];
 
-/* ---------------- overview: every discovery at a glance ---------------- */
-const overview = document.getElementById('overview'), ovGrid = document.getElementById('ov-grid');
-function buildOverview() {
-  ovGrid.innerHTML = '';
-  const cards = allCards();
-  ordered.forEach((it, i) => {
-    const t = document.createElement('button');
-    t.type = 'button'; t.className = 'tile';
-    t.style.setProperty('--c', it.color);
-    const sub = it.kind === 'triple' ? 'Triple star · 3,780 light-years' : `${it.size} × Earth · ${it.yearText}`;
-    t.innerHTML = `<span class="tile-img"></span><b>${esc(it.title)}</b><span class="st${it.isNew ? ' new' : ''}">${it.isNew ? 'New discovery' : 'First statistical validation'}</span><small>${esc(sub)}</small>`;
-    const src = cards[i].querySelector('.card-img:not(.missing) img');
-    if (src) t.querySelector('.tile-img').innerHTML = `<img src="${src.currentSrc || src.src}" alt="">`;
-    t.addEventListener('click', () => { closeOverview(); if (i >= featured.length) expand(); cards[i].scrollIntoView({ behavior: 'auto', block: 'start' }); });
-    ovGrid.appendChild(t);
-  });
+/* ---------------- grid / list ---------------- */
+const gallery = document.getElementById('gallery'), viewerEl = document.getElementById('viewer');
+ordered.forEach(it => {
+  const f = document.createElement('figure');
+  f.className = 'g-tile';
+  f.innerHTML = `<img src="images/${it.img || slug(it.title)}.webp" alt="AI render of ${esc(it.alt || it.title)}" loading="lazy" decoding="async">
+    <figcaption><span class="st${it.isNew ? ' new' : ''}">${it.isNew ? 'New discovery' : 'First statistical validation'}</span><b>${esc(it.title)}</b><span class="g-lead">${esc(it.lead)}</span></figcaption>`;
+  gallery.appendChild(f);
+});
+const switches = [...document.querySelectorAll('#viewswitch button')];
+function setView(v, jump) {
+  const grid = v === 'grid';
+  gallery.hidden = !grid; viewerEl.hidden = grid;
+  switches.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  try { localStorage.setItem('autolab-view', v); } catch (e) { /* private mode */ }
+  if (jump) document.getElementById('discoveries').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-let lastFocus = null;
-function openOverview() {
-  buildOverview(); lastFocus = document.activeElement;
-  overview.classList.add('open'); overview.setAttribute('aria-hidden', 'false');
-  document.documentElement.style.overflow = 'hidden';
-  overview.querySelector('.ov-close').focus();
-}
-function closeOverview() {
-  overview.classList.remove('open'); overview.setAttribute('aria-hidden', 'true');
-  document.documentElement.style.overflow = '';
-  if (lastFocus) lastFocus.focus({ preventScroll: true });
-}
-document.querySelectorAll('[data-open-overview]').forEach(b => b.addEventListener('click', openOverview));
-overview.querySelector('.ov-close').addEventListener('click', closeOverview);
-addEventListener('keydown', e => { if (e.key === 'Escape' && overview.classList.contains('open')) closeOverview(); });
+switches.forEach(b => b.addEventListener('click', () => setView(b.dataset.view, true)));
+let savedView = 'list';
+try { savedView = localStorage.getItem('autolab-view') || 'list'; } catch (e) { /* private mode */ }
+setView(savedView === 'grid' ? 'grid' : 'list', false);
 
 const S = DB.summary, PAPERS = S.totalReleases + 1;
 document.getElementById('s-planets').textContent = S.totalPlanets;

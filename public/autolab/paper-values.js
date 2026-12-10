@@ -18,3 +18,21 @@ window.AUTOLAB_PAPER = {
   'TOI-7392.01': { spt: 'G8V',    teff: 5469, distPc: 119.54, mstar: 0.9622, vorb: 108.3, insol: 126.2, teq0: 933,  teq03: 853,  teq0C: 660,  teq03C: 580 },
   'TOI-7392.02': { spt: 'G8V',    teff: 5469, distPc: 119.54, mstar: 0.9622, vorb: 91.8,  insol: 65.1,  teq0: 791,  teq03: 723,  teq0C: 518,  teq03C: 450 },
 };
+
+/* Second batch, supplied 10 December 2026: the remaining 11 published planets.
+   distLy is the team's light-year figure. Where the team gave only one albedo, the other is omitted.
+   TOI-4185 c: the paper quotes 415 K at A_B = 0.3; teq0 = 415 / 0.7^0.25 = 454 K (same model, exact conversion).
+   TOI-7691.01/.02: rp is the updated Wave 9 preprint fit (3.032 / 1.334 R_earth); the catalog lists 2.925 / 1.27. */
+Object.assign(window.AUTOLAB_PAPER, {
+  'TOI-1117 c':  { spt: 'G dwarf',   teff: 5635, distPc: 167.5, distLy: 546.3,  mstar: 0.97,  teq0: 1205,               teq0C: 932 },
+  'HIP 8152 d':  { spt: 'G dwarf',   teff: 5784, distPc: 102.2, distLy: 333.3,  mstar: 1.037, teq0: 1055,               teq0C: 782 },
+  'TOI-5493 c':  { spt: 'F9V–G0V',   teff: 6151, distPc: 224.1, distLy: 730.9,  mstar: 1.168, teq0: 1688, teq03: 1544, teq0C: 1415 },
+  'TOI-4185 c':  { spt: 'K2V',       teff: 4953, distPc: 99.9,  distLy: 325.9,  mstar: 0.737, teq0: 454,  teq03: 415,  teq0C: 181 },
+  'TOI-1438.03': { spt: 'K dwarf',   teff: 5230, distPc: 110.9, distLy: 361.6,  mstar: 0.876, teq0: 1236, teq03: 1130, teq0C: 963 },
+  'TOI-802.01':  { spt: 'K dwarf',   teff: 5255, distPc: 28.1,  distLy: 91.6,   mstar: 0.82,  teq0: 1048, teq03: 959,  teq0C: 775 },
+  'TOI-802.02':  { spt: 'K dwarf',   teff: 5255, distPc: 28.1,  distLy: 91.6,   mstar: 0.82,  teq0: 909,  teq03: 831,  teq0C: 636 },
+  'TOI-2531.02': { spt: 'G9V',       teff: 5335, distPc: 316.2, distLy: 1031.4, mstar: 0.920, teq0: 714,  teq03: 653,  teq0C: 441 },
+  'TOI-4156.03': { spt: 'G0V',       teff: 5900, distPc: 216.8, distLy: 707.1,  mstar: 1.080, teq0: 1949, teq03: 1783, teq0C: 1676 },
+  'TOI-7691.01': { spt: 'K7V',       teff: 3980, distPc: 125.9, distLy: 410.5,  mstar: 0.595, teq0: 838,                teq0C: 565, rp: 3.032 },
+  'TOI-7691.02': { spt: 'K7V',       teff: 3980, distPc: 125.9, distLy: 410.5,  mstar: 0.595, teq0: 1241, teq03: 1135, teq0C: 968, rp: 1.334 },
+});
